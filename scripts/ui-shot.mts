@@ -9,6 +9,7 @@ import { chromium, type Browser } from "playwright-core";
 import { startHostServer } from "@lfaa/web-server";
 import { TASKS, applySteps, type ShotTask } from "./ui-shot-tasks.ts";
 import { installCanvasShotFixture } from "./canvas-shot-fixture.ts";
+import { installFileActivityShotFixture } from "./file-activity-shot-fixture.ts";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const WEB_DIST = join(REPO_ROOT, "apps", "web", "dist");
@@ -153,7 +154,11 @@ try {
     let ok = true;
     let failure = "";
     try {
-      const url = task.fixture ? await installCanvasShotFixture(page, baseUrl, task.fixture === "canvas-empty") : baseUrl;
+      const url = task.fixture === "canvas" || task.fixture === "canvas-empty"
+        ? await installCanvasShotFixture(page, baseUrl, task.fixture === "canvas-empty")
+        : task.fixture === "file-activity"
+          ? await installFileActivityShotFixture(page, baseUrl)
+          : baseUrl;
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(bootMs);
       await applySteps(page, task.steps);

@@ -32,7 +32,7 @@ export interface ShotTask {
   width?: number;
   height?: number;
   theme?: "light" | "dark";
-  fixture?: "canvas" | "canvas-empty";
+  fixture?: "canvas" | "canvas-empty" | "file-activity";
   steps?: ShotStep[];
   /** 需要看到滚动条的任务：用不带 --hide-scrollbars 的浏览器实例出图。 */
   scrollbars?: boolean;
@@ -56,6 +56,12 @@ const CANVAS_MENU_POSITION = { x: 128, y: 124 };
 const RIGHT_CANVAS_MENU: ShotStep[] = [
   { rightClick: ".react-flow__pane", position: CANVAS_MENU_POSITION },
   { hover: '[role="menu"][aria-label="添加节点"] [role="menuitem"]' },
+];
+
+const OPEN_FILE_ACTIVITY: ShotStep[] = [
+  { wait: 1200 },
+  { click: 'button[aria-label^="展开工具明细"]' },
+  { wait: 250 },
 ];
 
 /** 生成一条「设置中心」任务，省掉重复的打开步骤。 */
@@ -323,6 +329,60 @@ export const TASKS: ShotTask[] = [
       { wait: 500 },
       { scrollText: "已运行命令" },
       { wait: 400 },
+    ],
+  },
+  // 文件路径只打开右栏；动作区与行尾区共享行内快照的展开状态。
+  {
+    name: "app-chat-file-activity-dark",
+    group: "app",
+    description: "深色聊天文件活动：展开已保存差异并突出独立路径入口",
+    theme: "dark",
+    fixture: "file-activity",
+    steps: [
+      ...OPEN_FILE_ACTIVITY,
+      { click: '[data-file-disclosure-zone="leading"]' },
+      { click: '[data-file-disclosure-zone="trailing"]' },
+      { click: '[data-file-disclosure-zone="trailing"]' },
+      { hover: '[data-file-open="true"]' },
+      { wait: 300 },
+    ],
+  },
+  {
+    name: "app-chat-file-activity-light",
+    group: "app",
+    description: "浅色聊天文件活动：行尾统计区展开或收起详情",
+    theme: "light",
+    fixture: "file-activity",
+    steps: [
+      ...OPEN_FILE_ACTIVITY,
+      { click: '[data-file-disclosure-zone="trailing"]' },
+      { wait: 300 },
+    ],
+  },
+  {
+    name: "app-chat-file-activity-narrow",
+    group: "app",
+    description: "窄屏聊天文件活动：文件名截断时仍能访问行内详情",
+    theme: "dark",
+    fixture: "file-activity",
+    width: 1024,
+    height: 768,
+    steps: [
+      ...OPEN_FILE_ACTIVITY,
+      { click: '[data-file-disclosure-zone="leading"]' },
+      { wait: 300 },
+    ],
+  },
+  {
+    name: "app-chat-file-activity-right",
+    group: "app",
+    description: "点击文件名路径后在右侧工作台打开文件预览",
+    theme: "dark",
+    fixture: "file-activity",
+    steps: [
+      ...OPEN_FILE_ACTIVITY,
+      { click: '[data-file-open="true"]' },
+      { wait: 500 },
     ],
   },
   // 完成态默认样式：整轮过程收成一行总行，正文段落留在流里（深色 / 浅色）。

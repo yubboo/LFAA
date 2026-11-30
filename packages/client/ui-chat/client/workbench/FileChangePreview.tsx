@@ -5,7 +5,7 @@ import type { ChatClientStore } from "../store/chat-store";
 import type { AgentStepItem, FilePreviewTab } from "../store/chat-types";
 import { highlightDocumentLines, isHighlightableCodeFile } from "../conversation/code-highlight";
 import { fetchGitDiff } from "../settings/coding-settings-client";
-import { getFileActivityKind } from "../shared/file-activity";
+import { getFileActivityKind, getSavedReadFileSnapshot } from "../shared/file-activity";
 import { timelineMessages } from "../locales";
 import { CodeBreadcrumbBar } from "./CodeBreadcrumbBar";
 import { CodeSearchBar } from "./CodeSearchBar";
@@ -76,7 +76,7 @@ export function FileChangePreview({
   const change = step?.fileChange;
   const hasStepSource = Boolean(messageId && stepId);
   const [showChanges, setShowChanges] = useState(false);
-  const [source, setSource] = useState<{ content: string; truncated: boolean; error?: string } | null>(null);
+  const [source, setSource] = useState<{ content: string; truncated: boolean; error?: string; lineOffset?: number } | null>(null);
   const [legacyDiff, setLegacyDiff] = useState<{ text: string; error?: string } | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [notice, setNotice] = useState("");
@@ -112,7 +112,14 @@ export function FileChangePreview({
         (value) => { if (!controller.signal.aborted) setSource(value); },
         (error: unknown) => {
           if (!controller.signal.aborted) {
-            setSource({ content: "", truncated: false, error: error instanceof Error ? error.message : String(error) });
+            const message = error instanceof Error ? error.message : String(error);
+            const savedSnapshot = step ? getSavedReadFileSnapshot(step) : undefined;
+            if (savedSnapshot && /路径越界拦截|不在已授权的工作区目录内/u.test(message)) {
+              setSource({ ...savedSnapshot, lineOffset: Math.max(0, (step?.readRange?.startLine ?? 1) - 1) });
+              setNotice(labels.savedReadSnapshot);
+            } else {
+              setSource({ content: "", truncated: false, error: message });
+            }
           }
         },
       );
@@ -129,7 +136,7 @@ export function FileChangePreview({
       setSource({ content: "", truncated: false, error: isZh ? "未关联项目或文件快照" : "No workspace file source" });
     }
     return () => controller.abort();
-  }, [store, sessionId, messageId, stepId, hasStepSource, effectiveProjectId, path, isZh, reloadNonce]);
+  }, [store, sessionId, messageId, stepId, hasStepSource, effectiveProjectId, path, isZh, reloadNonce, step, labels.savedReadSnapshot]);
 
   useLayoutEffect(() => {
     if (!showChanges && sourceRef.current && focusLineRef.current) {
@@ -283,7 +290,7 @@ export function FileChangePreview({
               <>
                 <div ref={sourceRef} className={`${styles.source} ${syntaxStyles.syntax}`} data-wrap={wrap ? "true" : "false"} tabIndex={0} aria-label={labels.source}>
                   {lines.map((line, index) => {
-                    const number = index + 1;
+                    const number = (source?.lineOffset ?? 0) + index + 1;
                     const isTarget = Boolean(change || targetLine) && number >= focusStart && number <= focusEnd;
                     const isFirstFocus = number === focusStart;
                     const isSearchMatch = number === activeMatchLine;

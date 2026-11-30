@@ -121,6 +121,7 @@
 - `*.tsx` 超过 250 行、`*.ts/js/mjs` 超过 300 行、`*.module.css` 超过 250 行，必须检查是否需要按职责拆分。
 - `*.tsx` 超过 400 行、`*.ts/js/mjs` 超过 500 行、`*.module.css` 超过 400 行，必须给出保留理由并在 dev-log 记录。
 - 上述两条由 `pnpm check` 强制：`file-size` 拦硬上限，`client-host-relative` 禁止 Client 用相对路径导入同包 `src/`，`css-theme-literal` 禁止 Client 样式写死颜色。既有债务按规则登记在 `scripts/check-allowlist.json`，该清单只允许减少：拆分或修复后同轮删除条目，新增违规必须直接修掉，不得往清单里加。
+- **全仓门禁零红灯（强制）**：新增或调整 `pnpm check`、提交钩子、CI 规则或硬阈值前，必须先用最终规则扫描当前完整仓库，确认没有未登记的既有错误；规则引入后发现的任何门禁错误（即使文件不在本轮改动或暂存清单内）必须同轮修复，不能记作警告或留给下次提交。临时夹具测试只能证明规则实现，不能替代全仓基线检查。
 - **依赖方向由 `pnpm check:arch` 强制**（规则见 [docs/architecture/structure.md](docs/architecture/structure.md) 与 [dependency-rules.json](docs/architecture/dependency-rules.json)）：跨包引用 `/client`、`client/` 引 Node 或宿主包、包内 `.tsx` 不在 `client/`、内核反向依赖、未声明的装配边、直接深导入 `src/`、带 UTF-8 BOM 的文件都会失败。新增例外必须写进规则文件并给理由，不得放宽规则本身。
 - 不得将多个无关功能全部放在一个入口/组件中；不得用 `part1.ts` 等无语义拆分逃避规则。
 - 修改前搜索已有实现：避免复制逻辑、重复状态、死代码、无用文件、僵尸事件监听器；项目外检索与适配要求见 §0。
@@ -148,6 +149,8 @@
 - 所有构建命令必须实际存在于项目 scripts；失败或未运行都应如实报告。
 - **`pnpm-lock.yaml` 只能由 pnpm 写出**：加依赖只走 `pnpm add` / `pnpm install`，禁止手改或用脚本补条款。手改会留下非规范顺序——pnpm 判定「已是最新」时不会重写仓库锁文件，却会把 `node_modules/.pnpm/lock.yaml` 重写成有序形态，导致启动器比对永久失败（`pnpm check` 的 `lockfile-order` 会拦下；`scripts/ensure-dependencies.mjs` 现按 YAML 语义比较，并把顺序差异自动回写成规范形态）。
 - **门禁位置**：克隆后执行一次 `pnpm hooks:install` 启用本地提交前检查（`.githooks/pre-commit`：空白检查 + `check` + `lint` + 日志编号体检，跳过用 `--no-verify`）；完整门禁在 `.github/workflows/ci.yml`，顺序为 `install --frozen-lockfile → check → lint → readme:pair → typecheck → test → build → probe:boot → probe:loader → verify:web`。其中 Lint 由 `pnpm lint`（`scripts/lint-workspace.mjs`，AST 规则：未使用导入、显式 any、调试输出、宽松相等、空 catch、TS 抑制指令）执行；`probe:boot` 用隔离用户目录装配完整 Host 运行时，专门抓插件 `inject` 漏声明这类启动期错误。改完必须让这些步骤真实通过，不能只跑一部分就报告完成。
+- **全仓扫描范围**：提交钩子的空白检查只针对暂存内容；`check-workspace`、Lint、日志和目录检查按各自配置扫描整个仓库。因此失败文件可能没有出现在本次暂存清单中，仍必须按门禁错误处理并在同轮修复，禁止以「不是本轮改动」为由跳过。
+- **`lfaa.bat` 入口验收**：改动 `lfaa.bat`、`scripts/lfaa.ps1` 或其调用链时，必须从 `lfaa.bat` 实际入口验证帮助、参数转发和退出码，并验证受影响菜单路径。提交、推送、强推、拉取等会改变 Git 状态或远端的路径，只能在隔离临时仓库和本地模拟远端验收，不得拿负责人的真实工作区执行验证；提交门禁失败时要保留钩子的具体错误，并说明全仓扫描范围。
 - 未经负责人明确要求，**不得 git commit、git push、合并 PR、强制 reset、覆盖用户本地改动**。
 - 不泄漏密钥、不静默清除数据、不改动无关系统文件。高风险操作必须单独审批。
 

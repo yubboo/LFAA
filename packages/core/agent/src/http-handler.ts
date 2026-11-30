@@ -35,6 +35,8 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 /** 由应用提供工作区路径解析，使 HTTP 层不直接依赖具体项目存储实现。 */
 export interface AgentHttpBridgeOptions {
   resolveWorkspaceRoots?: (projectId: string | null) => Promise<string[]>;
+  /** 文件活动预览按会话实际执行根校验，确保工作树会话与运行时沙箱边界一致。 */
+  resolveSessionWorkspaceRoots?: (sessionId: string) => Promise<string[]>;
   resolveReferenceImages?: (sessionId: string, prompt: string, sources: unknown) => Promise<string[]>;
   /** 校验上传附件属于当前会话且是图片，返回可写入用户消息的引用。 */
   resolveAttachments?: (sessionId: string, ids: unknown) => Promise<ChatMessageAttachment[]>;
@@ -51,9 +53,16 @@ export function createAgentHttpHandler(service: AgentService, options: AgentHttp
       const fileRoute = /^\/api\/agent\/sessions\/([^/]+)\/file-activity$/u.exec(pathname);
       if (method === "GET" && fileRoute?.[1]) {
         const params = new URL(req.url ?? pathname, "http://localhost").searchParams;
+        const sessionId = decodeURIComponent(fileRoute[1]);
+        const resolveSessionWorkspaceRoots = options.resolveSessionWorkspaceRoots;
+        const resolveRoots = resolveSessionWorkspaceRoots
+          ? async () => resolveSessionWorkspaceRoots(sessionId)
+          : options.resolveWorkspaceRoots ?? (async () => []);
         const preview = await service.readFileActivity(
-          decodeURIComponent(fileRoute[1]), params.get("messageId") ?? "", params.get("stepId") ?? "",
-          options.resolveWorkspaceRoots ?? (async () => []),
+          sessionId,
+          params.get("messageId") ?? "",
+          params.get("stepId") ?? "",
+          resolveRoots,
         );
         sendJson(res, preview ? 200 : 404, preview ?? { error: "这条活动没有可定位的源文件。" });
         return true;

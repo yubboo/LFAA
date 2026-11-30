@@ -159,11 +159,14 @@ function makePluginFixture(inject) {
   const root = mkdtempSync(join(tmpdir(), "lfaa-check-inject-"));
   const pkg = join(root, "packages", "core", "demo");
   mkdirSync(join(pkg, "src"), { recursive: true });
+  mkdirSync(join(pkg, "locale"), { recursive: true });
   mkdirSync(join(root, "scripts"), { recursive: true });
   writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "@lfaa/demo", private: true, exports: { ".": "./src/index.ts" } }));
   writeFileSync(join(pkg, "README.md"), '---\ndescription: "demo"\nkind: "core"\n---\n\n# demo\n');
   writeFileSync(join(pkg, "README.zh.md"), '---\ndescription: "demo"\nkind: "core"\n---\n');
   writeFileSync(join(pkg, "README.i18n.yaml"), "/:\n  en: 0\n  zh: 0\n");
+  writeFileSync(join(pkg, "locale", "zh.json"), JSON.stringify({ meta: { title: "演示插件", description: "规则测试夹具" } }));
+  writeFileSync(join(pkg, "locale", "en.json"), JSON.stringify({ meta: { title: "Demo plugin", description: "Rule test fixture" } }));
   writeFileSync(
     join(pkg, "src", "index.ts"),
     [

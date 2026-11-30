@@ -1,4 +1,4 @@
-// 验证文件活动行的彩标渲染、真实语义状态、悬停精准路径、真实行号展示，以及 read_file 点击打开右栏预览逻辑。
+// 验证文件活动行的路径预览与行内展开操作彼此独立、快照来源真实，并保留右栏文件预览逻辑。
 import assert from "node:assert/strict";
 import test from "node:test";
 import React, { createElement } from "react";
@@ -120,6 +120,46 @@ test("已完成的文件创建、编辑、删除与分析行均渲染真实语�
       assert.ok(html.includes(item.verbZh));
     }
   }
+});
+
+test("文件活动行把路径预览和两处同步展开控件分成独立操作", () => {
+  const step: AgentStepItem = {
+    id: "s-split-actions",
+    iteration: 1,
+    phase: "act",
+    status: "done",
+    title: "编辑",
+    toolName: "edit_file",
+    toolTarget: "src/server/http-handler.ts",
+    addedLines: 2,
+    removedLines: 1,
+    fileChange: {
+      path: "src/server/http-handler.ts",
+      operation: "edited",
+      firstLine: 126,
+      before: 'req.on("close", cleanup);',
+      after: 'res.on("close", cleanup);',
+      truncated: false,
+    },
+    timestamp: 2000,
+  };
+  const html = renderRow(step);
+  const toggles = [...html.matchAll(/<button\b[^>]*data-file-disclosure-zone="(leading|trailing)"[^>]*>/gu)];
+
+  assert.equal(toggles.length, 2);
+  assert.deepEqual(toggles.map((match) => match[1]).sort(), ["leading", "trailing"]);
+  assert.ok(toggles.every((match) => match[0].includes('aria-expanded="false"')));
+  const controlIds = toggles.map((match) => match[0].match(/aria-controls="([^"]+)"/u)?.[1]);
+  assert.ok(controlIds[0]);
+  assert.equal(controlIds[0], controlIds[1]);
+  assert.match(html, /data-file-open="true"/u);
+  assert.match(html, /aria-label="在右侧打开 http-handler\.ts"/u);
+  assert.match(html, /aria-pressed="false"/u);
+  assert.match(html, /变更前/u);
+  assert.match(html, /变更后/u);
+  assert.match(html, /req\.on\(&quot;close&quot;, cleanup\);/u);
+  assert.match(html, /res\.on\(&quot;close&quot;, cleanup\);/u);
+  assert.match(html, /role="region"[^>]*hidden=""/u);
 });
 
 test("运行中或失败的读/写文件步骤绝不提前伪装为已完成文件行，且无真实行号时不编造 #L 标签", () => {

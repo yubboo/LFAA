@@ -277,6 +277,7 @@ export function createAgentHandlers(deps: AgentHandlerDeps): AgentHandlers {
 
   const agent = createAgentHttpHandler(context.agent, {
     resolveWorkspaceRoots,
+    resolveSessionWorkspaceRoots: async (sessionId) => (await resolveSessionWorkspace(sessionId)).roots,
     resolveReferenceImages: async (sessionId, prompt, sources) => {
       if (Array.isArray(sources) && sources.length) {
         return Promise.all(sources.slice(0, 3).map(async (source: Partial<MediaSource> | null) => {

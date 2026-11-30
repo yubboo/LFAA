@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3251 个文件、552 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3265 个文件、553 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -28,14 +28,15 @@
 
 ```text
 lfaa/
-├── .agent/  (141 个文件)
-│   └── skills/  (141 个文件)
+├── .agent/  (142 个文件)
+│   └── skills/  (142 个文件)
 │       ├── antfu/  (6 个文件)
 │       │   └── references/  (5 个文件)
 │       ├── design-taste-frontend/  (37 个文件)
 │       │   ├── library/  (2 个文件)
 │       │   ├── references/  (22 个文件)
 │       │   └── scripts/  (12 个文件)
+│       ├── find-skills/  (1 个文件)
 │       ├── frontend-design/  (2 个文件)
 │       ├── impeccable/  (61 个文件)
 │       │   ├── reference/  (50 个文件)
@@ -67,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (599 个文件)
+├── docs/  (606 个文件)
 │   ├── architecture/  (11 个文件)
 │   ├── dev-log/  (5 个文件)
-│   ├── features/  (34 个文件)
+│   ├── features/  (35 个文件)
 │   ├── plans/  (35 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (506 个文件)
-├── packages/  (2401 个文件)
+│   └── updata-log/  (512 个文件)
+├── packages/  (2404 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -100,7 +101,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (707 个文件)
+│   ├── client/  (708 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -112,11 +113,11 @@ lfaa/
 │   │   │   │   ├── editor/  (2 个文件)
 │   │   │   │   └── view/  (6 个文件)
 │   │   │   └── src/  (1 个文件)
-│   │   ├── ui-browser/  # @lfaa/client-ui-browser  (34 个文件)
-│   │   │   ├── client/  (27 个文件)
+│   │   ├── ui-browser/  # @lfaa/client-ui-browser  (35 个文件)
+│   │   │   ├── client/  (28 个文件)
 │   │   │   │   ├── api/  (3 个文件)
 │   │   │   │   ├── downloads/  (2 个文件)
-│   │   │   │   ├── panes/  (13 个文件)
+│   │   │   │   ├── panes/  (14 个文件)
 │   │   │   │   └── settings/  (7 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (1 个文件)
@@ -201,14 +202,14 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (4 个文件)
 │   │       └── tests/  (3 个文件)
-│   ├── core/  (372 个文件)
-│   │   ├── agent/  # @lfaa/agent  (85 个文件)
+│   ├── core/  (374 个文件)
+│   │   ├── agent/  # @lfaa/agent  (86 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (52 个文件)
 │   │   │   │   ├── context/  (4 个文件)
 │   │   │   │   ├── run/  (36 个文件)
 │   │   │   │   └── tools/  (5 个文件)
-│   │   │   └── tests/  (26 个文件)
+│   │   │   └── tests/  (27 个文件)
 │   │   ├── agent-group/  # @lfaa/agent-group  (14 个文件)
 │   │   │   ├── src/  (5 个文件)
 │   │   │   └── tests/  (4 个文件)
@@ -216,7 +217,7 @@ lfaa/
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (9 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── browser/  # @lfaa/browser  (39 个文件)
+│   │   ├── browser/  # @lfaa/browser  (40 个文件)
 │   │   │   ├── contract/  (1 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (28 个文件)
@@ -225,7 +226,7 @@ lfaa/
 │   │   │   │   ├── settings/  (6 个文件)
 │   │   │   │   ├── snapshot/  (1 个文件)
 │   │   │   │   └── tools/  (2 个文件)
-│   │   │   └── tests/  (2 个文件)
+│   │   │   └── tests/  (3 个文件)
 │   │   ├── context/  # @lfaa/context  (8 个文件)
 │   │   │   ├── src/  (2 个文件)
 │   │   │   └── tests/  (1 个文件)
@@ -607,7 +608,7 @@ lfaa/
 │           ├── src/  (5 个文件)
 │           └── tests/  (2 个文件)
 ├── patches/  (1 个文件)
-├── scripts/  (38 个文件)
+├── scripts/  (40 个文件)
 └── vendor/  (14 个文件)
     └── loader/  (13 个文件)
         └── src/  (9 个文件)
@@ -615,6 +616,7 @@ lfaa/
 # .editorconfig
 # .gitattributes
 # .gitignore
+# .lfaa-stats-check.mjs
 # AGENTS.md
 # README.md
 # lfaa.bat
@@ -1044,6 +1046,7 @@ lfaa/
 - `RightBrowserPane.devtools.module.css` — 内置浏览器 DevTools 抽屉：标签、控制台/网络列表与日志行样式，双主题变量适配。
 - `RightBrowserPane.module.css` — 全高全宽内置浏览器容器、多标签栏、工具栏、交互视口与 DevTools 样式，全量使用 @lfaa/ui-theme 语义变量。
 - `RightBrowserPane.tsx` — 全高全宽内置浏览器视图：双引擎渲染（可嵌入页默认原生直连，拦截站与 Agent 实操自动切高清 Canvas 协同）。
+- `browser-navigation-utils.ts` — 浏览器面板导航地址与错误页预处理：供 RightBrowserPane 统一展示目标地址及网络错误。
 - `browser-render-mode.ts` — 内置浏览器双引擎模式判定、同源递归防呆、CDP 修饰键掩码与 Base64 帧解码辅助。
 - `useBrowserSessionSync.ts` — 内置浏览器宿主同步 Hook：管理 2x 无损 PNG 帧流直通 Canvas、无回环抖动的视口尺寸同步与明暗主题同步。
 
@@ -1270,8 +1273,8 @@ lfaa/
 - `ComposerDock.tsx` — 输入框大盒子：提示条、回到底部、交接条、任务盒子、目标盒子与输入卡片都在这一行里，不再叠在正文上。
 - `Conversation-Trace.module.css` — 独立轨迹使用紧凑列表与可关闭详情，适配主题和窄屏。
 - `Conversation-Trace.tsx` — 独立展示当前会话的真实消息与 Agent 步骤，实时复用聊天 Store 中的快照。
-- `File-Activity-Row.module.css` — 已完成文件活动行样式：动作语义色、彩标气泡芯片、悬停浮泡路径胶囊与柔和气泡弹性动效；全量消费 @lfaa/ui-theme 令牌。
-- `File-Activity-Row.tsx` — 已完成文件活动行：以左侧语义图标与动词（已创建/已编辑/已删除/已分析）、彩色文件类型图标芯片、悬停精准路径与真实行号呈现，点击后在右栏展开对应源码。
+- `File-Activity-Row.module.css` — 文件活动行的整行展开热区、独立右栏路径入口和保存快照；只消费主题语义令牌。
+- `File-Activity-Row.tsx` — 已完成文件活动行：文件名芯片打开右栏，其余行区域与两处 disclosure 共用展开状态。
 - `HeroProjectTitle.tsx` — 新会话中心标题：把当前项目名渲染成可点击变量，点击后在标题下方展开项目选择器。
 - `MarkdownContent.module.css` — 助手消息富文本 Markdown 排版样式：克制清晰的标题层级、标准列表、表格、语法高亮代码块与行内代码胶囊。
 - `MarkdownContent.tsx` — 助手消息富文本 Markdown 渲染组件：提供克制优雅的文档排版、表格、代码块语法高亮与块级流式缓存。
@@ -1531,7 +1534,7 @@ lfaa/
 - `composer-right-actions.test.tsx` — 验证输入框右下角动作：运行中显示暂停、中断可续写时显示继续、空闲时显示发送。
 - `conversation-trace.test.tsx` — 验证独立轨迹按文本偏移呈现真实步骤，并兼容历史记录。
 - `diff-view.test.ts` — 验证 Diff 分栏数据层：统一 diff 解析、修改前后片段对照、行号与空占位。
-- `file-activity-row.test.tsx` — 验证文件活动行的彩标渲染、真实语义状态、悬停精准路径、真实行号展示，以及 read_file 点击打开右栏预览逻辑。
+- `file-activity-row.test.tsx` — 验证文件活动行的路径预览与行内展开操作彼此独立、快照来源真实，并保留右栏文件预览逻辑。
 - `goal-actions.test.ts` — 验证目标文字编辑：PATCH 携带 sessionId 与 objective，成功后更新当前目标，空值不发请求。
 - `goal-bar.test.tsx` — 验证输入框目标条：进行中/受阻文案、进度、编辑入口，以及完成后不渲染。
 - `handoff-actions.test.ts` — 验证交接动作：加载待接手、接手后移除并刷新目标、忽略只本地移除。
@@ -2093,6 +2096,7 @@ lfaa/
 - `agent-continuation.test.ts` — 验证续写运行：不写用户消息、保留任务清单，只新增一条助手消息；目标续跑自动接下一轮并停在上限。
 - `agent-http-active-sessions.test.ts` — 验证 /api/agent/active-sessions 返回所有仍在运行的会话 id，供左二栏显示工作转圈。
 - `agent-http-attachments.test.ts` — 验证 /api/agent/runs 把附件与引用图转成宿主校验后的落库字段，并忽略无法校验的来源。
+- `agent-http-file-activity.test.ts` — 验证工作树中的文件活动预览通过会话级授权根读取，而不是误用项目主目录。
 - `agent-loop.context.test.ts` — 验证 @lfaa/agent 的上下文压缩、记忆召回与并行工具。
 - `agent-loop.core.test.ts` — 验证 @lfaa/agent 的核心闭环、澄清、审批切换与权限模式。
 - `agent-loop.streaming.test.ts` — 验证 @lfaa/agent 的流式重连、多步上限与软预算延长。
@@ -2184,6 +2188,7 @@ lfaa/
 ### packages/core/browser/tests
 
 - `browser-diagnose.test.ts` — 验证 browser_diagnose 7 类缺陷汇总报告、空异常通过态、快照报错自动透出与探针脚本语法合法性。
+- `browser-http-handler.test.ts` — 验证内置浏览器 SSE 连接仅在响应流断开时清理订阅。
 - `browser-service.test.ts` — 验证 @lfaa/browser 的独占驱动注册、URL 安全校验、真实本机 Edge 浏览交互与卸载清理。
 
 ### packages/core/context
@@ -3645,8 +3650,10 @@ lfaa/
 - `ensure-dependencies.mjs` — 仓库依赖状态预检与安全增量安装脚本：核对 workspace/lockfile，缺依赖时只补装缺失的包并自愈依赖链接。
 - `ensure-dependencies.test.mjs` — 依赖预检脚本的回归测试：覆盖 Windows 换行、BOM 与「仅包块顺序不同」的锁文件兼容性。
 - `ensure-lib.mjs` — 开发启动前产物自检：关键包 lib 缺失时自动重建，避免“tsbuildinfo 还在但产物没了”导致的启动失败。
+- `file-activity-shot-fixture.ts` — 文件活动截图夹具：通过 Playwright API 路由提供隔离的已保存会话，不读写负责人本机数据。
 - `gen-repository-map.mjs` — 生成仓库目录说明书：按真实文件系统输出骨架与每个源码文件的中文职责首行。
 - `install-hooks.mjs` — 安装仓库级 Git 钩子：把 core.hooksPath 指向 .githooks，并确保钩子可执行。
+- `lfaa-launcher.test.mjs` — 验证 Windows 启动器会保留提交门禁失败码，且失败后不产生提交或远端推送。
 - `lfaa.ps1` — LFAA Windows 菜单入口：安装当前工作区依赖，并在应用入口就绪后启动 Web。
 - `lint-allowlist.json`
 - `lint-workspace.mjs` — 仓库级 Lint：用仓库已有的 TypeScript 编译器 API 做 AST 规则检查（无需联网安装 linter）。
@@ -3674,6 +3681,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 506 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 512 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |

@@ -11,6 +11,14 @@ try {
 } catch { }
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
+$script:MenuExitCode = 0
+
+# 菜单项主动失败时保留非零状态，供 lfaa.bat 与命令行调用方判断结果。
+function Set-MenuFailure {
+  param([int]$ExitCode = 1)
+
+  $script:MenuExitCode = if ($ExitCode -ne 0) { $ExitCode } else { 1 }
+}
 
 # 统一检查 pnpm 并保留其退出码，供菜单反馈安装或启动结果。
 function Invoke-Pnpm {
@@ -390,10 +398,14 @@ function Push-ToGitHub {
 
   # GitHub 的规范仓库名是 LFAA（大写）：用小写地址推送时服务器会回 "repository moved" 提示。
   $remoteUrl = "https://github.com/yubboo/LFAA.git"
+  $script:MenuExitCode = 0
   $prevErrorAction = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
   try {
-    if (-not (Initialize-GitOrigin -RemoteUrl $remoteUrl)) { return }
+    if (-not (Initialize-GitOrigin -RemoteUrl $remoteUrl)) {
+      Set-MenuFailure -ExitCode $script:GitExitCode
+      return
+    }
     $gitDir = Join-Path $repoRoot ".git"
 
     $userName = (& git config user.name 2>$null | Out-String).Trim()
@@ -401,7 +413,10 @@ function Push-ToGitHub {
       $inputName = Read-Host "未检测到 Git user.name，请输入提交用户名（回车默认 yubboo）"
       if ([string]::IsNullOrWhiteSpace($inputName)) { $inputName = "yubboo" }
       Invoke-Git -Arguments @("config", "user.name", $inputName.Trim())
-      if ($script:GitExitCode -ne 0) { return }
+      if ($script:GitExitCode -ne 0) {
+        Set-MenuFailure -ExitCode $script:GitExitCode
+        return
+      }
     }
 
     $userEmail = (& git config user.email 2>$null | Out-String).Trim()
@@ -409,7 +424,10 @@ function Push-ToGitHub {
       $inputEmail = Read-Host "未检测到 Git user.email，请输入提交邮箱（回车默认 yubboo@users.noreply.github.com）"
       if ([string]::IsNullOrWhiteSpace($inputEmail)) { $inputEmail = "yubboo@users.noreply.github.com" }
       Invoke-Git -Arguments @("config", "user.email", $inputEmail.Trim())
-      if ($script:GitExitCode -ne 0) { return }
+      if ($script:GitExitCode -ne 0) {
+        Set-MenuFailure -ExitCode $script:GitExitCode
+        return
+      }
     }
 
     $totalStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -418,6 +436,7 @@ function Push-ToGitHub {
     Invoke-Git -Arguments @("add", "-A")
     if ($script:GitExitCode -ne 0) {
       Write-Host "  git add 失败，退出码：$($script:GitExitCode)" -ForegroundColor Red
+      Set-MenuFailure -ExitCode $script:GitExitCode
       return
     }
 
@@ -462,7 +481,10 @@ function Push-ToGitHub {
     $safetyStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $safe = Test-PushSafety -Scope "staged"
     $safetyStopwatch.Stop()
-    if (-not $safe) { return }
+    if (-not $safe) {
+      Set-MenuFailure
+      return
+    }
     Write-Host ("  扫描 {0} 个暂存文件（依赖/构建产物、敏感文件、>5MB 大文件、疑似明文密钥）：通过，0 命中（{1:0.0}s）" -f `
       $stagedCount, $safetyStopwatch.Elapsed.TotalSeconds) -ForegroundColor Green
 
@@ -498,6 +520,7 @@ function Push-ToGitHub {
       Invoke-Git -Arguments @("commit", "-m", $commitMsg)
       if ($script:GitExitCode -ne 0) {
         Write-Host "  git commit 失败，退出码：$($script:GitExitCode)" -ForegroundColor Red
+        Set-MenuFailure -ExitCode $script:GitExitCode
         # pre-commit 的空白检查最常见；把具体文件与行号直接打出来，省得自己去猜。
         $whitespace = (& git diff --cached --check 2>&1 | Out-String).Trim()
         if (-not [string]::IsNullOrWhiteSpace($whitespace)) {
@@ -505,7 +528,8 @@ function Push-ToGitHub {
           $whitespace -split "`r?`n" | Select-Object -First 10 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
           Write-Host "  修好后重新运行菜单 4 / 5 即可；确认为误报再用 git commit --no-verify。" -ForegroundColor Yellow
         } else {
-          Write-Host "  空白检查没问题，失败原因看上面的钩子输出。" -ForegroundColor DarkGray
+          Write-Host "  暂存空白检查通过；提交钩子还会扫描全仓，错误文件可能不在本次暂存清单中。" -ForegroundColor DarkGray
+          Write-Host "  请按上方钩子报出的规则与文件路径修复后，再重新运行菜单 4 / 5。" -ForegroundColor DarkGray
         }
         return
       }
@@ -534,7 +558,10 @@ function Push-ToGitHub {
     $trackedStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $trackedSafe = Test-PushSafety -Scope "tracked"
     $trackedStopwatch.Stop()
-    if (-not $trackedSafe) { return }
+    if (-not $trackedSafe) {
+      Set-MenuFailure
+      return
+    }
     $trackedCount = @(& git ls-files 2>$null).Count
     Write-Host ("  复检 {0} 个已跟踪文件（防历史遗留的产物/密钥）：通过，0 命中（{1:0.0}s）" -f $trackedCount, $trackedStopwatch.Elapsed.TotalSeconds) -ForegroundColor Green
 
@@ -624,7 +651,9 @@ function Push-ToGitHub {
       }
       $totalStopwatch.Stop()
       Write-Host ("  总用时：{0:0.0}s" -f $totalStopwatch.Elapsed.TotalSeconds) -ForegroundColor DarkGray
+      $script:MenuExitCode = 0
     } else {
+      Set-MenuFailure -ExitCode $script:GitExitCode
       if ($Force) {
         Write-Host "  强制推送失败，退出码：$($script:GitExitCode)" -ForegroundColor Red
       } else {
@@ -1118,7 +1147,7 @@ if ($argument -ne "") {
     Write-Host "执行失败：$($_.Exception.Message)" -ForegroundColor Red
     exit 1
   }
-  exit 0
+  exit $script:MenuExitCode
 }
 
 while ($true) {

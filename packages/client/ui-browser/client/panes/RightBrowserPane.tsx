@@ -10,6 +10,13 @@ import { DownloadActivity } from "../downloads/DownloadActivity";
 import { getDesktopBrowserBridge } from "../api/desktop-browser-bridge";
 import type { FrameDrawer } from "./BrowserCanvasViewport";
 import { prepareNativeErrorPageState, resolveEffectiveRenderMode } from "./browser-render-mode";
+import {
+  formatBrowserUiError,
+  isBrowserErrorDocument,
+  isBrowserNetworkFailure,
+  isDisplayableBrowserUrl,
+  normalizeBrowserTargetUrl,
+} from "./browser-navigation-utils";
 import { useBrowserSessionSync } from "./useBrowserSessionSync";
 import {
   clearBrowserLogs,
@@ -25,37 +32,6 @@ import {
   type BrowserSessionSnapshot,
 } from "../api/browser-client";
 import styles from "./RightBrowserPane.module.css";
-
-/** 过滤浏览器内部错误页地址（如 chrome-error://chromewebdata/），避免覆盖用户真实网址。 */
-function isDisplayableBrowserUrl(url: string | undefined): url is string {
-  return Boolean(url && url !== "about:blank" && !/^(?:chrome|edge)-error:/iu.test(url));
-}
-
-/** 清洗异常文本中的 ANSI 控制符与 Playwright Call log 尾巴，避免原始终端转义码直出界面。 */
-function formatBrowserUiError(err: unknown): string {
-  const raw = (err instanceof Error ? err.message : String(err))
-    .replace(/\u001b\[[0-9;]*m/gu, "")
-    .split(/\bCall log:/u)[0]!
-    .trim();
-  return raw.replace(/^page\.goto:\s*/u, "") || "页面加载失败";
-}
-
-/** 网络导航失败时检查 Chromium 是否已生成自己的错误文档。 */
-function isBrowserNetworkFailure(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : String(err);
-  return /连接被拒绝|无法解析地址|超时|ERR_(?:CONNECTION|NAME_NOT_RESOLVED)/iu.test(message);
-}
-
-/** Chromium 内部错误文档不替换地址栏里的真实目标网址。 */
-function isBrowserErrorDocument(url: string | undefined): boolean {
-  return Boolean(url && /^(?:chrome|edge)-error:/iu.test(url));
-}
-
-/** 与 Host 校验一致：未填写协议时默认按 HTTPS 导航。 */
-function normalizeBrowserTargetUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  return /^https?:\/\//iu.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
 
 export function RightBrowserPane({
   sessionId,

@@ -1,4 +1,4 @@
-/* 已完成文件活动行样式：动作语义色、彩标气泡芯片、悬停浮泡路径胶囊与柔和气泡弹性动效；全量消费 @lfaa/ui-theme 令牌。 */
+/* 文件活动行的整行展开热区、独立右栏路径入口和保存快照；只消费主题语义令牌。 */
 .fileRow {
   position: relative;
   --bubble-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
@@ -7,9 +7,43 @@
   transition: background-color 240ms var(--bubble-ease), color 220ms var(--bubble-ease), transform 260ms var(--bubble-spring);
 }
 
+/* 文件名芯片独立打开右栏；行内其它位置都是展开热区，并用整行悬停反馈。 */
+.fileRow.fileActivity { cursor: pointer; }
+.fileRow.fileActivity:hover { background: var(--color-active); }
+.fileRow.fileActivity:active { transform: none; }
+
+.disclosureButton {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.12rem 0.28rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 220ms var(--bubble-ease), color 220ms var(--bubble-ease), transform 240ms var(--bubble-spring);
+}
+
+.disclosureButton:hover,
+.disclosureButton[aria-expanded="true"] { background: var(--color-active); color: var(--color-ink); }
+
+.disclosureButton:focus-visible,
+.fileChip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.disclosureButton:active { transform: scale(0.98); }
+
+.leadingToggle { padding-inline-start: 0; }
 .fileVerb { min-width: 2.95em; transition: color 220ms var(--bubble-ease); }
 
-/* 左侧语义图标胶囊位：承接柔和气泡绽放与一次性完成光环。 */
+/* 左侧图标与动作文案是同一展开热区，保持和普通工具行的图标槽对齐。 */
 .actionIconWrap {
   position: relative;
   display: inline-flex;
@@ -23,24 +57,24 @@
 
 .actionIcon { position: relative; z-index: 1; transition: transform 300ms var(--bubble-pop); }
 
-/* 左侧语义图标配色：创建翠绿、编辑/写入跟随主题强调色、删除警示红、分析青玉色。 */
-.fileRow[data-kind="created"] > .actionIconWrap { color: var(--color-activity-positive); }
-.fileRow[data-kind="edited"] > .actionIconWrap,
-.fileRow[data-kind="written"] > .actionIconWrap { color: var(--color-accent); }
-.fileRow[data-kind="deleted"] > .actionIconWrap { color: var(--color-activity-negative); }
-.fileRow[data-kind="analyzed"] > .actionIconWrap { color: var(--color-teal); }
+.fileRow[data-kind="created"] .actionIconWrap { color: var(--color-activity-positive); }
+.fileRow[data-kind="edited"] .actionIconWrap,
+.fileRow[data-kind="written"] .actionIconWrap { color: var(--color-accent); }
+.fileRow[data-kind="deleted"] .actionIconWrap { color: var(--color-activity-negative); }
+.fileRow[data-kind="analyzed"] .actionIconWrap { color: var(--color-teal); }
 
-.fileRow:hover > .actionIconWrap,
-.fileRow:focus-visible > .actionIconWrap {
+.leadingToggle:hover .actionIconWrap,
+.leadingToggle:focus-visible .actionIconWrap {
   background: color-mix(in srgb, currentColor 13%, transparent);
   transform: scale(1.1);
 }
 
-.fileRow:active > .actionIconWrap { transform: scale(0.95); }
+.leadingToggle:hover .actionIcon,
+.leadingToggle:focus-visible .actionIcon { transform: scale(1.06); }
 
 .fileTargetSlot { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
 
-/* 彩标文件气泡芯片：柔和圆角与弹性过渡，悬停轻盈浮起，按下有缓冲回弹感。 */
+/* 文件名按钮只负责右侧预览；不同于两处展开按钮，芯片自身承接悬停与选中高亮。 */
 .fileChip {
   display: inline-flex;
   align-items: center;
@@ -51,15 +85,27 @@
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   transform-origin: left center;
-  transition:
-    transform 280ms var(--bubble-spring),
-    background-color 240ms var(--bubble-ease),
-    border-color 240ms var(--bubble-ease),
-    box-shadow 260ms var(--bubble-ease);
+  transition: transform 280ms var(--bubble-spring), background-color 240ms var(--bubble-ease), border-color 240ms var(--bubble-ease), box-shadow 260ms var(--bubble-ease);
 }
 
-/* 文件类型徽标与文件夹图标宽度不同，固定图标列宽度，让所有行的文件名起点对齐。 */
+.fileChip:hover,
+.fileChip:focus-visible,
+.fileChip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-surface) 80%, var(--color-active));
+  border-color: color-mix(in srgb, var(--color-line) 85%, transparent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.fileChip:hover,
+.fileChip:focus-visible { transform: translateY(-0.5px); }
+.fileChip:active { transform: scale(0.975); }
+
+/* 文件类型图标固定占位，避免不同扩展名把文件名起点推来推去。 */
 .fileChipIcon {
   display: inline-flex;
   flex: none;
@@ -68,50 +114,28 @@
   justify-content: center;
 }
 
-.fileRow:hover .fileChip,
-.fileRow:focus-visible .fileChip,
-.fileRow[aria-pressed="true"] .fileChip {
-  background: color-mix(in srgb, var(--color-surface) 80%, var(--color-active));
-  border-color: color-mix(in srgb, var(--color-line) 85%, transparent);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-ink) 7%, transparent);
-}
-
-.fileRow:hover .fileChip,
-.fileRow:focus-visible .fileChip { transform: translateY(-0.5px); }
-.fileRow:active .fileChip { transform: scale(0.975); }
-
 .fileGlyph { transition: transform 320ms var(--bubble-pop); }
-.fileRow:hover .fileGlyph,
-.fileRow:focus-visible .fileGlyph { transform: scale(1.12); }
+.fileChip:hover .fileGlyph,
+.fileChip:focus-visible .fileGlyph { transform: scale(1.12); }
 
-/* 保留负责人要求的下划线交互识别：常态柔和点状下划线，悬停平滑过渡为清晰实线。 */
 .fileLabel {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--color-ink-soft);
   font-weight: 500;
+  text-overflow: ellipsis;
   text-decoration: underline dotted color-mix(in srgb, var(--color-muted) 70%, transparent);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  white-space: nowrap;
   transition: text-decoration-color 220ms var(--bubble-ease), color 220ms var(--bubble-ease);
 }
 
-.fileRow:hover .fileLabel,
-.fileRow:focus-visible .fileLabel {
-  color: var(--color-ink);
-  text-decoration-style: solid;
-  text-decoration-color: var(--color-ink);
-}
-
-.fileRow[data-kind="edited"]:hover .fileLabel,
-.fileRow[data-kind="written"]:hover .fileLabel { text-decoration-color: var(--color-accent); }
-
-.fileRow[data-kind="deleted"] .fileLabel {
-  color: var(--color-muted);
-  text-decoration: line-through color-mix(in srgb, var(--color-activity-negative) 65%, transparent);
-}
+.fileChip:hover .fileLabel,
+.fileChip:focus-visible .fileLabel { color: var(--color-ink); text-decoration: underline solid var(--color-ink); }
+.fileRow[data-kind="edited"] .fileChip:hover .fileLabel,
+.fileRow[data-kind="written"] .fileChip:hover .fileLabel { text-decoration-color: var(--color-accent); }
+.fileRow[data-kind="deleted"] .fileLabel { color: var(--color-muted); text-decoration: line-through color-mix(in srgb, var(--color-activity-negative) 65%, transparent); }
 
 .lineRange {
   flex: none;
@@ -122,11 +146,61 @@
   white-space: nowrap;
 }
 
-.openArrow { transition: transform 300ms var(--bubble-spring), color 220ms var(--bubble-ease); }
-.fileRow:hover .openArrow,
-.fileRow:focus-visible .openArrow { color: var(--color-ink); transform: translate(2px, -2px) scale(1.08); }
+.trailingToggle { margin-inline-start: auto; gap: 0.4rem; }
+.trailingToggle:hover .openArrow { transform: translateX(2px); }
+.trailingToggle[aria-expanded="true"] .openArrow { transform: rotate(90deg); }
 
-/* 气泡式柔和入场与完成确认：弹性绽放 + 一次性柔和光环涟漪，丝滑不生硬。 */
+/* 行内快照沿用代码语义底色，较长结果在自身区域滚动，不撑坏会话列。 */
+.fileDetails {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  margin: 0.16rem 0.38rem 0.35rem 0.35rem;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.55rem;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-size: 0.82em;
+  animation: file-details-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fileDetails[hidden] { display: none; }
+
+.fileDetailSection { display: grid; gap: 0.25rem; min-width: 0; }
+.fileDetailLabel { color: var(--color-muted); font-size: 0.88em; font-weight: 550; }
+
+.fileSnapshot {
+  max-block-size: 20rem;
+  max-inline-size: 100%;
+  overflow: auto;
+  margin: 0;
+  padding: 0.45rem 0.58rem;
+  border-radius: 0.38rem;
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+  font-family: var(--code-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.9em;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.fileSnapshot[data-change="remove"] {
+  background: color-mix(in srgb, var(--color-activity-negative) 12%, var(--color-code-bg));
+  color: var(--color-activity-negative);
+}
+
+.fileSnapshot[data-change="add"] {
+  background: color-mix(in srgb, var(--color-activity-positive) 12%, var(--color-code-bg));
+  color: var(--color-activity-positive);
+}
+
+.fileDetailNote { margin: 0; color: var(--color-muted); }
+
+@keyframes file-details-reveal {
+  from { opacity: 0; transform: translateY(-3px); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .fileRow { animation: bubble-row-enter 340ms var(--bubble-ease) both; }
   .actionIconWrap { animation: bubble-icon-bloom 400ms var(--bubble-pop) both; }
@@ -169,7 +243,16 @@
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
+@media (max-width: 760px) {
+  .fileRow { gap: 0.24rem; }
+  .disclosureButton { gap: 0.3rem; }
+  .fileVerb { min-width: 0; }
+  .fileChip { gap: 0.2rem; padding-inline: 0.24rem; }
+  .lineRange { display: none; }
+  .trailingToggle { gap: 0.22rem; padding-inline: 0.2rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fileRow, .fileVerb, .actionIconWrap, .actionIcon,
-  .fileChip, .fileGlyph, .fileLabel, .openArrow { transition: none; }
+  .fileRow, .disclosureButton, .actionIconWrap, .actionIcon,
+  .fileChip, .fileGlyph, .fileLabel, .openArrow, .fileDetails { transition: none; animation: none; }
 }

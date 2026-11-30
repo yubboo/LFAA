@@ -90,6 +90,39 @@ export function getActivityReadRange(step: AgentStepItem): { startLine: number; 
   return undefined;
 }
 
+/** 将 read_file 已保存的工具输出还原为正文，供历史文件越界时在右栏查看。 */
+export function getSavedReadFileSnapshot(step: AgentStepItem): { content: string; truncated: boolean } | undefined {
+  if (step.toolName !== "read_file" || step.status !== "done" || step.resultPreview === undefined) return undefined;
+
+  const clippedMarker = /\n…（已截断，完整输出共 [\d,]+ 字符）$/u;
+  const clipped = clippedMarker.test(step.resultPreview);
+  const output = step.resultPreview.replace(clippedMarker, "");
+  if (!output) return { content: "", truncated: clipped };
+
+  const outputLines = output.split(/\r?\n/u);
+  const startLine = step.readRange?.startLine;
+  const firstLineMatch = /^(\d+): /u.exec(outputLines[0] ?? "");
+  if (!firstLineMatch?.[1]) return undefined;
+
+  let nextLine = Number.parseInt(firstLineMatch[1], 10);
+  const contentLines: string[] = [];
+  let incomplete = clipped;
+  for (const outputLine of outputLines) {
+    const prefix = `${nextLine}: `;
+    if (!outputLine.startsWith(prefix)) {
+      incomplete = true;
+      break;
+    }
+    contentLines.push(outputLine.slice(prefix.length));
+    nextLine += 1;
+  }
+
+  if (startLine !== undefined && Number.parseInt(firstLineMatch[1], 10) !== startLine) return undefined;
+  const expectedLines = step.readRange ? step.readRange.endLine - step.readRange.startLine + 1 : undefined;
+  if (expectedLines !== undefined && contentLines.length < expectedLines) incomplete = true;
+  return { content: contentLines.join("\n"), truncated: incomplete };
+}
+
 /** 将真实读取行号格式化为紧凑标记（#L1-38 或单行 #L12）。 */
 export function formatReadLineRange(range?: { startLine: number; endLine: number }): string | undefined {
   if (!range) return undefined;

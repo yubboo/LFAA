@@ -124,7 +124,8 @@ export function createBrowserHttpHandler(service: BrowserService, options: Brows
           clearInterval(pingTimer);
           off();
         };
-        req.on("close", cleanup);
+        // SSE 的请求很快就会读完；req.close 表示请求读取完成，不代表 EventSource 断开。
+        // 只在响应流关闭时清理订阅，避免首个 GET 完成后就停止推送浏览器画面。
         res.on("close", cleanup);
         return true;
       }
