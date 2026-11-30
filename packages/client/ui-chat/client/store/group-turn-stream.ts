@@ -2,10 +2,17 @@
 // 关联：packages/client/ui-chat/client/store/chat-run-actions.ts；运行环境：浏览器。
 import { fetchJson } from "./chat-http";
 import type { ChatStorePort } from "./chat-store-port";
-import type { AgentStepItem, ChatMessageItem, ChatSessionDetail } from "./chat-types";
+import type {
+  AgentPermissionMode,
+  AgentStepItem,
+  ChatMessageItem,
+  ChatSessionDetail,
+  PendingApprovalBanner,
+  ReasoningLevelOption,
+} from "./chat-types";
 
 interface GroupTurnEvent {
-  type: "turn_started" | "speaker_started" | "delta" | "step_update" | "speaker_finished" | "turn_finished";
+  type: "turn_started" | "speaker_started" | "delta" | "step_update" | "speaker_finished" | "turn_finished" | "approval_required" | "approval_resolved";
   turnId: string;
   sessionId?: string;
   agentId?: string;
@@ -15,6 +22,16 @@ interface GroupTurnEvent {
   kind?: "reasoning" | "text";
   text?: string;
   step?: AgentStepItem;
+  approvalId?: string;
+  toolName?: string;
+  permissionLevel?: PendingApprovalBanner["permissionLevel"];
+  argsPreview?: string;
+  permissionMode?: AgentPermissionMode;
+  approvalPattern?: string;
+  approvalCount?: number;
+  approvalThreshold?: number;
+  highRisk?: boolean;
+  riskReason?: string;
   status?: "done" | "error" | "aborted";
   error?: string;
 }
@@ -24,12 +41,12 @@ export interface GroupTurnStreamHandle {
   dispose: () => void;
 }
 
-/** 从用户输入解析 @提及，命中当前会话成员时返回对应 agentId 列表。 */
+/** 从用户输入解析 @ 提及与 # 派委，按文本顺序只返回当前会话成员。 */
 export function extractGroupMentions(text: string, memberIds: string[]): string[] {
   const hits: string[] = [];
-  const regex = /@([^\s@，。！？,.:;]+)/gu;
+  const regex = /@([^\s@，。！？,.:;]+)|#([^\s#，。！？,.;]+)/gu;
   for (const match of text.matchAll(regex)) {
-    const token = match[1]?.trim().toLowerCase();
+    const token = (match[1] ?? match[2])?.trim().toLowerCase();
     if (!token) continue;
     const found = memberIds.find((id) => {
       const lower = id.toLowerCase();
@@ -68,9 +85,11 @@ export async function startGroupTurnStream(options: {
   sessionId: string;
   userMessage: string;
   mentions: string[];
+  permissionMode: AgentPermissionMode;
+  reasoningEffort: ReasoningLevelOption;
   onClosed: () => void;
 }): Promise<GroupTurnStreamHandle> {
-  const { port, sessionId, userMessage, mentions, onClosed } = options;
+  const { port, sessionId, userMessage, mentions, permissionMode, reasoningEffort, onClosed } = options;
   const started = await fetchJson<{ turnId: string; sessionId: string }>("/api/group/runs", {
     method: "POST",
     body: JSON.stringify({
@@ -78,6 +97,8 @@ export async function startGroupTurnStream(options: {
       userMessage,
       stream: true,
       ...(mentions.length > 0 ? { mentions } : {}),
+      permissionMode,
+      reasoningEffort,
     }),
   });
 
@@ -159,6 +180,28 @@ export async function startGroupTurnStream(options: {
           }),
         );
         port.applyAgentStepWorkbenchAction?.(sessionId, msgId, ev.step, prevStep);
+      } else if (ev.type === "approval_required" && ev.runId && ev.approvalId && ev.toolName && ev.permissionLevel
+        && port.getState().activeSessionId === sessionId) {
+        port.patchState({
+          pendingApproval: {
+            runId: ev.runId,
+            approvalId: ev.approvalId,
+            toolName: ev.toolName,
+            permissionLevel: ev.permissionLevel,
+            argsPreview: ev.argsPreview ?? "{}",
+            ...(ev.permissionMode !== undefined ? { permissionMode: ev.permissionMode } : {}),
+            ...(ev.approvalPattern !== undefined ? { approvalPattern: ev.approvalPattern } : {}),
+            ...(ev.approvalCount !== undefined ? { approvalCount: ev.approvalCount } : {}),
+            ...(ev.approvalThreshold !== undefined ? { approvalThreshold: ev.approvalThreshold } : {}),
+            ...(ev.highRisk !== undefined ? { highRisk: ev.highRisk } : {}),
+            ...(ev.riskReason !== undefined ? { riskReason: ev.riskReason } : {}),
+          },
+        });
+      } else if (ev.type === "approval_resolved" && ev.runId && ev.approvalId) {
+        const pending = port.getState().pendingApproval;
+        if (pending?.runId === ev.runId && pending.approvalId === ev.approvalId) {
+          port.patchState({ pendingApproval: null });
+        }
       } else if (ev.type === "speaker_finished" && ev.runId && ev.status) {
         const msgId = runIdToMsgId.get(ev.runId);
         if (!msgId) return;

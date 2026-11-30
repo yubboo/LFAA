@@ -1,16 +1,20 @@
-// 输入栏触发层：@ 提及 / 斜杠命令 / 技能三种触发状态、候选列表与选中动作；草稿与发送仍在 useChatComposer。
+// 输入栏触发层：@ 提及 / # Agent 派委 / 斜杠命令 / 技能候选；草稿与发送仍在 useChatComposer。
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { ChatClientStore } from "../store/chat-store";
 import type { ChatLocaleMessages } from "../locales";
 import {
   buildMentionEntries,
   buildSlashCommands,
+  agentDispatchToken,
+  extractTrailingAgentQuery,
   extractTrailingMentionQuery,
   extractTrailingSkillQuery,
   extractTrailingSlashQuery,
+  filterAgentDispatchOptions,
   filterMentionEntries,
   filterSlashCommands,
   mergeHostCommands,
+  type AgentDispatchOption,
   type ComposerAttachment,
   type HostCommandItem,
   type MentionEntry,
@@ -36,6 +40,9 @@ export interface ComposerTriggerDeps {
   fileInputRef: { current: HTMLInputElement | null };
   setContextNotice: (notice: string) => void;
   onOpenSettings: () => void;
+  agentOptions: AgentDispatchOption[];
+  agentDispatchDisabled: boolean;
+  onAddAgentToTeam: (agentId: string) => Promise<void>;
 }
 
 /** 触发层：三种触发状态、候选列表与四个选中处理器；返回值与拆分前保持一致。 */
@@ -54,9 +61,14 @@ export function useComposerTriggers({
   fileInputRef,
   setContextNotice,
   onOpenSettings,
+  agentOptions,
+  agentDispatchDisabled,
+  onAddAgentToTeam,
 }: ComposerTriggerDeps) {
   const [mentionTrigger, setMentionTrigger] = useState<{ query: string; startIndex: number } | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
+  const [agentDispatchTrigger, setAgentDispatchTrigger] = useState<{ query: string; startIndex: number } | null>(null);
+  const [agentDispatchIndex, setAgentDispatchIndex] = useState(0);
   const [slashTrigger, setSlashTrigger] = useState<{ query: string; startIndex: number } | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const [skillTrigger, setSkillTrigger] = useState<{ query: string; startIndex: number } | null>(null);
@@ -64,16 +76,21 @@ export function useComposerTriggers({
   const [availableSkills, setAvailableSkills] = useState<SkillItem[]>([]);
   const [openProjectSignal, setOpenProjectSignal] = useState(0);
 
-  // 每次输入或移动光标后按优先级判定触发：@ 提及 > 斜杠命令 > 技能。
+  // 每次输入或移动光标后判定独立的 @、#、斜杠命令与技能触发。
   const syncMentionFromText = (text: string, cursorPos: number | null) => {
     const pos = cursorPos ?? text.length;
     const detectedMention = extractTrailingMentionQuery(text, pos);
+    const detectedAgent = detectedMention || agentDispatchDisabled ? null : extractTrailingAgentQuery(text, pos);
+    const matchingAgents = detectedAgent ? filterAgentDispatchOptions(agentOptions, detectedAgent.query) : [];
+    const activeAgent = detectedAgent && (!detectedAgent.query || matchingAgents.length > 0) ? detectedAgent : null;
     setMentionTrigger(detectedMention);
     setMentionIndex(0);
-    const detectedSlash = detectedMention ? null : extractTrailingSlashQuery(text, pos);
+    setAgentDispatchTrigger(activeAgent);
+    setAgentDispatchIndex(0);
+    const detectedSlash = detectedMention || activeAgent ? null : extractTrailingSlashQuery(text, pos);
     setSlashTrigger(detectedSlash);
     setSlashIndex(0);
-    const detectedSkill = detectedMention || detectedSlash ? null : extractTrailingSkillQuery(text, pos);
+    const detectedSkill = detectedMention || activeAgent || detectedSlash ? null : extractTrailingSkillQuery(text, pos);
     setSkillTrigger(detectedSkill);
     setSkillIndex(0);
     if (detectedSkill) {
@@ -93,6 +110,10 @@ export function useComposerTriggers({
   const visibleMentionEntries = useMemo(
     () => (mentionTrigger ? filterMentionEntries(allMentionEntries, mentionTrigger.query) : []),
     [allMentionEntries, mentionTrigger],
+  );
+  const visibleAgentDispatchOptions = useMemo(
+    () => (agentDispatchTrigger ? filterAgentDispatchOptions(agentOptions, agentDispatchTrigger.query) : []),
+    [agentDispatchTrigger, agentOptions],
   );
 
   const [hostCommands, setHostCommands] = useState<HostCommandItem[]>([]);
@@ -274,11 +295,37 @@ export function useComposerTriggers({
     focusTextareaAt(nextPos);
   };
 
+  /** 选择 #Agent：按选择顺序更新会话成员，并保留可路由的 # token。 */
+  const handleSelectAgentDispatchOption = (option: AgentDispatchOption) => {
+    if (agentDispatchDisabled) return;
+    void onAddAgentToTeam(option.id).catch((error: unknown) => {
+      setContextNotice(error instanceof Error ? error.message : String(error));
+    });
+
+    let nextPos = draft.length;
+    if (agentDispatchTrigger) {
+      const before = draft.slice(0, agentDispatchTrigger.startIndex);
+      const after = draft.slice(agentDispatchTrigger.startIndex + 1 + agentDispatchTrigger.query.length);
+      const token = `#${agentDispatchToken(option)}`;
+      const separator = after && !/^\s/u.test(after) ? " " : "";
+      const next = `${before}${token}${separator}${after}`;
+      setDraft(next);
+      nextPos = before.length + token.length + separator.length;
+    }
+    setAgentDispatchTrigger(null);
+    setContextNotice("");
+    focusTextareaAt(nextPos);
+  };
+
   return {
     mentionTrigger,
     setMentionTrigger,
     mentionIndex,
     setMentionIndex,
+    agentDispatchTrigger,
+    setAgentDispatchTrigger,
+    agentDispatchIndex,
+    setAgentDispatchIndex,
     slashTrigger,
     setSlashTrigger,
     slashIndex,
@@ -290,6 +337,7 @@ export function useComposerTriggers({
     openProjectSignal,
     requestProjectPicker: () => setOpenProjectSignal((n) => n + 1),
     visibleMentionEntries,
+    visibleAgentDispatchOptions,
     visibleSlashCommands,
     visibleSkillEntries,
     syncMentionFromText,
@@ -297,5 +345,6 @@ export function useComposerTriggers({
     handleTabCompleteSlashCommand,
     handleSelectSlashCommand,
     handleSelectMentionEntry,
+    handleSelectAgentDispatchOption,
   };
 }

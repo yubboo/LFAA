@@ -41,6 +41,8 @@ function renderComposerHtml(options: {
     locale: zhMessages,
     store,
     state,
+    agentOptions: [{ id: "xiaoyu", name: "小鱼", isCli: false }],
+    sessionTeam: { agentIds: ["xiaoyu"], memberRoles: {} },
     composer: {
       draft: "",
       setDraft: noop,
@@ -53,6 +55,12 @@ function renderComposerHtml(options: {
       setMentionTrigger: noop,
       mentionIndex: 0,
       setMentionIndex: noop,
+      agentDispatchTrigger: null,
+      setAgentDispatchTrigger: noop,
+      agentDispatchIndex: 0,
+      setAgentDispatchIndex: noop,
+      visibleAgentDispatchOptions: [],
+      handleSelectAgentDispatchOption: noop,
       slashTrigger: null,
       setSlashTrigger: noop,
       slashIndex: 0,
@@ -75,6 +83,8 @@ function renderComposerHtml(options: {
       handleSelectSlashCommand: noop,
       handleSelectMentionEntry: noop,
       handleSubmit: async () => {},
+      setSessionTeam: async () => {},
+      addAgentToTeam: async () => {},
       selectedMediaKind: undefined,
       mediaRatio: "auto",
       setMediaRatio: noop,
@@ -103,6 +113,7 @@ function renderComposerHtml(options: {
     onSkipClarification: noop,
     onAnswerClarification: noop,
     onOpenSettings: noop,
+    onSetSessionTeam: async () => {},
     onDeleteRequest: noop,
   }));
 }
@@ -113,7 +124,7 @@ test("工作模式绑定项目空会话：项目与模式在头行，+ 留在工
   assert.equal(app1Triggers.length, 1);
   assert.doesNotMatch(html, /data-project-picker-trigger="true"/u);
   assert.match(html, /aria-label="添加上下文"/u);
-  assert.match(html, /输入任何问题，输入 @ 提及，\/ 触发操作/u);
+  assert.match(html, /输入问题，# 派委 Agent，@ 添加上下文，\/ 操作/u);
   // 模式胶囊进卡片头行（textarea 之前）；+ 在工具行，素材库入口已并入「添加上下文」菜单。
   assert.ok(html.indexOf('aria-label="会话模式') > -1);
   assert.ok(html.indexOf('aria-label="会话模式') < html.indexOf("<textarea"));
@@ -129,14 +140,14 @@ test("项目内会话固定工作形态：聊天模式也按工作布局渲染�
   assert.match(html, /aria-label="绑定项目"/u);
   assert.ok(html.indexOf('aria-label="绑定项目"') < html.indexOf("<textarea"));
   assert.match(html, /aria-label="添加上下文"/u);
-  assert.match(html, /输入任何问题，输入 @ 提及，\/ 触发操作/u);
+  assert.match(html, /输入问题，# 派委 Agent，@ 添加上下文，\/ 操作/u);
 });
 
 test("聊天模式未绑定项目（如从最近开新会话）：无项目胶囊且使用默认占位", () => {
   const html = renderComposerHtml({ mode: "chatgpt", activeProjectId: null });
   assert.doesNotMatch(html, /data-project-picker-trigger="true"/u);
   assert.doesNotMatch(html, /app1/u);
-  assert.match(html, /询问 小鱼/u);
+  assert.match(html, /问小鱼，# 派委 Agent，@ 添加上下文/u);
 });
 
 test("ChatClientStore 持久化新会话草稿的项目与分区绑定，刷新重建后自动恢复", async () => {

@@ -227,11 +227,14 @@ export class ChatRunActions {
     if (!continuation && session.kind === "group" && session.group && session.group.agentIds.length >= 2) {
       this.groupStream?.dispose();
       const mentions = extractGroupMentions(trimmed, session.group.agentIds);
+      const runState = this.port.getState();
       const handle = await startGroupTurnStream({
         port: this.port,
         sessionId: session.id,
         userMessage: trimmed,
         mentions,
+        permissionMode: runState.permissionMode,
+        reasoningEffort: runState.reasoningLevel,
         onClosed: () => {
           if (this.groupStream === handle) this.groupStream = null;
         },
@@ -241,8 +244,13 @@ export class ChatRunActions {
     }
 
     const startingMode = this.port.getState().permissionMode;
+    const selectedProfileId = this.port.getState().activeProfileId;
+    // 单聊绑定的外部 CLI 不受默认 LLM 覆盖；用户显式选择另一个 CLI 时仍按本轮选择执行。
+    const activeProfileId = session.agentId?.startsWith("cli:") && !selectedProfileId.startsWith("cli:")
+      ? undefined
+      : selectedProfileId;
     const runOptions = {
-      ...(this.port.getState().activeProfileId ? { profileId: this.port.getState().activeProfileId } : {}),
+      ...(activeProfileId ? { profileId: activeProfileId } : {}),
       reasoningEffort: this.port.getState().reasoningLevel,
       permissionMode: startingMode,
       // 追问建议跟本轮回复一起生成，避免回复后再发一次请求造成迟到挂载与滚动跳动。

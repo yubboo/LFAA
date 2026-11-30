@@ -57,12 +57,31 @@ export function createGroupHttpHandler(deps: GroupTurnDeps | GroupStreamDeps) {
         const mentions = Array.isArray(body.mentions)
           ? body.mentions.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
           : [];
+        const permissionMode = body.permissionMode === "ask" || body.permissionMode === "smart" || body.permissionMode === "full"
+          ? body.permissionMode
+          : undefined;
+        const reasoningEffort = body.reasoningEffort === "minimal" || body.reasoningEffort === "low" || body.reasoningEffort === "medium"
+          || body.reasoningEffort === "high" || body.reasoningEffort === "max"
+          ? body.reasoningEffort
+          : undefined;
         if (body.stream === true && hub) {
-          const started = await hub.start({ sessionId, userMessage, ...(mentions.length > 0 ? { mentions } : {}) });
+          const started = await hub.start({
+            sessionId,
+            userMessage,
+            ...(mentions.length > 0 ? { mentions } : {}),
+            ...(permissionMode ? { permissionMode } : {}),
+            ...(reasoningEffort ? { reasoningEffort } : {}),
+          });
           sendJson(res, 202, started);
           return true;
         }
-        const result = await runGroupTurn(deps, { sessionId, userMessage, ...(mentions.length > 0 ? { mentions } : {}) });
+        const result = await runGroupTurn(deps, {
+          sessionId,
+          userMessage,
+          ...(mentions.length > 0 ? { mentions } : {}),
+          ...(permissionMode ? { permissionMode } : {}),
+          ...(reasoningEffort ? { reasoningEffort } : {}),
+        });
         sendJson(res, 202, result);
         return true;
       }

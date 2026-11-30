@@ -1,16 +1,15 @@
-// 主聊天顶栏「协作 Agent 成员」选择器：1 位即单聊，拉入 ≥2 位即在同一聊天界面升级为多 Agent 协作并支持分工。
-// 关联：packages/client/ui-chat/client/conversation/ChatWorkspace.tsx；运行环境：浏览器。
-import { useEffect, useMemo, useRef, useState } from "react";
+// 聊天输入栏 Agent 选择器：1 位即单聊，拉入 ≥2 位即在同一聊天界面升级为多 Agent 协作。
+// 关联：packages/client/ui-chat/client/composer/ComposerBottomBar.tsx；运行环境：浏览器。
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { IconCheck, IconTerminal2, IconUserPlus, IconUsers } from "@tabler/icons-react";
+import type { AgentDispatchOption } from "./composer-context";
+import { useSessionMembersPopover } from "./useSessionMembersPopover";
 import { fetchJson } from "../store/chat-http";
 import { fetchCliAgentsOverview, subscribeCliAgentsChanged } from "../settings/cli-agents-client";
 import styles from "./SessionMembersPicker.module.css";
 
-export interface TeamMemberOption {
-  id: string;
-  name: string;
-  isCli: boolean;
-}
+export type TeamMemberOption = AgentDispatchOption;
 
 export interface SessionTeamSelection {
   agentIds: string[];
@@ -92,48 +91,33 @@ export function useTeamMemberOptions(): TeamMemberOption[] {
 
 export function SessionMembersPicker({
   isZh,
+  options,
   selectedIds,
   memberRoles,
   disabled = false,
   onApply,
 }: {
   isZh: boolean;
+  options: TeamMemberOption[];
   selectedIds: string[];
   memberRoles: Record<string, string>;
   disabled?: boolean;
   onApply: (next: SessionTeamSelection) => void;
 }) {
-  const options = useTeamMemberOptions();
-  const [open, setOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
   const [draftRoles, setDraftRoles] = useState<Record<string, string>>(memberRoles);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const popover = useSessionMembersPopover(`${options.length}:${draftIds.length}`);
+  const { open, mounted, position, popoverRef, scrimRef, triggerRef, openPopover, closePopover, onScrimPointerDown } = popover;
 
   const optionMap = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   const effectiveIds = selectedIds.length > 0 ? selectedIds : ["xiaoyu"];
   const isGroup = effectiveIds.length >= 2;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setDraftIds(effectiveIds);
     setDraftRoles(memberRoles);
   }, [open, effectiveIds.join(","), JSON.stringify(memberRoles)]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !wrapRef.current?.contains(e.target)) setOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
 
   const toggleId = (id: string) => {
     setDraftIds((prev) => {
@@ -148,82 +132,113 @@ export function SessionMembersPicker({
   const label = isGroup
     ? effectiveIds.slice(0, 2).map((id) => optionMap.get(id)?.name ?? id).join(" + ")
       + (effectiveIds.length > 2 ? ` +${effectiveIds.length - 2}` : "")
-    : `${optionMap.get(effectiveIds[0]!)?.name ?? effectiveIds[0]} · ${isZh ? "拉成员协作" : "Collaborate"}`;
+    : optionMap.get(effectiveIds[0]!)?.name ?? effectiveIds[0]!;
 
   return (
-    <div ref={wrapRef} className={styles.wrap}>
+    <div className={styles.wrap}>
       <button
+        ref={triggerRef}
         type="button"
         className={`${styles.trigger} ${isGroup ? styles.triggerGroup : ""} ${open ? styles.triggerOpen : ""}`}
         disabled={disabled}
         aria-expanded={open}
-        aria-label={isZh ? "协作 Agent 成员" : "Collaborating Agents"}
-        onClick={() => setOpen((v) => !v)}
+        aria-label={isZh ? "选择协作 Agent" : "Select collaborating Agents"}
+        onClick={() => {
+          if (open) closePopover();
+          else openPopover();
+        }}
       >
         {isGroup ? <IconUsers size={14} aria-hidden="true" /> : <IconUserPlus size={14} aria-hidden="true" />}
         <span>{label}</span>
       </button>
 
-      {open && (
-        <div className={styles.popover} role="dialog" aria-label={isZh ? "选择协作 Agent" : "Select Agents"}>
-          <div className={styles.head}>
-            <span className={styles.title}>{isZh ? "会话协作 Agent" : "Session Agents"}</span>
-            <span className={styles.hint}>
-              {draftIds.length >= 2
-                ? (isZh ? `已选 ${draftIds.length} 位（群协作）` : `${draftIds.length} active (Group)`)
-                : (isZh ? "选 2 位及以上即开启多 Agent 协作" : "Pick 2+ for multi-agent")}
-            </span>
-          </div>
+      {(mounted || open) && typeof document !== "undefined" && createPortal(
+        <>
+          <div
+            ref={scrimRef}
+            className={styles.scrim}
+            data-state={open ? "open" : "closed"}
+            aria-hidden="true"
+            onPointerDown={onScrimPointerDown}
+          />
+          <div
+            ref={popoverRef}
+            className={styles.popover}
+            role="dialog"
+            aria-label={isZh ? "选择协作 Agent" : "Select Agents"}
+            data-state={open ? "open" : "closed"}
+            style={{
+              left: position ? `${position.left}px` : "0px",
+              top: position ? `${position.top}px` : "0px",
+              visibility: position ? "visible" : "hidden",
+            }}
+          >
+            <div className={styles.head}>
+              <span className={styles.title}>{isZh ? "Agent 协作" : "Agent team"}</span>
+              <span className={styles.hint}>
+                {draftIds.length >= 2
+                  ? (isZh ? `已选 ${draftIds.length} 位（群协作）` : `${draftIds.length} active (Group)`)
+                  : (isZh ? "选 2 位及以上即开启多 Agent 协作" : "Pick 2+ for multi-agent")}
+              </span>
+            </div>
 
-          <div className={styles.list}>
-            {options.map((opt) => {
-              const checked = draftIds.includes(opt.id);
-              return (
-                <div key={opt.id} className={`${styles.memberBox} ${checked ? styles.memberBoxActive : ""}`}>
-                  <button type="button" className={styles.memberRow} onClick={() => toggleId(opt.id)}>
-                    <span className={styles.memberLeft}>
-                      {opt.isCli && <IconTerminal2 size={14} aria-hidden="true" />}
-                      <span>{opt.name}</span>
-                      {opt.isCli && <span className={`${styles.badge} ${styles.badgeCli}`}>CLI</span>}
-                    </span>
-                    {checked && <IconCheck size={14} stroke={2.2} aria-hidden="true" />}
-                  </button>
-                  {checked && draftIds.length >= 2 && (
-                    <input
-                      type="text"
-                      className={styles.roleInput}
-                      placeholder={isZh ? "分工说明（可选，如：策划 / 写后端 / 审查）" : "Role (optional, e.g. Planner / Coder / Reviewer)"}
-                      value={draftRoles[opt.id] ?? ""}
-                      onChange={(e) => setDraftRoles((prev) => ({ ...prev, [opt.id]: e.target.value }))}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+            <div className={styles.list}>
+              {options.map((opt) => {
+                const checked = draftIds.includes(opt.id);
+                return (
+                  <div key={opt.id} className={`${styles.memberBox} ${checked ? styles.memberBoxActive : ""}`}>
+                    <button
+                      type="button"
+                      className={styles.memberRow}
+                      aria-pressed={checked}
+                      onClick={() => toggleId(opt.id)}
+                    >
+                      <span className={styles.memberLeft}>
+                        {opt.isCli && <IconTerminal2 size={14} aria-hidden="true" />}
+                        <span>{opt.name}</span>
+                        {opt.isCli && <span className={`${styles.badge} ${styles.badgeCli}`}>CLI</span>}
+                      </span>
+                      {checked && <IconCheck size={14} stroke={2.2} aria-hidden="true" />}
+                    </button>
+                    {checked && draftIds.length >= 2 && (
+                      <input
+                        type="text"
+                        className={styles.roleInput}
+                        placeholder={isZh ? "分工说明（可选，如：策划 / 写后端 / 审查）" : "Role (optional, e.g. Planner / Coder / Reviewer)"}
+                        value={draftRoles[opt.id] ?? ""}
+                        onChange={(e) => setDraftRoles((prev) => ({ ...prev, [opt.id]: e.target.value }))}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
 
-          <div className={styles.footer}>
-            <span className={styles.hint}>
-              {isZh ? "消息里打 @名字 可指定顺序" : "Type @name to direct order"}
-            </span>
-            <button
-              type="button"
-              className={styles.applyBtn}
-              disabled={draftIds.length === 0}
-              onClick={() => {
-                const cleanedRoles: Record<string, string> = {};
-                for (const id of draftIds) {
-                  const r = draftRoles[id]?.trim();
-                  if (r) cleanedRoles[id] = r;
-                }
-                onApply({ agentIds: draftIds, memberRoles: cleanedRoles });
-                setOpen(false);
-              }}
-            >
-              {isZh ? "应用" : "Apply"}
-            </button>
+            <div className={styles.footer}>
+              <span className={styles.hint}>
+                {isZh ? "输入 # 名称按顺序派发" : "Type #name to set dispatch order"}
+              </span>
+              <button
+                type="button"
+                className={styles.applyBtn}
+                disabled={draftIds.length === 0}
+                onClick={() => {
+                  const cleanedRoles: Record<string, string> = {};
+                  for (const id of draftIds) {
+                    const r = draftRoles[id]?.trim();
+                    if (r) cleanedRoles[id] = r;
+                  }
+                  onApply({ agentIds: draftIds, memberRoles: cleanedRoles });
+                  closePopover();
+                  triggerRef.current?.focus();
+                }}
+              >
+                {isZh ? "应用" : "Apply"}
+              </button>
+            </div>
           </div>
-        </div>
+        </>,
+        document.body,
       )}
     </div>
   );

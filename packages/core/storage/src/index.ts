@@ -3,3 +3,4 @@ export * from "./types";
 export * from "./vault-layout";
 export * from "./asset-store";
 export * from "./storage-manager";
+export * from "./encrypted-json";

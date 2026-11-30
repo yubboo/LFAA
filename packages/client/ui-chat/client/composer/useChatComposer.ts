@@ -14,7 +14,7 @@ import { composerDraftScope } from "./composer-draft-memory";
 import { useComposerDraftMemory } from "./useComposerDraftMemory";
 import { useMediaOptions } from "./useMediaOptions";
 import { submitMediaGeneration } from "./media-submit";
-import { buildContextualMessage, type ComposerAttachment } from "./composer-context";
+import { buildContextualMessage, type AgentDispatchOption, type ComposerAttachment } from "./composer-context";
 import { useComposerTriggers } from "./useComposerTriggers";
 import { fetchCodingSettings, postRunCodeReview } from "../settings/coding-settings-client";
 import { filterConfiguredProfiles, resolveActiveProfile } from "../models/model-reasoning-options";
@@ -44,6 +44,8 @@ export function useChatComposer({
   needsApiKey,
   onOpenSettings,
   projectBindingPending,
+  agentOptions,
+  sessionTeam,
 }: {
   store: ChatClientStore;
   locale: ChatLocaleMessages;
@@ -54,6 +56,8 @@ export function useChatComposer({
   needsApiKey: boolean;
   onOpenSettings: () => void;
   projectBindingPending: RefObject<boolean>;
+  agentOptions: AgentDispatchOption[];
+  sessionTeam: { agentIds: string[]; memberRoles: Record<string, string> };
 }) {
   const projectId = activeProjectId ?? null;
   const [draft, setDraft] = useState("");
@@ -64,6 +68,36 @@ export function useChatComposer({
   allAttachmentsRef.current = allAttachments;
   const insertHistoryRef = useRef<AttachmentInsertBatch[]>([]);
   const [contextNotice, setContextNotice] = useState("");
+  const teamUpdateRef = useRef<Promise<void> | null>(null);
+  const sessionTeamKey = JSON.stringify(sessionTeam);
+  const committedTeamKeyRef = useRef(sessionTeamKey);
+  const sessionTeamRef = useRef(sessionTeam);
+
+  useEffect(() => {
+    if (committedTeamKeyRef.current === sessionTeamKey) return;
+    sessionTeamRef.current = sessionTeam;
+    committedTeamKeyRef.current = sessionTeamKey;
+  }, [sessionTeam, sessionTeamKey]);
+
+  /** 串行保存协作成员变更，发送时等待最后一次 # 派委写回完成。 */
+  const setSessionTeam = (team: { agentIds: string[]; memberRoles: Record<string, string> }): Promise<void> => {
+    sessionTeamRef.current = team;
+    const previous = teamUpdateRef.current ?? Promise.resolve();
+    const update = previous.catch(() => undefined).then(() => store.setSessionTeam(team));
+    teamUpdateRef.current = update;
+    const clearUpdate = () => {
+      if (teamUpdateRef.current === update) teamUpdateRef.current = null;
+    };
+    void update.then(clearUpdate, clearUpdate);
+    return update;
+  };
+
+  const addAgentToTeam = (agentId: string): Promise<void> => {
+    const current = sessionTeamRef.current;
+    const currentIds = current.agentIds.length > 0 ? current.agentIds : ["xiaoyu"];
+    const agentIds = [...currentIds.filter((id) => id !== agentId), agentId];
+    return setSessionTeam({ agentIds, memberRoles: current.memberRoles });
+  };
   // 未发送内容按「新会话（按项目）/ 已有会话」分区记忆；切走再回来时恢复文字与图片。
   useComposerDraftMemory({
     scope: composerDraftScope({ sessionId: state.activeSessionId, projectId }),
@@ -166,9 +200,20 @@ export function useChatComposer({
     fileInputRef,
     setContextNotice,
     onOpenSettings,
+    agentOptions,
+    agentDispatchDisabled: isRunning,
+    onAddAgentToTeam: addAgentToTeam,
   });
   const { setMentionTrigger, setSlashTrigger, setSkillTrigger } = triggers;
   const handleSubmit = async (customText?: string, invertFollowUp = false) => {
+    if (teamUpdateRef.current) {
+      try {
+        await teamUpdateRef.current;
+      } catch (error) {
+        setContextNotice(error instanceof Error ? error.message : String(error));
+        return;
+      }
+    }
     if (projectBindingPending.current || state.submittingMessage) return;
     const raw = (customText ?? draft).trim();
     if (!raw && attachments.length === 0) return;
@@ -341,5 +386,7 @@ export function useChatComposer({
     fileInputRef,
     focusTextareaAt,
     handleSubmit,
+    setSessionTeam,
+    addAgentToTeam,
   };
 }

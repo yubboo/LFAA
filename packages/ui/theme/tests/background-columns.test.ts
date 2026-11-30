@@ -6,14 +6,15 @@ import test from "node:test";
 
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
 
-/** 四栏的底色落点：任意一栏漏掉都会让背景图在那一段断开。 */
+/** 四栏的底色落点：右工作台是右栏子视图，由父容器承担薄纱。 */
 const COLUMN_FILES: Array<[string, string]> = [
   ["左一图标栏", "../../layout/client/navigation/NavigationRail.module.css"],
   ["左二会话栏", "../../layout/client/navigation/NavigationSidebar.module.css"],
   ["中间工作区", "../../layout/client/shell/WorkbenchShell.module.css"],
   ["右侧菜单栏", "../../layout/client/panels/ContextPanel.module.css"],
-  ["右工作台", "../../../client/ui-chat/client/workbench/RightWorkbenchPane.module.css"],
 ];
+
+const RIGHT_WORKBENCH_FILE = "../../../client/ui-chat/client/workbench/RightWorkbenchPane.module.css";
 
 test("四栏的底色都消费统一的背景图薄纱变量", () => {
   for (const [name, file] of COLUMN_FILES) {
@@ -24,6 +25,14 @@ test("四栏的底色都消费统一的背景图薄纱变量", () => {
       `${name}（${file}）没有消费 --color-column / --column-wash，背景图模式下会退回不透明底色`,
     );
   }
+});
+
+test("右工作台子视图透出父栏薄纱，不再叠第二层底色", () => {
+  const css = read(RIGHT_WORKBENCH_FILE);
+  assert.match(
+    css,
+    /:global\(html\[data-app-bg-workspace="image"\]\) \.workbench,[\s\S]*?:global\(html\[data-settings-open="true"\]\[data-app-bg-settings="image"\]\) \.workbench \{\s*background: transparent;/u,
+  );
 });
 
 test("令牌层定义了薄纱变量，并按明暗给不同比例", () => {

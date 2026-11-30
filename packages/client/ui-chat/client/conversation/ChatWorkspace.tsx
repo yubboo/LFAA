@@ -11,7 +11,7 @@ import { useChatGutterReclaim } from "./useChatLayoutInsets";
 import { useChatScroll } from "./useChatScroll";
 import { ChatAnchorBar, buildTurnAnchors } from "./ChatAnchorBar";
 import { ChatTopBar } from "./ChatTopBar";
-import { SessionMembersPicker, resolveSessionTeam } from "./SessionMembersPicker";
+import { resolveSessionTeam, useTeamMemberOptions } from "../composer/SessionMembersPicker";
 import { ChatFlowArea } from "./ChatFlowArea";
 import { ComposerDock } from "./ComposerDock";
 import { selectWorkspaceSlice } from "./workspace-slice";
@@ -25,6 +25,7 @@ import { useChatComposer } from "../composer/useChatComposer";
 import { useMessageActions } from "./useMessageActions";
 import { WorkspaceDialogs } from "./WorkspaceDialogs";
 import { ChatErrorBanner } from "./ChatErrorBanner";
+import { useTurnAnchorScan } from "./useTurnAnchorScan";
 import styles from "./ChatWorkspace.module.css";
 import composerStyles from "./ChatWorkspace.composer.module.css";
 
@@ -63,10 +64,10 @@ export function ChatWorkspace({
   const [bindingProject, setBindingProject] = useState(false);
   const projectBindingPending = useRef(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [activeTurnIndex, setActiveTurnIndex] = useState(0);
 
   const activeSession = state.activeSession;
   const team = resolveSessionTeam(activeSession, state.draftTeam);
+  const agentOptions = useTeamMemberOptions();
   const messages = activeSession?.messages ?? [];
   // 没有消息时不存在可用轨迹：视图立即按「对话」渲染，避免先闪一帧空轨迹再被 effect 收回。
   const currentView = messages.length === 0 ? "chat" : view;
@@ -109,16 +110,14 @@ export function ChatWorkspace({
   );
   const { scrollAreaRef, threadRef, showScrollBottom, scrollToLatest, pauseFollowing, trackScroll, handleWheel } =
     useChatScroll(activeSession?.id ?? null, turnAnchors.at(-1)?.anchorMsgId, isRunning);
-  const anchorScanRafRef = useRef<number | null>(null);
+  const { activeTurnIndex, setActiveTurnIndex, handleScroll: handleTurnAnchorScroll } = useTurnAnchorScan(
+    turnAnchors.length,
+    trackScroll,
+  );
   const rootRef = useRef<HTMLElement>(null);
   const composerDockRef = useRef<HTMLDivElement>(null);
   /** 消息列窗口化句柄：长会话里目标消息可能还没渲染，跳转要先经它滚进窗口。 */
   const threadWindowRef = useRef<ThreadWindowHandle | null>(null);
-  useEffect(() => () => {
-    if (anchorScanRafRef.current !== null && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(anchorScanRafRef.current);
-    }
-  }, []);
 
   // 外层工作区视口给「长页面」常驻预留的滚动条槽与输入区高度都由下面两个 hook 实测，
 // 会话页自己收回槽位、正文末端让出输入区高度。
@@ -157,6 +156,7 @@ export function ChatWorkspace({
 
   const composer = useChatComposer({
     store, locale, state, activeSession, activeProjectId, isRunning, needsApiKey, onOpenSettings, projectBindingPending,
+    agentOptions, sessionTeam: team,
   });
 
   // 项目列表加载完后若记忆的草稿项目已不存在，自动清理，避免残留失效绑定。
@@ -208,6 +208,8 @@ export function ChatWorkspace({
       store={store}
       state={state}
       composer={composer}
+      agentOptions={agentOptions}
+      sessionTeam={team}
       projects={projects}
       workspaceMode={workspaceMode}
       docked={composerInHero === false}
@@ -233,6 +235,7 @@ export function ChatWorkspace({
         void store.dismissClarification(sessionId).catch((error: unknown) => composer.setContextNotice(String(error)));
       }}
       onOpenSettings={onOpenSettings}
+      onSetSessionTeam={composer.setSessionTeam}
       onOpenBrowser={onOpenBrowser} onOpenCanvas={onOpenCanvas} onOpenSkills={onOpenSkills} onOpenConnectors={onOpenConnectors}
       onDeleteRequest={() => setDeleteConfirmOpen(true)}
       onOpenTurnChanges={onOpenTurnChanges}
@@ -246,7 +249,6 @@ export function ChatWorkspace({
         onChange={setView}
         isZh={locale.isZh}
         showTabs={messages.length > 0}
-        rightSlot={<SessionMembersPicker isZh={locale.isZh} selectedIds={team.agentIds} memberRoles={team.memberRoles} disabled={isRunning} onApply={(next) => void store.setSessionTeam(next)} />}
       />
       {currentView === "trace" && (
         <div className={styles.traceBox}>
@@ -258,22 +260,7 @@ export function ChatWorkspace({
         hidden={currentView !== "chat"}
         onWheel={handleWheel}
         fade={messages.length > 0}
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          // 自己写的贴底滚动不参与锚点扫描，避免流式每帧同步 getBoundingClientRect 引起强制回流。
-          const selfScrolled = trackScroll(el);
-          if (turnAnchors.length === 0 || selfScrolled || anchorScanRafRef.current !== null) return;
-          anchorScanRafRef.current = requestAnimationFrame(() => {
-            anchorScanRafRef.current = null;
-            const containerTop = el.getBoundingClientRect().top + 96;
-            let bestIdx = 0;
-            const nodes = el.querySelectorAll<HTMLElement>("[data-turn-anchor]");
-            nodes.forEach((node, idx) => {
-              if (node.getBoundingClientRect().top <= containerTop) bestIdx = idx;
-            });
-            setActiveTurnIndex((prev) => (prev === bestIdx ? prev : bestIdx));
-          });
-        }}
+        onScroll={handleTurnAnchorScroll}
       >
         <ChatMessageList
           locale={locale}

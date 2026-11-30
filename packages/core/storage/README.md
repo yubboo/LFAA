@@ -1,5 +1,5 @@
 ---
-description: "Library layout, asset and artifact storage, and cross-directory data-root migration."
+description: "Library layout, asset and artifact storage, encrypted JSON configuration persistence, and cross-directory data-root migration."
 kind: "package"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Library layout, asset and artifact storage, and cross-directory data-root migration.
+Library layout, asset and artifact storage, encrypted JSON configuration persistence, and cross-directory data-root migration.
 
 This package lives in `packages/core/storage`.
 
@@ -27,4 +27,4 @@ No workspace dependencies.
 
 ## Dev Note
 
-None.
+Host packages use `readEncryptedJson` and `writeEncryptedJson` for local AES-256-GCM JSON files. The versioned `version` / `data` envelope and sibling `.key` file remain compatible with the MCP and CLI connector stores.

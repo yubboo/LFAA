@@ -12,6 +12,7 @@ import { executeAgentTaskLoop } from "./agent-loop";
 import { buildGoalContinuationMessage } from "./goal-continuation";
 import { ensureProjectGitRepo } from "../context/project-git";
 import { settleRunMemories } from "./run-memory";
+import { createRunApprovalBridge } from "./run-approval";
 import { normalizePermissionMode } from "../tools/permission-policy";
 import { resolveStepBudget } from "./step-budget";
 import {
@@ -20,7 +21,7 @@ import {
   type ActiveRunRecord,
 } from "./run-records";
 import type { RunLoopDeps } from "./run-types";
-import type { AgentRunEvent, ApprovalAnswer, ExternalBackendRunner, ProjectScope, ResolvedSkillContext, StartAgentRunInput } from "../types";
+import type { AgentRunEvent, ExternalBackendRunner, ProjectScope, ResolvedSkillContext, StartAgentRunInput } from "../types";
 import type { RunChunkRecord } from "../stream-journal";
 
 export type SkillResolver = (skillIds: string[], projectRoots: string[]) => Promise<ResolvedSkillContext[]>;
@@ -280,6 +281,7 @@ export async function beginAgentRun(
           }
         };
         const isExternalCliRun = Boolean(deps.externalBackendRunner && input.profileId?.startsWith("cli:"));
+        const requestApproval = createRunApprovalBridge({ runId, controller, record, emit });
         const result = isExternalCliRun && deps.externalBackendRunner
           ? {
               ...(await deps.externalBackendRunner({
@@ -289,8 +291,10 @@ export async function beginAgentRun(
                 userMessage: effectiveUserMessage,
                 cwd: workspaceRoots[0] ?? process.cwd(),
                 permissionMode: record.permissionMode,
+                ...(input.reasoningEffort !== undefined ? { reasoningEffort: input.reasoningEffort } : {}),
                 signal: controller.signal,
                 emit,
+                requestApproval,
               })),
               reasoning: "",
               clarification: undefined,
@@ -334,33 +338,7 @@ export async function beginAgentRun(
             getPermissionMode: () => record.permissionMode,
             signal: controller.signal,
             emit,
-            requestApproval: (req, signal = controller.signal) =>
-              new Promise<ApprovalAnswer>((resolve) => {
-                if (controller.signal.aborted || signal.aborted) { resolve(false); return; }
-                const onAbort = () => settle(false);
-                const settle = (answer: ApprovalAnswer) => {
-                  if (!record.pendingApprovals.delete(req.approvalId)) return;
-                  signal.removeEventListener("abort", onAbort);
-                  emit({ type: "approval_resolved", runId, approvalId: req.approvalId });
-                  resolve(answer);
-                };
-                record.pendingApprovals.set(req.approvalId, { ...req, resolve: settle });
-                signal.addEventListener("abort", onAbort, { once: true });
-                emit({
-                  type: "approval_required",
-                  runId,
-                  approvalId: req.approvalId,
-                  toolName: req.toolName,
-                  permissionLevel: req.permissionLevel,
-                  argsPreview: req.argsPreview,
-                  permissionMode: req.permissionMode,
-                  ...(req.approvalPattern !== undefined ? { approvalPattern: req.approvalPattern } : {}),
-                  ...(req.approvalCount !== undefined ? { approvalCount: req.approvalCount } : {}),
-                  ...(req.approvalThreshold !== undefined ? { approvalThreshold: req.approvalThreshold } : {}),
-                  ...(req.highRisk !== undefined ? { highRisk: req.highRisk } : {}),
-                  ...(req.riskReason !== undefined ? { riskReason: req.riskReason } : {}),
-                });
-              }),
+            requestApproval,
           },
         );
 

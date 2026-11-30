@@ -156,8 +156,10 @@ export interface ExternalBackendRunInput {
   userMessage: string;
   cwd: string;
   permissionMode: "ask" | "smart" | "full";
+  reasoningEffort?: "minimal" | "low" | "medium" | "high" | "max";
   signal: AbortSignal;
   emit: (event: AgentRunEvent) => void;
+  requestApproval: (request: PendingToolApproval, signal?: AbortSignal) => Promise<ApprovalAnswer>;
 }
 
 export interface ExternalBackendRunResult {

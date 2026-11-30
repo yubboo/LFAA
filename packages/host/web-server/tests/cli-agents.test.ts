@@ -1,4 +1,4 @@
-// 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Codex/Claude 流式 JSON 解析。
+// 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CliAgentsStore } from "../src/cli-agents/store";
-import { extractClaudeJsonLine, extractCodexJsonLine, splitExtraArgs } from "../src/cli-agents/runner";
+import { extractClaudeJsonLine, splitExtraArgs } from "../src/cli-agents/runner";
 
 describe("CLI agents store & streaming parsers", () => {
   it("persists agent settings and isolates local account homes with env overlays", async () => {
@@ -48,21 +48,8 @@ describe("CLI agents store & streaming parsers", () => {
     }
   });
 
-  it("parses Codex JSONL and Claude stream-json deltas cleanly", () => {
+  it("parses Claude stream-json deltas cleanly", () => {
     assert.deepEqual(splitExtraArgs('--model "gpt-5" --fast'), ["--model", "gpt-5", "--fast"]);
-
-    assert.deepEqual(
-      extractCodexJsonLine(JSON.stringify({ type: "item.agent_message.delta", delta: "你好" })),
-      { delta: "你好" },
-    );
-    assert.deepEqual(
-      extractCodexJsonLine(JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "完成" } })),
-      { replace: "完成" },
-    );
-    assert.deepEqual(
-      extractCodexJsonLine(JSON.stringify({ type: "error", message: "未登录" })),
-      { error: "未登录" },
-    );
 
     assert.deepEqual(
       extractClaudeJsonLine(JSON.stringify({

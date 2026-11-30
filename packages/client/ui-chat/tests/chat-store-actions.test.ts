@@ -216,6 +216,75 @@ test("运行动作：排队追问写入队列而不打断运行", async () => {
   assert.deepEqual(fake.state.queuedMessages, []);
 });
 
+test("运行动作：Codex 单聊忽略默认 LLM 档案但保留显式 CLI 选择", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const session = {
+    id: "s-codex",
+    title: "Codex 单聊",
+    projectId: null,
+    sectionId: null,
+    pinned: false,
+    archived: false,
+    messageCount: 0,
+    createdAt: 0,
+    updatedAt: 0,
+    messages: [],
+    agentId: "cli:codex",
+  };
+  class StubEventSource {
+    onmessage: ((event: MessageEvent<string>) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+    addEventListener(): void {}
+    close(): void {}
+  }
+  globalThis.EventSource = StubEventSource as unknown as typeof EventSource;
+  const sendWithProfile = async (activeProfileId: string) => {
+    const fake = createFakeStore({
+      draftTeam: { agentIds: ["cli:codex"], memberRoles: {} },
+      activeProfileId,
+    });
+    const runs = new ChatRunActions(fake.port);
+    let sessionRequest: Record<string, unknown> = {};
+    let runRequest: Record<string, unknown> = {};
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/chat/sessions") {
+        sessionRequest = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify({ session }), { status: 201, headers: { "Content-Type": "application/json" } });
+      }
+      if (url === "/api/agent/runs") {
+        runRequest = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify({ runId: "r-codex", sessionId: session.id, assistantMessageId: "m-codex" }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url === `/api/chat/sessions/${session.id}`) {
+        return new Response(JSON.stringify({ session }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }) as typeof fetch;
+    try {
+      await runs.sendMessage("只回答 CODEX-ROUTED");
+      assert.equal(sessionRequest.agentId, "cli:codex");
+      assert.equal(runRequest.sessionId, session.id);
+      return runRequest;
+    } finally {
+      runs.dispose();
+    }
+  };
+  try {
+    const defaultModelRun = await sendWithProfile("deepseek-flash");
+    assert.equal("profileId" in defaultModelRun, false);
+    const explicitCliRun = await sendWithProfile("cli:claude");
+    assert.equal(explicitCliRun.profileId, "cli:claude");
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.EventSource = originalEventSource;
+  }
+});
+
 test("运行动作：引导模式下手动发送排队消息会立即插话，不会再次排队", async () => {
   const fake = createFakeStore({
     runningRunId: "run-1",

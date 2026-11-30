@@ -1,11 +1,11 @@
 # 双语配对记录：按英文标题分段记录英文 / 中文段落哈希。
 # 修改任意一侧后，同步另一侧并重新生成：pnpm run readme:pair -- . --write
 /:
-  en: 71376711b7503bb3
-  zh: 7bfee11665e7cc76
+  en: 62368a3f238e0b97
+  zh: a89c08f017f65f63
 /summary:
-  en: 303244bec03416b1
-  zh: 0d0ed67ca89d1257
+  en: 2e8ca20d676d1aa5
+  zh: 800bc941edcfb90b
 /exports:
   en: 9f0d7466c7149c92
   zh: 6d1746b0621fbf58
@@ -13,5 +13,5 @@
   en: 45dc1b2820fadf8f
   zh: 9d3554e2ad96aef0
 /dev-note:
-  en: 903ea500e7ccf842
-  zh: 969e7bb7bf0a7e1d
+  en: 1af86ef4d6396722
+  zh: 271e26ec857d5feb

@@ -25,7 +25,14 @@ function groupSession(patch: Partial<ChatSessionRecord> = {}): ChatSessionRecord
 
 /** 记录编排调用顺序的替身。 */
 function depsOf(session: ChatSessionRecord) {
-  const started: Array<{ agentId?: string; skipUserMessage?: boolean; userMessage?: string; authorAgentId?: string }> = [];
+  const started: Array<{
+    agentId?: string;
+    skipUserMessage?: boolean;
+    userMessage?: string;
+    authorAgentId?: string;
+    permissionMode?: string;
+    reasoningEffort?: string;
+  }> = [];
   const waited: string[] = [];
   const deps: GroupTurnDeps = {
     memory: { async getSession() { return session; } },
@@ -36,6 +43,8 @@ function depsOf(session: ChatSessionRecord) {
           ...(input.skipUserMessage ? { skipUserMessage: true } : {}),
           ...(input.userMessage ? { userMessage: input.userMessage } : {}),
           ...(input.authorAgentId ? { authorAgentId: input.authorAgentId } : {}),
+          ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
+          ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}),
         });
         return { runId: `run-${started.length}`, sessionId: session.id, assistantMessageId: `a-${started.length}`, workspaceRoots: [] };
       },
@@ -58,13 +67,21 @@ test("非群聊会话拒绝编排", async () => {
 
 test("@ 两人按顺序发言，第二位起不重复写用户消息", async () => {
   const { deps, started, waited } = depsOf(groupSession());
-  const result = await runGroupTurn(deps, { sessionId: "s1", userMessage: "帮我改会话列表分页", mentions: ["implementer", "reviewer"] });
+  const result = await runGroupTurn(deps, {
+    sessionId: "s1",
+    userMessage: "帮我改会话列表分页",
+    mentions: ["implementer", "reviewer"],
+    permissionMode: "ask",
+    reasoningEffort: "high",
+  });
   assert.equal(result.turnId, "turn-1");
   assert.deepEqual(result.speakers.map((speaker) => speaker.agentId), ["implementer", "reviewer"]);
   assert.equal(started[0]?.userMessage, "帮我改会话列表分页");
   assert.equal(started[0]?.skipUserMessage, undefined);
   assert.equal(started[1]?.skipUserMessage, true);
   assert.equal(started[1]?.authorAgentId, "reviewer");
+  assert.equal(started[0]?.permissionMode, "ask");
+  assert.equal(started[0]?.reasoningEffort, "high");
   // 两位都要等前一位收口后才叫下一位。
   assert.deepEqual(waited, ["run-1", "run-2"]);
 });

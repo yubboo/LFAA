@@ -1,4 +1,4 @@
-// 输入卡片底部工具条：汇总左侧 + 菜单、项目胶囊、权限/技能/插件入口与右侧模型、媒体、发送控件。
+// 输入卡片底部工具条：成员选择、项目与权限入口、模型、媒体和发送控件。
 // 关联：packages/client/ui-chat/client/composer/ChatComposer.tsx；运行环境：浏览器。
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconDots, IconPlugConnected, IconStack2, IconTrash } from "@tabler/icons-react";
@@ -20,6 +20,7 @@ import { ComposerRightActions } from "./ComposerRightActions";
 import { PermissionModePicker } from "./PermissionModePicker";
 import { SessionModeBar } from "./SessionModeBar";
 import { ModelReasoningPicker } from "../models/ModelReasoningPicker";
+import { SessionMembersPicker, type SessionTeamSelection, type TeamMemberOption } from "./SessionMembersPicker";
 import composerStyles from "../conversation/ChatWorkspace.composer.module.css";
 import capStyles from "./ComposerCapabilityPanel.module.css";
 
@@ -27,6 +28,9 @@ export function ComposerBottomBar({
   locale,
   store,
   state,
+  agentOptions,
+  sessionTeam,
+  onSetSessionTeam,
   isWorkMode,
   messagesCount,
   showScopeShelf,
@@ -59,6 +63,9 @@ export function ComposerBottomBar({
   locale: ChatLocaleMessages;
   store: ChatClientStore;
   state: ComposerStoreSlice;
+  agentOptions: TeamMemberOption[];
+  sessionTeam: SessionTeamSelection;
+  onSetSessionTeam: (team: SessionTeamSelection) => Promise<void>;
   isWorkMode: boolean;
   messagesCount: number;
   showScopeShelf: boolean;
@@ -230,6 +237,14 @@ export function ComposerBottomBar({
       <div className={composerStyles.rightCluster}>
         {selectedMediaKind === "image" && <MediaStylePicker isZh={locale.isZh} value={mediaStyle} onChange={onMediaStyleChange} />}
         {selectedMediaKind === "image" && <MediaRatioPicker isZh={locale.isZh} value={mediaRatio} onChange={onMediaRatioChange} />}
+        <SessionMembersPicker
+          isZh={locale.isZh}
+          options={agentOptions}
+          selectedIds={sessionTeam.agentIds}
+          memberRoles={sessionTeam.memberRoles}
+          disabled={isRunning}
+          onApply={(next) => void onSetSessionTeam(next).catch((error: unknown) => onNotice(error instanceof Error ? error.message : String(error)))}
+        />
         <ModelReasoningPicker
           isZh={locale.isZh}
           profiles={state.profiles}

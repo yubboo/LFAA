@@ -37,6 +37,48 @@ export interface MentionEntry {
   session?: ChatSessionItem;
 }
 
+/** 输入栏可派委成员；由聊天页统一加载，供 # 补全与成员选择器共用。 */
+export interface AgentDispatchOption {
+  id: string;
+  name: string;
+  isCli: boolean;
+}
+
+/** 提取光标前正在输入的 #Agent 查询，不与 @ 会话/文件提及混用。 */
+export function extractTrailingAgentQuery(
+  text: string,
+  cursorPos: number,
+): { query: string; startIndex: number } | null {
+  const head = text.slice(0, Math.max(0, cursorPos));
+  const match = /(?:^|\s)#([^\s#]*)$/u.exec(head);
+  if (!match) return null;
+  const hashOffset = match[0].lastIndexOf("#");
+  return {
+    query: match[1] ?? "",
+    startIndex: head.length - match[0].length + hashOffset,
+  };
+}
+
+/** 按显示名或稳定 id 过滤当前可用的协作 Agent。 */
+export function filterAgentDispatchOptions(
+  options: AgentDispatchOption[],
+  query: string,
+): AgentDispatchOption[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return options;
+  return options.filter((option) =>
+    option.name.toLowerCase().includes(normalized)
+    || option.id.toLowerCase().includes(normalized)
+    || option.id.replace(/^cli:/u, "").toLowerCase().includes(normalized),
+  );
+}
+
+/** # token 使用可路由的 id：CLI 去掉 cli: 前缀，小鱼使用可读名称。 */
+export function agentDispatchToken(option: AgentDispatchOption): string {
+  if (option.id === "xiaoyu") return "小鱼";
+  return option.id.replace(/^cli:/u, "");
+}
+
 // 从光标前文本提取正在输入的 $ 技能指令关键字；例如 "$count" 返回 { query: "count", startIndex: 0 }。
 export function extractTrailingSkillQuery(
   text: string,

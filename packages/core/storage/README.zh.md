@@ -1,5 +1,5 @@
 ---
-description: "LFAA 资料库与存储：数据根路径、资产/产物保存读取、资料库布局与跨目录迁移。"
+description: "LFAA 资料库与存储：数据根路径、资产与产物、加密 JSON 配置持久化和跨目录迁移。"
 kind: "package"
 ---
 
@@ -9,7 +9,7 @@ kind: "package"
 
 ## 摘要
 
-LFAA 资料库与存储：数据根路径、资产/产物保存读取、资料库布局与跨目录迁移。
+LFAA 资料库与存储：数据根路径、资产与产物、加密 JSON 配置持久化和跨目录迁移。
 
 本包位于 `packages/core/storage`。
 
@@ -27,4 +27,4 @@ LFAA 资料库与存储：数据根路径、资产/产物保存读取、资料�
 
 ## 开发说明
 
-无。
+Host 包可通过 `readEncryptedJson` 与 `writeEncryptedJson` 保存本机 AES-256-GCM JSON 文件。版本化的 `version` / `data` 信封与同名 `.key` 密钥文件保持兼容，MCP 和 CLI 连接器可沿用现有配置。

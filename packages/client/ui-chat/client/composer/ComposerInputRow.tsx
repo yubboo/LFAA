@@ -31,6 +31,8 @@ export function ComposerInputRow({
   const {
     draft, setDraft, textareaRef, syncMentionFromText,
     mentionTrigger, mentionIndex, setMentionTrigger, setMentionIndex, visibleMentionEntries, handleSelectMentionEntry,
+    agentDispatchTrigger, agentDispatchIndex, setAgentDispatchTrigger, setAgentDispatchIndex,
+    visibleAgentDispatchOptions, handleSelectAgentDispatchOption,
     slashTrigger, slashIndex, setSlashTrigger, setSlashIndex, visibleSlashCommands, handleSelectSlashCommand,
     skillTrigger, skillIndex, setSkillTrigger, setSkillIndex, visibleSkillEntries, handleSelectSkillEntry,
     handleTabCompleteSlashCommand, handleSubmit, undoAttachmentInsert,
@@ -68,6 +70,13 @@ export function ComposerInputRow({
             setIndex: setMentionIndex,
             close: () => setMentionTrigger(null),
             pick: handleSelectMentionEntry,
+          } : null,
+          agentDispatch: agentDispatchTrigger ? {
+            entries: visibleAgentDispatchOptions,
+            index: agentDispatchIndex,
+            setIndex: setAgentDispatchIndex,
+            close: () => setAgentDispatchTrigger(null),
+            pick: handleSelectAgentDispatchOption,
           } : null,
           slash: slashTrigger ? {
             entries: visibleSlashCommands,

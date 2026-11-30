@@ -12,7 +12,7 @@ import {
 } from "./MessageActionBars";
 import { SuggestionChips } from "./SuggestionChips";
 import { dedupeSuggestions, splitSuggestionBlock } from "./suggestion-block";
-import { formatSpeakerLabel } from "./SessionMembersPicker";
+import { formatSpeakerLabel } from "../composer/SessionMembersPicker";
 import styles from "./ChatWorkspace.module.css";
 
 const EMPTY_STEPS: AgentStepItem[] = [];

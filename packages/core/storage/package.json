@@ -1,6 +1,6 @@
 {
   "name": "@lfaa/storage",
-  "description": "LFAA 资料库与存储：数据根路径、资产/产物保存读取、资料库布局与跨目录迁移。",
+  "description": "LFAA 资料库与存储：数据根路径、资产与产物、加密 JSON 配置持久化和跨目录迁移。",
   "version": "0.1.0",
   "type": "module",
   "exports": {

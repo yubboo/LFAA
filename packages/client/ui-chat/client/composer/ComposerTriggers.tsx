@@ -1,7 +1,10 @@
-// 输入框上方三类触发浮层：@ 提及、/ 命令与 $ 技能，保持与原输入框同样的定位与选择行为。
+// 输入框上方触发浮层：@ 提及、# Agent 派委、/ 命令与 $ 技能。
 import type { ComponentProps } from "react";
+import { IconTerminal2, IconUsers } from "@tabler/icons-react";
+import type { AgentDispatchOption } from "./composer-context";
 import { MentionPopover, SlashCommandPopover } from "./MentionPopover";
 import type { ChatLocaleMessages } from "../locales";
+import styles from "./MentionPopover.module.css";
 
 type MentionEntry = NonNullable<ComponentProps<typeof MentionPopover>["entries"]>[number];
 type SlashEntry = NonNullable<ComponentProps<typeof SlashCommandPopover>["entries"]>[number];
@@ -14,6 +17,10 @@ export function ComposerTriggers({
   mentionEntries,
   mentionIndex,
   onSelectMention,
+  agentDispatchTrigger,
+  agentDispatchEntries,
+  agentDispatchIndex,
+  onSelectAgentDispatch,
   slashTrigger,
   slashCommands,
   slashIndex,
@@ -28,6 +35,10 @@ export function ComposerTriggers({
   mentionEntries: MentionEntry[];
   mentionIndex: number;
   onSelectMention: (entry: MentionEntry) => void;
+  agentDispatchTrigger: TriggerState;
+  agentDispatchEntries: AgentDispatchOption[];
+  agentDispatchIndex: number;
+  onSelectAgentDispatch: (entry: AgentDispatchOption) => void;
   slashTrigger: TriggerState;
   slashCommands: SlashEntry[];
   slashIndex: number;
@@ -46,6 +57,32 @@ export function ComposerTriggers({
           highlightedIndex={mentionIndex}
           onSelect={onSelectMention}
         />
+      )}
+      {agentDispatchTrigger && (
+        <div className={styles.popover} role="listbox" aria-label={locale.isZh ? "派委 Agent" : "Delegate to Agent"}>
+          <div className={styles.groupTitle}>{locale.isZh ? "派委 Agent" : "Delegate to Agent"}</div>
+          {agentDispatchEntries.length === 0 ? (
+            <p className={styles.empty}>{locale.isZh ? "没有匹配的 Agent" : "No matching Agents"}</p>
+          ) : agentDispatchEntries.map((entry, index) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="option"
+              aria-selected={index === agentDispatchIndex}
+              className={`${styles.item} ${index === agentDispatchIndex ? styles.itemHighlighted : ""}`}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                onSelectAgentDispatch(entry);
+              }}
+            >
+              <span className={styles.itemMain}>
+                {entry.isCli ? <IconTerminal2 size={15} aria-hidden="true" /> : <IconUsers size={15} aria-hidden="true" />}
+                <span className={styles.itemTitle}>{entry.name}</span>
+              </span>
+              {entry.isCli && <span className={styles.rightTag}>CLI</span>}
+            </button>
+          ))}
+        </div>
       )}
       {slashTrigger && (
         <SlashCommandPopover

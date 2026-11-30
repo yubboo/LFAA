@@ -10,6 +10,8 @@ export type GroupTurnEvent =
   | { type: "speaker_started"; turnId: string; agentId: string; runId: string; assistantMessageId: string; task?: string }
   | { type: "delta"; turnId: string; agentId: string; runId: string; kind: "reasoning" | "text"; text: string }
   | { type: "step_update"; turnId: string; agentId: string; runId: string; step: unknown }
+  | (Extract<AgentRunEvent, { type: "approval_required" }> & { turnId: string; agentId: string })
+  | (Extract<AgentRunEvent, { type: "approval_resolved" }> & { turnId: string; agentId: string })
   | { type: "speaker_finished"; turnId: string; agentId: string; runId: string; status: "done" | "error" | "aborted"; error?: string }
   | { type: "turn_finished"; turnId: string; sessionId: string; aborted: boolean };
 
@@ -77,7 +79,7 @@ export class GroupTurnHub {
     this.turns.set(turnId, turn);
     this.emit(turn, { type: "turn_started", turnId, sessionId: session.id, speakers: resolved.speakers });
 
-    void this.driveTurn(turn, session, userMessage, resolved.speakers);
+    void this.driveTurn(turn, session, userMessage, resolved.speakers, input);
     return {
       turnId,
       sessionId: session.id,
@@ -92,6 +94,7 @@ export class GroupTurnHub {
     session: ChatSessionRecord,
     userMessage: string,
     speakers: Array<{ agentId: string; task?: string }>,
+    runOptions: Pick<GroupTurnInput, "permissionMode" | "reasoningEffort">,
   ): Promise<void> {
     try {
       for (const [index, speaker] of speakers.entries()) {
@@ -106,6 +109,8 @@ export class GroupTurnHub {
             ...(speaker.task ? { speakerTask: speaker.task } : {}),
             ...(index > 0 ? { skipUserMessage: true } : {}),
             ...(session.group?.memberMaxSteps ? { maxSteps: session.group.memberMaxSteps } : {}),
+            ...(runOptions.permissionMode ? { permissionMode: runOptions.permissionMode } : {}),
+            ...(runOptions.reasoningEffort ? { reasoningEffort: runOptions.reasoningEffort } : {}),
           },
           this.deps.resolveWorkspaceRoots,
         );
@@ -137,6 +142,8 @@ export class GroupTurnHub {
               runId: started.runId,
               step: ev.step,
             });
+          } else if (ev.type === "approval_required" || ev.type === "approval_resolved") {
+            this.emit(turn, { ...ev, turnId: turn.turnId, agentId: speaker.agentId });
           } else if (ev.type === "run_finished") {
             this.emit(turn, {
               type: "speaker_finished",

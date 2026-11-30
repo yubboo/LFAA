@@ -1,6 +1,6 @@
 # 开发方案：单聊与多 Agent 群聊合二为一（统一主聊天工作区）
 
-> 状态：待负责人评审确认后开工（A1 架构收口与体验统一）。
+> 状态：负责人已确认实施；Codex 持久会话与 composer 内 `#` 派委首阶段见 [Codex CLI 与输入框派委方案](codex-cli-and-hash-delegation.md)。
 
 ## 1. 核心理念
 
@@ -26,16 +26,14 @@
 
 ## 3. 具体设计
 
-### 3.1 会话顶栏：极简「协作 Agent 成员」入口（`ChatTopBar`）
-- 在主聊天顶栏新增轻量的 **成员胶囊 + `+ 拉成员`** 弹窗（`SessionMembersPopover.tsx`）：
-  - 默认展示当前会话的 1 位 Agent（如 `小鱼`），点开可**一键切换**或**勾选拉入多位成员**（支持内置小鱼 + 自定义角色 + 已安装的本机 CLI `Claude Code` / `Codex` / `Antigravity`）。
-  - 当勾选 ≥ 2 位成员时：
-    - 可为每位成员填写一句可选**分工说明**（如「策划」「写后端」「代码审查」），持久化在 `session.group.memberRoles?: Record<string, string>`；
-    - 顶栏紧凑展示当前协作小队胶囊（例如 `小鱼 + Claude Code`），随时增删成员；删回 1 位时无缝退回单聊。
-  - 新聊天草稿态（未发首条消息前）同样支持先拉好小队，发第一条消息时自动带上 `kind: "group"` 与 `group` 元数据创建会话。
+### 3.1 输入框：Agent 选择与 `#` 派委
+- Agent 选择入口放在聊天输入框底部工具栏，和 CodexHost 的 composer 选择方式一致；`ChatTopBar` 不显示协作成员弹窗。
+- 选择/勾选内置 Agent、自定义角色与已安装且启用的 CLI；会话成员与可选分工继续使用 `session.group.agentIds/memberRoles` 和 `store.setSessionTeam`。
+- 输入 `#` 搜索并补全当前可用 Agent；选择后纳入当前会话，发送时由现有 `extractGroupMentions` 和 `/api/group/runs` 按显式顺序派发。
+- 新聊天草稿态同样可先选好团队，发送首条消息时沿用 `draftTeam` 创建单聊或群聊。
 
 ### 3.2 输入区与发送链路：同一套输入框、同一条流式引擎
-- **输入框 `@` 成员协同**：当当前会话有 ≥ 2 位成员时，输入区上方轻量展示成员 `@` 快捷胶囊（也可直接在输入框打 `@` 触发成员补全），点击或输入 `@Claude 写接口 @Codex 做审查` 即可指定顺序。
+- **输入框 `#` 成员派委**：输入 `#Claude 写接口 #Codex 做审查` 指定参与成员与发言顺序；既有 `@` 上下文触发继续可用。
 - **统一发送与流式渲染（`chat-run-actions.ts`）**：
   - **N = 1**：走现有 `/api/agent/runs` 单聊链路，100% 保持原样。
   - **N ≥ 2**：走 `/api/group/runs`（`stream: true`）+ `/api/group/turns/:turnId/events` SSE，直接把每个发言成员的 `speaker_started` / `delta` / `step_update` / `speaker_finished` 写入主聊天 `activeSession.messages`！
@@ -44,7 +42,7 @@
   - **主持人分工增强**：在 `packages/core/agent-group/src/orchestrator.ts` 中，若成员配置了分工（`memberRoles`），自动带给主持人规划提示词与每位发言者的 `speakerTask`，实现「按分工自动协作」；若主持人模型未配置 API Key 或规划失败，稳健降级为按成员列表顺序依次执行，绝不卡死。
 
 ### 3.3 收口界面复杂度
-- 从 `apps/web/src/main.tsx` 移除左一栏孤立的 `agentGroupClientPlugin` 导航入口（避免出现两套互相打架的聊天页），并同步更新 `scripts/verify-web.mts` 校验主聊天顶栏的「协作 Agent 成员」拉人入口与多成员协作态。
+- 从 `apps/web/src/main.tsx` 移除左一栏孤立的 `agentGroupClientPlugin` 导航入口（避免出现两套互相打架的聊天页），并同步更新 `scripts/verify-web.mts` 校验 composer 内的 Agent 选择与多成员协作态。
 - 左二会话列表对 `kind === "group"` 的会话显示群聊小图标，归属在对应的项目或最近列表下。
 
 ---
@@ -52,6 +50,6 @@
 ## 4. 验收标准
 
 1. 左一栏不再出现孤立的独立「群聊」页，界面清爽统一。
-2. 在任意项目（或默认工作区）的主聊天顶栏点击成员按钮，可直接把 `小鱼`、`Claude Code (CLI)`、`Codex (CLI)` 或自定义角色拉进同一个会话并设置分工，顶栏实时显示协作小队。
-3. 多成员会话中发送消息（支持 `@` 指定顺序或不 `@` 自动按分工接力），在主聊天时间线中以同一套 Markdown / 工具活动行 / 停止按钮实时流式输出，每条回复清晰标注发言 Agent。
+2. 在任意项目（或默认工作区）的聊天输入框底栏选择 Agent；输入 `#` 搜索/补全并派委成员，选择结果写回当前会话团队配置。
+3. 多成员会话中发送消息（支持 `#` 指定顺序或无标签时按现有计划协作），在主聊天时间线中以同一套 Markdown / 工具活动行 / 停止按钮实时流式输出，每条回复清晰标注发言 Agent。
 4. 浅色与深色双主题内置浏览器实测通过（0 控制台报错），`pnpm build`、`pnpm check`、`pnpm lint`、`pnpm verify:web` 及单元测试全部通过。

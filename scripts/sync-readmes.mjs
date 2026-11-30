@@ -24,7 +24,7 @@ const META = {
   "@lfaa/rules": { en: "Layered prompts: system rules, project rules (AGENTS.md / .lfaa/rules.md), and user-global rules." },
   "@lfaa/session": { en: "Session domain types, on-disk session files, titles, and historical summaries." },
   "@lfaa/settings": { en: "Persistent general and coding settings stored under the LFAA home directory." },
-  "@lfaa/storage": { en: "Library layout, asset and artifact storage, and cross-directory data-root migration." },
+  "@lfaa/storage": { en: "Library layout, asset and artifact storage, encrypted JSON configuration persistence, and cross-directory data-root migration." },
   "@lfaa/subagent": { en: "In-process subagents: isolated context loops, read/write permission boundaries, and parallel dispatch limits." },
   "@lfaa/tools": { en: "Tool registry and execution: sandboxed workspace tools plus a registration API for plugins." },
   "@lfaa/plugins": { en: "Plugin lifecycle: install, enable, disable, uninstall via Cordis Loader, with a profile-scoped record." },

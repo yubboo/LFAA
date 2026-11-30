@@ -1,6 +1,6 @@
 // @lfaa/agent-group 群聊编排：把用户一条消息展开成「按顺序逐个 agent 发言」，共享同一份会话历史。
-// 有 @ 时按 @ 顺序；没有 @ 时请代理人出一份发言计划，校验通过才照做，否则降级为代理人单答。
-import type { AgentService } from "@lfaa/agent";
+// 有 # / @ 时按显式标记顺序；没有标记时请代理人出发言计划，失败后按群成员顺序降级。
+import type { AgentPermissionMode, AgentService, StartAgentRunInput } from "@lfaa/agent";
 import type { ChatSessionRecord, MemoryService } from "@lfaa/memory";
 import { extractPlanJson, validateSpeakingPlan, type PlanIssue, type SpeakingPlan } from "./speaking-plan";
 
@@ -8,8 +8,10 @@ import { extractPlanJson, validateSpeakingPlan, type PlanIssue, type SpeakingPla
 export interface GroupTurnInput {
   sessionId: string;
   userMessage: string;
-  /** 用户 @ 的成员，顺序即发言顺序；为空时交给代理人调度。 */
+  /** 用户 # / @ 标记的成员，顺序即发言顺序；为空时交给代理人调度。 */
   mentions?: string[];
+  permissionMode?: AgentPermissionMode;
+  reasoningEffort?: StartAgentRunInput["reasoningEffort"];
 }
 
 /** 一位成员的发言结果。 */
@@ -137,6 +139,8 @@ export async function runGroupTurn(deps: GroupTurnDeps, input: GroupTurnInput): 
       ...(speaker.task ? { speakerTask: speaker.task } : {}),
       ...(index > 0 ? { skipUserMessage: true } : {}),
       ...(session.group.memberMaxSteps ? { maxSteps: session.group.memberMaxSteps } : {}),
+      ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
+      ...(input.reasoningEffort ? { reasoningEffort: input.reasoningEffort } : {}),
     });
     results.push({ agentId: speaker.agentId, runId: started.runId, ...(speaker.task ? { task: speaker.task } : {}) });
     await deps.agent.waitForRun(started.runId);

@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3265 个文件、553 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3279 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -68,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (606 个文件)
+├── docs/  (608 个文件)
 │   ├── architecture/  (11 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
-│   ├── plans/  (35 个文件)
+│   ├── plans/  (36 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (512 个文件)
-├── packages/  (2404 个文件)
+│   └── updata-log/  (513 个文件)
+├── packages/  (2417 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -101,7 +101,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (708 个文件)
+│   ├── client/  (711 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -129,10 +129,10 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (367 个文件)
-│   │   │   ├── client/  (296 个文件)
-│   │   │   │   ├── composer/  (49 个文件)
-│   │   │   │   ├── conversation/  (78 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (370 个文件)
+│   │   │   ├── client/  (298 个文件)
+│   │   │   │   ├── composer/  (52 个文件)
+│   │   │   │   ├── conversation/  (77 个文件)
 │   │   │   │   ├── models/  (17 个文件)
 │   │   │   │   ├── session/  (19 个文件)
 │   │   │   │   ├── settings/  (20 个文件)
@@ -141,7 +141,7 @@ lfaa/
 │   │   │   │   └── workbench/  (77 个文件)
 │   │   │   │       └── pane/  (4 个文件)
 │   │   │   ├── src/  (1 个文件)
-│   │   │   └── tests/  (65 个文件)
+│   │   │   └── tests/  (66 个文件)
 │   │   ├── ui-connectors/  # @lfaa/client-ui-connectors  (26 个文件)
 │   │   │   ├── client/  (20 个文件)
 │   │   │   │   ├── api/  (2 个文件)
@@ -202,14 +202,14 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (4 个文件)
 │   │       └── tests/  (3 个文件)
-│   ├── core/  (374 个文件)
-│   │   ├── agent/  # @lfaa/agent  (86 个文件)
+│   ├── core/  (377 个文件)
+│   │   ├── agent/  # @lfaa/agent  (88 个文件)
 │   │   │   ├── locale/  (2 个文件)
-│   │   │   ├── src/  (52 个文件)
+│   │   │   ├── src/  (53 个文件)
 │   │   │   │   ├── context/  (4 个文件)
-│   │   │   │   ├── run/  (36 个文件)
+│   │   │   │   ├── run/  (37 个文件)
 │   │   │   │   └── tools/  (5 个文件)
-│   │   │   └── tests/  (27 个文件)
+│   │   │   └── tests/  (28 个文件)
 │   │   ├── agent-group/  # @lfaa/agent-group  (14 个文件)
 │   │   │   ├── src/  (5 个文件)
 │   │   │   └── tests/  (4 个文件)
@@ -267,8 +267,8 @@ lfaa/
 │   │   ├── settings/  # @lfaa/settings  (9 个文件)
 │   │   │   ├── src/  (3 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   ├── storage/  # @lfaa/storage  (11 个文件)
-│   │   │   ├── src/  (5 个文件)
+│   │   ├── storage/  # @lfaa/storage  (12 个文件)
+│   │   │   ├── src/  (6 个文件)
 │   │   │   └── tests/  (1 个文件)
 │   │   ├── subagent/  # @lfaa/subagent  (15 个文件)
 │   │   │   ├── locale/  (2 个文件)
@@ -286,7 +286,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (2 个文件)
-│   ├── extension/  (725 个文件)
+│   ├── extension/  (726 个文件)
 │   │   ├── connectors/  # @lfaa/connectors  (23 个文件)
 │   │   │   ├── contract/  (1 个文件)
 │   │   │   ├── locale/  (2 个文件)
@@ -307,11 +307,11 @@ lfaa/
 │   │   │   │   ├── manager/  (8 个文件)
 │   │   │   │   └── routes/  (1 个文件)
 │   │   │   └── tests/  (6 个文件)
-│   │   └── skills/  # @lfaa/skills  (653 个文件)
+│   │   └── skills/  # @lfaa/skills  (654 个文件)
 │   │       ├── contract/  (1 个文件)
 │   │       ├── locale/  (2 个文件)
-│   │       ├── src/  (643 个文件)
-│   │       │   └── builtin-skills/  (639 个文件)
+│   │       ├── src/  (644 个文件)
+│   │       │   └── builtin-skills/  (640 个文件)
 │   │       │       ├── agent-browser/  (1 个文件)
 │   │       │       ├── animate/  (2 个文件)
 │   │       │       ├── animate-expo/  (2 个文件)
@@ -356,13 +356,14 @@ lfaa/
 │   │       │       │   └── scripts/  (1 个文件)
 │   │       │       ├── learn-taste/  (1 个文件)
 │   │       │       ├── lfaa-skill-creator/  (1 个文件)
-│   │       │       ├── media-use/  (78 个文件)
-│   │       │       │   ├── audio/  (47 个文件)
+│   │       │       ├── media-use/  (79 个文件)
+│   │       │       │   ├── audio/  (48 个文件)
 │   │       │       │   │   ├── assets/  (21 个文件)
 │   │       │       │   │   │   └── sfx/  (21 个文件)
 │   │       │       │   │   ├── references/  (10 个文件)
 │   │       │       │   │   │   └── captions/  (3 个文件)
-│   │       │       │   │   └── scripts/  (16 个文件)
+│   │       │       │   │   └── scripts/  (17 个文件)
+│   │       │       │   │       └── __pycache__/  (1 个文件)
 │   │       │       │   ├── luts/  (2 个文件)
 │   │       │       │   ├── references/  (13 个文件)
 │   │       │       │   └── scripts/  (14 个文件)
@@ -490,17 +491,17 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── host/  (41 个文件)
+│   ├── host/  (47 个文件)
 │   │   ├── terminal/  # @lfaa/terminal  (12 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (4 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   └── web-server/  # @lfaa/web-server  (29 个文件)
-│   │       ├── src/  (19 个文件)
-│   │       │   ├── cli-agents/  (4 个文件)
+│   │   └── web-server/  # @lfaa/web-server  (35 个文件)
+│   │       ├── src/  (23 个文件)
+│   │       │   ├── cli-agents/  (8 个文件)
 │   │       │   ├── handlers/  (7 个文件)
 │   │       │   └── trash/  (1 个文件)
-│   │       └── tests/  (5 个文件)
+│   │       └── tests/  (7 个文件)
 │   ├── interaction/  (9 个文件)
 │   │   └── commands/  # @lfaa/commands  (9 个文件)
 │   │       ├── locale/  (2 个文件)
@@ -616,7 +617,6 @@ lfaa/
 # .editorconfig
 # .gitattributes
 # .gitignore
-# .lfaa-stats-check.mjs
 # AGENTS.md
 # README.md
 # lfaa.bat
@@ -669,7 +669,7 @@ lfaa/
 | core | `@lfaa/rules` | `packages/core/rules` | LFAA Agent 核心规则包，分层管理不可覆盖的系统规则、项目级规则（AGENTS.md / .lfaa/rules.md）与用户全局规则。 |
 | core | `@lfaa/session` | `packages/core/session` | LFAA 会话领域：消息/步骤/指标契约、本地会话文件读写、标题生成与历史摘要。 |
 | core | `@lfaa/settings` | `packages/core/settings` | LFAA 持久化设置：常规偏好与编码（Git/代码审查）配置的读取、归一化与写入，存于 ~/.lfaa。 |
-| core | `@lfaa/storage` | `packages/core/storage` | LFAA 资料库与存储：数据根路径、资产/产物保存读取、资料库布局与跨目录迁移。 |
+| core | `@lfaa/storage` | `packages/core/storage` | LFAA 资料库与存储：数据根路径、资产与产物、加密 JSON 配置持久化和跨目录迁移。 |
 | core | `@lfaa/subagent` | `packages/core/subagent` | LFAA 进程内子智能体与多 Agent 并发协作引擎：隔离上下文循环、只读/读写授权边界、并发限流及消息通信。 |
 | core | `@lfaa/system-prompt` | `packages/core/system-prompt` | LFAA 系统提示词分段服务：插件注册段落，Agent 在组装系统提示时统一合并。 |
 | core | `@lfaa/tool-todo` | `packages/core/tool-todo` | LFAA 待办清单工具包：为智能体提供创建、更新与查询任务清单的工具。 |
@@ -1190,11 +1190,11 @@ lfaa/
 
 ### packages/client/ui-chat/client/composer
 
-- `ChatComposer.tsx` — 聊天输入区：范围/项目栏、@ 提及 / 斜杠命令 / 技能弹层、附件与排队提示、输入框及其工具条、统计栏。
+- `ChatComposer.tsx` — 聊天输入区：范围/项目栏、@ 提及 / # Agent 派委 / 斜杠命令 / 技能弹层与输入工具条。
 - `ComposerAddMenu.module.css` — 输入栏左下角 + 按钮、悬浮提示（添加文件等内容 @）及「添加上下文」弹层样式。
 - `ComposerAddMenu.tsx` — 输入栏左下角「+」按钮与隐藏文件/文件夹选择器：点击直接展开输入框一体化上下文面板，避免悬浮卡片遮挡正文。
 - `ComposerAttachmentChip.tsx` — 聊天输入附件：图片显示可点击查看大图的缩略图（右键可复制 / 另存为 / 移除），其他附件保留文件标签。
-- `ComposerBottomBar.tsx` — 输入卡片底部工具条：汇总左侧 + 菜单、项目胶囊、权限/技能/插件入口与右侧模型、媒体、发送控件。
+- `ComposerBottomBar.tsx` — 输入卡片底部工具条：成员选择、项目与权限入口、模型、媒体和发送控件。
 - `ComposerCapabilityPanel.module.css` — 输入卡片内联「技能 / 插件」搜索结果面板与底栏触发按钮样式：纯主题语义变量，窄栏自动收起文字。
 - `ComposerCapabilityPanel.tsx` — 输入卡片内部一体化的「技能 / 插件」搜索结果面板与底栏触发按钮。
 - `ComposerImagePreview.module.css` — 输入区图片大图预览：遮罩全屏、顶部工具条、默认约占屏幕七成的大图与缩放状态；颜色全部取 @lfaa/ui-theme 语义变量。
@@ -1211,13 +1211,15 @@ lfaa/
 - `ComposerScopeBar.module.css` — 聊天输入框上方挂载的工作位置与项目选择条及弹出浮层样式，消费 @lfaa/ui-theme 语义变量兼容明暗主题。
 - `ComposerScopeBar.tsx` — 渲染聊天输入框上方的工作位置（此计算机/云端）与项目选择挂载条及搜索弹出浮层。
 - `ComposerStats.tsx` — 输入栏底部统计条：上下文用量与本轮文件变更入口，独立于输入框主体。
-- `ComposerTriggers.tsx` — 输入框上方三类触发浮层：@ 提及、/ 命令与 $ 技能，保持与原输入框同样的定位与选择行为。
+- `ComposerTriggers.tsx` — 输入框上方触发浮层：@ 提及、# Agent 派委、/ 命令与 $ 技能。
 - `MentionPopover.module.css` — 输入框上方 @ 提及与扩展上下文分组列表浮层样式（对应图三至图五）。
 - `MentionPopover.tsx` — 渲染输入框上方的 @ 提及浮层，支持「添加 / LFAA 对话 / 插件」分组与键盘上下选择。
 - `PermissionModePicker.module.css` — 底部权限模式切换胶囊与三种模式弹出菜单样式（对齐参考图层次与橙色警示态）。
 - `PermissionModePicker.tsx` — 渲染输入栏底部的三种 Agent 权限模式切换器（请求批准 / 帮我审批 / 完全访问权限）及说明弹层。
 - `Session-Mode.module.css` — 顶栏会话模式胶囊与下拉菜单：与权限模式浮层保持同一套玻璃层次与主题变量。
 - `Session-Mode.tsx` — 会话模式选择与锁定展示：渲染在顶栏标题右侧，由 Host 提供可用预设。
+- `SessionMembersPicker.module.css` — 输入栏底部协作 Agent 浮层：消费 @lfaa/ui-theme 语义变量，兼容深浅双主题。
+- `SessionMembersPicker.tsx` — 聊天输入栏 Agent 选择器：1 位即单聊，拉入 ≥2 位即在同一聊天界面升级为多 Agent 协作。
 - `SessionModeBar.module.css` — 顶栏模式徽标容器：失败时只加一圈提示色，不挤占标题。
 - `SessionModeBar.tsx` — 顶栏标题右侧的会话模式徽标：精确切片订阅聊天快照，避免流式正文输出期间随每帧重绘。
 - `composer-attachment-undo.ts` — 输入区附件插入历史：记录每次新增附件的批次与当时草稿，供 Ctrl+Z 只撤回「最近一次插入」。
@@ -1236,8 +1238,9 @@ lfaa/
 - `useChatComposer.ts` — 聊天输入栏状态机：草稿、附件、输入框交互与发送（含 /plan、/goal、/review 快捷指令）；@ / 斜杠 / 技能触发见 useComposerTriggers。
 - `useComposerDraftMemory.ts` — 输入区草稿记忆接线：按会话/项目分区保存未发送输入，切换时恢复并防止文字串到别的会话。
 - `useComposerInput.ts` — 输入框交互 Hook：随内容自动增高，并把粘贴/拖入的图片、文件与绝对路径转成附件。
-- `useComposerTriggers.ts` — 输入栏触发层：@ 提及 / 斜杠命令 / 技能三种触发状态、候选列表与选中动作；草稿与发送仍在 useChatComposer。
+- `useComposerTriggers.ts` — 输入栏触发层：@ 提及 / # Agent 派委 / 斜杠命令 / 技能候选；草稿与发送仍在 useChatComposer。
 - `useMediaOptions.ts` — 输入栏的生图选项：画幅与风格，以及发送后把宿主实际采用的比例回写到选择器。
+- `useSessionMembersPopover.ts` — 协作成员选择浮层：复用共享关闭监听，量取输入栏锚点并管理 Portal 与焦点。
 - `useVoiceDictation.ts` — 管理聊天输入栏的语音听写状态与双引擎切换（优先浏览器在线识别，network 失败自动无缝切换本机离线 WAV 转写）。
 
 ### packages/client/ui-chat/client/conversation
@@ -1280,8 +1283,6 @@ lfaa/
 - `MarkdownContent.tsx` — 助手消息富文本 Markdown 渲染组件：提供克制优雅的文档排版、表格、代码块语法高亮与块级流式缓存。
 - `MessageActionBars.module.css` — 消息操作栏（复制/评价/朗读/更多菜单/编辑消息）与已编辑文件折叠卡片样式。
 - `MessageActionBars.tsx` — 消息操作栏与文件变更汇总卡片：提供用户消息复制/编辑、助手消息复制/评价/朗读/分支与记忆引用菜单及已编辑文件折叠卡片。
-- `SessionMembersPicker.module.css` — 主聊天顶栏「协作 Agent 成员」按钮与弹窗样式：消费 @lfaa/ui-theme 语义变量，兼容深浅双主题。
-- `SessionMembersPicker.tsx` — 主聊天顶栏「协作 Agent 成员」选择器：1 位即单聊，拉入 ≥2 位即在同一聊天界面升级为多 Agent 协作并支持分工。
 - `Step-Detail.module.css` — 步骤详情面板样式：标签页 + 键值行 + 等宽文本块，全部使用主题变量。
 - `Step-Detail.tsx` — @lfaa/chat 步骤详情面板：点开某个动作后按「概览 / 参数 / 结果 / 计时」查看留痕，风格与聊天区一致。
 - `StepTraceList.approval.module.css` — 待审批工具卡片样式：卡片容器、标题提示、参数块与批准/拒绝按钮，从 StepTraceList.module.css 拆出。
@@ -1319,6 +1320,7 @@ lfaa/
 - `useMessageActions.ts` — 消息区交互接线：编辑内容、分叉到新会话、继续中断消息、提问、审批，以及媒体引用的再生成。
 - `useMessageFeedback.ts` — 消息反馈 Hook：读取已保存的赞/踩状态，并在切换时立即落盘；失败回滚界面状态。
 - `useStarterSuggestions.ts` — 按项目拉取并缓存空会话的起步建议；追问建议不再单独请求，由模型在回复末尾随答案一起给出。
+- `useTurnAnchorScan.ts` — 监听聊天视口滚动并更新当前回合刻度，避免把锚点测量塞进工作区装配组件。
 - `workspace-slice.ts` — 聊天区状态切片：只挑中央会话区真正用到的字段，会话列表、提醒、规则等变化不再带动整块聊天区重渲染。
 
 ### packages/client/ui-chat/client/models
@@ -1537,6 +1539,7 @@ lfaa/
 - `file-activity-row.test.tsx` — 验证文件活动行的路径预览与行内展开操作彼此独立、快照来源真实，并保留右栏文件预览逻辑。
 - `goal-actions.test.ts` — 验证目标文字编辑：PATCH 携带 sessionId 与 objective，成功后更新当前目标，空值不发请求。
 - `goal-bar.test.tsx` — 验证输入框目标条：进行中/受阻文案、进度、编辑入口，以及完成后不渲染。
+- `group-turn-mentions.test.ts` — 验证群聊派委解析：标签只映射当前成员，按文本顺序去重并兼容既有 @ 提及。
 - `handoff-actions.test.ts` — 验证交接动作：加载待接手、接手后移除并刷新目标、忽略只本地移除。
 - `handoff-bar.test.tsx` — 验证交接条：标题、摘要、来源与接手/忽略按钮。
 - `hero-new-chat.test.tsx` — 验证新会话空态引导：不再渲染项目范围提示条与额外说明，只保留标题、模式、输入栏与起步建议。
@@ -2064,6 +2067,7 @@ lfaa/
 - `peer-sessions.test.ts` — 回归测试：验证同项目多会话可并行登记且彼此能生成准确的实时感知提示。
 - `peer-sessions.ts` — 多会话并行协调器：允许同一工作区下多个会话并发运行，并向每个活跃会话动态注入同工作区其他并发会话的实时动作摘要，避免互相踩踏。
 - `resolve-external-cli.ts` — 解析角色绑定或直接指定的外部 CLI 执行器（cli:*），把自定义角色指令拼入请求上下文。
+- `run-approval.ts` — AgentRun 审批桥：把内部工具与外部 CLI 的确认请求统一送入会话事件与待审批状态。
 - `run-begin.ts` — Agent 运行启动器：校验会话与授权根、落盘用户/助手消息、登记运行记录并把执行循环交给 agent-loop。
 - `run-compaction.ts` — 运行期压缩入口：优先使用挂载的压缩服务，未挂载时回落到 @lfaa/context 的内置实现。
 - `run-context.ts` — 运行上下文装配：召回规则/记忆/资料库，拼装工作区与技能提示，创建用量跟踪、系统消息与初始对话。
@@ -2094,6 +2098,7 @@ lfaa/
 ### packages/core/agent/tests
 
 - `agent-continuation.test.ts` — 验证续写运行：不写用户消息、保留任务清单，只新增一条助手消息；目标续跑自动接下一轮并停在上限。
+- `agent-external-cli.test.ts` — 验证外部 CLI runner 接入当前推理强度与 AgentService 会话审批事件。
 - `agent-http-active-sessions.test.ts` — 验证 /api/agent/active-sessions 返回所有仍在运行的会话 id，供左二栏显示工作转圈。
 - `agent-http-attachments.test.ts` — 验证 /api/agent/runs 把附件与引用图转成宿主校验后的落库字段，并忽略无法校验的来源。
 - `agent-http-file-activity.test.ts` — 验证工作树中的文件活动预览通过会话级授权根读取，而不是误用项目主目录。
@@ -2476,6 +2481,7 @@ lfaa/
 ### packages/core/storage/src
 
 - `asset-store.ts` — 管理资料库本地资产与 Agent 产物存储（<dataRoot>/agent-outputs、user-assets 及 vault-index.json）。
+- `encrypted-json.ts` — 为 Host 配置提供 AES-256-GCM JSON 加密、私有密钥创建与原子文件替换。
 - `index.ts` — @lfaa/storage：资料库布局、资产存取与数据根迁移的公开入口。
 - `storage-manager.ts` — 管理 LFAA 资料库与资产库本地根路径配置、旧数据接管、统计及无损跨目录迁移（Copy-Verify-Switch）。
 - `types.ts` — 资料库与存储配置的领域类型：资产元数据、保存输入、存储位置与迁移结果。
@@ -2606,7 +2612,7 @@ lfaa/
 - `cli-config.ts` — 校验 CLI 连接器配置与动作模板：占位符、参数 schema、argv 结构与危险字符都在这里拦住，执行层不再兜底。
 - `cli-exec.ts` — CLI 连接器的进程层：解析可执行文件、按 argv 直接启动（不经过 shell）、超时或取消时回收进程树并截断输出。
 - `cli-templates.ts` — 三个内置 CLI 连接器模板（gh / docker / pnpm）：只预填可执行文件、动作与参数 schema，不安装二进制、不写入密钥。
-- `config-store.ts` — 用本机独立密钥加密 CLI 连接器配置（环境变量可能带凭据），以原子替换写入 ~/.lfaa/connectors.json。
+- `config-store.ts` — 用共享加密存储保护 CLI 连接器配置（环境变量可能带凭据）。
 - `connector-routes.ts` — 接入宿主令牌网关，提供连接器列表、CLI 增删改、探测与测试接口；响应只返回摘要与可编辑配置。
 - `connector-service.ts` — 连接器聚合服务：把 MCP 服务器与 CLI 工具统一成一份列表，并把每个 CLI 动作注册成受审批约束的工具。
 - `index.ts` — 连接器 Host 插件入口：装配聚合服务（MCP 只读展示 + CLI 工具）并公开 /api/connectors 路由。
@@ -2643,7 +2649,7 @@ lfaa/
 
 ### packages/extension/mcp/src
 
-- `config-store.ts` — 用本机独立密钥加密所有连接字段，并以原子替换写入 MCP 配置。
+- `config-store.ts` — 用共享加密存储保护 MCP 连接字段。
 - `connection.ts` — 使用官方协议客户端管理 MCP 传输、工具分页及取消。此模块只运行在 Host。
 - `index.ts` — MCP Host 插件入口，管理连接服务并公开设置路由。
 - `mcp-routes.ts` — 接入宿主令牌网关，提供 MCP 设置接口，响应只返回安全摘要。
@@ -2880,8 +2886,12 @@ lfaa/
 ### packages/host/web-server/src/cli-agents
 
 - `catalog.ts` — 官方外部 CLI 代理目录与公共类型定义：供本机探测、账户隔离、终端启动与聊天后端路由共用。
+- `codex-app-server-client.ts` — Codex app-server 的最小 JSON-RPC stdio 客户端：承接请求、通知及服务端审批请求。
+- `codex-app-server-events.ts` — 解析 Codex app-server 的消息片段、执行轨迹与审批请求，映射到 LFAA Host 契约。
+- `codex-session-runner.ts` — 通过 Codex app-server 为每条 LFAA 会话续接原生线程，并把流、审批和取消接回 Host。
+- `codex-thread-store.ts` — Codex app-server 线程映射：以 LFAA 会话和 CLI 账户为键保存 Codex 持久 threadId。
 - `detector.ts` — 本机官方 CLI 代理探测器：跨平台定位可执行文件、读取版本号并只读判定系统默认登录态。
-- `runner.ts` — 官方 CLI 代理流式执行器：通过原生非交互 JSONL/NDJSON 协议驱动 codex / claude / agy，绝不窃取 token。
+- `runner.ts` — 官方 CLI 代理执行器：Codex 使用持久 app-server，Claude/Antigravity 保留原生 CLI 流程。
 - `store.ts` — CLI 代理配置与本地隔离账户持久化：保存在 ~/.lfaa/cli-agents.json，账户目录隔离在 ~/.lfaa/cli-accounts/。
 
 ### packages/host/web-server/src/handlers
@@ -2901,7 +2911,9 @@ lfaa/
 ### packages/host/web-server/tests
 
 - `backgrounds.test.ts` — 验证个人背景图接口：上传、列表、读图、删除；直接放进目录的文件也会被发现；非图片与超大内容被拒绝。
-- `cli-agents.test.ts` — 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Codex/Claude 流式 JSON 解析。
+- `cli-agents.test.ts` — 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
+- `codex-app-server-fixture.ts` — 为 Codex app-server Host 测试提供可控 JSON-RPC 子进程与输入夹具。
+- `codex-app-server.test.ts` — 验收 Codex app-server 的会话续接、模型、审批和取消契约。
 - `notification-sounds.test.ts` — 验证自定义提示音接口：上传、列表、读取文件与删除，并拒绝非音频与超大内容。
 - `static-server.test.ts` — 验证生产静态托管的关键边界：令牌注入、MIME 与缓存、目录穿越、SPA 回退、Range 与只读方法限制。
 - `trash-store.test.ts` — 统一回收站 TrashStore 回归测试：覆盖软删除、30 天自动清理、预览解析、彻底删除与清空。
@@ -3681,6 +3693,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 512 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 513 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
-| `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |
+| `packages/extension/skills/src/builtin-skills` | 640 | 154 |  |

@@ -120,27 +120,27 @@ test("计划通过时按计划发言，并把任务写进每条消息", async ()
   assert.equal(result.planIssues, undefined);
 });
 
-test("计划不合法时降级为代理人单答，并带回原因", async () => {
+test("计划不合法时按群成员顺序降级，并带回原因", async () => {
   const { deps, started } = harness(async () => JSON.stringify({ speakers: [{ agentId: "ghost", task: "x" }] }));
   const result = await runGroupTurn(deps, { sessionId: "s1", userMessage: "修一下分页" });
-  assert.deepEqual(started.map((item) => item.agentId), ["xiaoyu"]);
+  assert.deepEqual(started.map((item) => item.agentId), ["reviewer", "implementer"]);
   assert.equal(result.plan, undefined);
   assert.ok(result.planIssues?.includes("unknown-agent"));
 });
 
-test("代理人输出不是 JSON 时同样降级，不抛错", async () => {
+test("代理人输出不是 JSON 时按群成员顺序降级，不抛错", async () => {
   const { deps, started } = harness(async () => "我觉得可以让审查员先看看");
   const result = await runGroupTurn(deps, { sessionId: "s1", userMessage: "修一下分页" });
-  assert.deepEqual(started.map((item) => item.agentId), ["xiaoyu"]);
+  assert.deepEqual(started.map((item) => item.agentId), ["reviewer", "implementer"]);
   assert.deepEqual(result.planIssues, ["not-json"]);
 });
 
-test("代理人调用本身失败时降级，不把群聊炸掉", async () => {
+test("代理人调用本身失败时按群成员顺序降级，不把群聊炸掉", async () => {
   const { deps, started } = harness(async () => {
     throw new Error("模型超时");
   });
   const result = await runGroupTurn(deps, { sessionId: "s1", userMessage: "修一下分页" });
-  assert.deepEqual(started.map((item) => item.agentId), ["xiaoyu"]);
+  assert.deepEqual(started.map((item) => item.agentId), ["reviewer", "implementer"]);
   assert.deepEqual(result.planIssues, ["not-json"]);
 });
 

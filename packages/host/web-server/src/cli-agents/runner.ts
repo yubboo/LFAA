@@ -1,7 +1,10 @@
-// 官方 CLI 代理流式执行器：通过原生非交互 JSONL/NDJSON 协议驱动 codex / claude / agy，绝不窃取 token。
+// 官方 CLI 代理执行器：Codex 使用持久 app-server，Claude/Antigravity 保留原生 CLI 流程。
 // 关联：packages/host/web-server/src/cli-agents/store.ts；运行环境：Node Host。
 import { spawn } from "node:child_process";
 import type { AgentRunEvent, ExternalBackendRunInput, ExternalBackendRunResult } from "@lfaa/agent";
+import { runCodexAppServerTurn } from "./codex-session-runner";
+import { CodexThreadStore } from "./codex-thread-store";
+import type { CodexAppServerSpawn } from "./codex-app-server-client";
 import type { CliAgentsStore } from "./store";
 
 /** 拆解用户附加的 CLI 参数（支持简单引号，避免注入 shell 元字符）。 */
@@ -14,40 +17,6 @@ export function splitExtraArgs(raw: string): string[] {
     if (token) args.push(token);
   }
   return args;
-}
-
-/** 从 codex exec --json 的单行 JSONL 中提取增量文本或最终消息。 */
-export function extractCodexJsonLine(line: string): { delta?: string; replace?: string; error?: string } {
-  try {
-    const parsed = JSON.parse(line) as Record<string, unknown>;
-    const type = typeof parsed.type === "string" ? parsed.type : "";
-    if (type === "error" || type === "turn.failed") {
-      const msg = typeof parsed.message === "string"
-        ? parsed.message
-        : typeof (parsed.error as { message?: unknown } | undefined)?.message === "string"
-          ? String((parsed.error as { message: string }).message)
-          : "Codex 执行失败";
-      return { error: msg };
-    }
-    // 增量文本事件（如 item.agent_message.delta / response.output_text.delta）
-    if (typeof parsed.delta === "string" && parsed.delta) {
-      return { delta: parsed.delta };
-    }
-    // item.completed 中的 agent_message
-    const item = parsed.item as Record<string, unknown> | undefined;
-    if (type === "item.completed" && item && (item.type === "agent_message" || item.type === "message")) {
-      if (typeof item.text === "string" && item.text) return { replace: item.text };
-      if (Array.isArray(item.content)) {
-        const joined = item.content
-          .map((c) => (typeof (c as { text?: unknown })?.text === "string" ? String((c as { text: string }).text) : ""))
-          .join("");
-        if (joined) return { replace: joined };
-      }
-    }
-    return {};
-  } catch {
-    return {};
-  }
 }
 
 /** 从 claude -p --output-format stream-json 的单行 NDJSON 中提取增量文本或结果。 */
@@ -81,22 +50,10 @@ function buildCliInvocation(
   agentId: string,
   binaryPath: string,
   userMessage: string,
-  permissionMode: "ask" | "smart" | "full",
   extraArgs: string,
-): { command: string; args: string[]; mode: "codex" | "claude" | "plain" } {
+  permissionMode: "ask" | "smart" | "full",
+): { command: string; args: string[]; mode: "claude" | "plain" } {
   const userArgs = splitExtraArgs(extraArgs);
-  if (agentId === "codex") {
-    const sandbox = permissionMode === "full"
-      ? "danger-full-access"
-      : permissionMode === "ask"
-        ? "read-only"
-        : "workspace-write";
-    return {
-      command: binaryPath,
-      args: ["exec", "--json", "--sandbox", sandbox, ...userArgs, userMessage],
-      mode: "codex",
-    };
-  }
   if (agentId === "claude") {
     const permArgs = permissionMode === "full" ? ["--dangerously-skip-permissions"] : [];
     return {
@@ -122,8 +79,14 @@ function buildCliInvocation(
   };
 }
 
+export interface CliAgentBackendRunnerOptions {
+  codexThreadStore?: CodexThreadStore;
+  codexSpawnProcess?: CodexAppServerSpawn;
+}
+
 /** 构造可供 AgentService 注入的外部 CLI 执行回调。 */
-export function createCliAgentBackendRunner(store: CliAgentsStore) {
+export function createCliAgentBackendRunner(store: CliAgentsStore, options: CliAgentBackendRunnerOptions = {}) {
+  const codexThreadStore = options.codexThreadStore ?? new CodexThreadStore();
   return async (input: ExternalBackendRunInput): Promise<ExternalBackendRunResult> => {
     const agentId = input.profileId.replace(/^cli:/u, "").trim();
     const { snapshot, envOverlay, activeAccount } = await store.resolveAgentExecution(agentId);
@@ -134,12 +97,24 @@ export function createCliAgentBackendRunner(store: CliAgentsStore) {
       throw new Error(`${snapshot.name} 目前仅支持在集成终端中启动，暂不支持聊天框直连。`);
     }
 
+    if (agentId === "codex") {
+      return runCodexAppServerTurn(input, {
+        binaryPath: snapshot.binaryPath,
+        cwd: input.cwd,
+        env: { ...process.env, ...envOverlay },
+        extraArgs: splitExtraArgs(snapshot.extraArgs),
+        account: activeAccount,
+        threadStore: codexThreadStore,
+        ...(options.codexSpawnProcess ? { spawnProcess: options.codexSpawnProcess } : {}),
+      });
+    }
+
     const { command, args, mode } = buildCliInvocation(
       agentId,
       snapshot.binaryPath,
       input.userMessage,
-      input.permissionMode,
       snapshot.extraArgs,
+      input.permissionMode,
     );
     const useShell = process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(command);
     const child = spawn(command, args, {
@@ -172,7 +147,7 @@ export function createCliAgentBackendRunner(store: CliAgentsStore) {
         pushDelta(`${line}\n`);
         return;
       }
-      const parsed = mode === "codex" ? extractCodexJsonLine(trimmed) : extractClaudeJsonLine(trimmed);
+      const parsed = extractClaudeJsonLine(trimmed);
       if (parsed.error) {
         streamError = parsed.error;
         return;

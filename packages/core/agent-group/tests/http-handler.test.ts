@@ -84,3 +84,37 @@ test("只接受 POST", async () => {
   const result = await call(handler, "GET", "/api/group/runs");
   assert.equal(result.status, 405);
 });
+
+test("群聊请求向每位成员透传权限模式与推理强度", async () => {
+  let received: { permissionMode?: string; reasoningEffort?: string } | null = null;
+  const handler = createGroupHttpHandler({
+    memory: {
+      async getSession() {
+        return {
+          id: "s1", title: "群聊", projectId: null, sectionId: null, pinned: false, archived: false,
+          messageCount: 0, createdAt: 0, updatedAt: 0, messages: [], kind: "group" as const,
+          group: { agentIds: ["xiaoyu", "cli:codex"], hostAgentId: "xiaoyu" },
+        };
+      },
+    },
+    agent: {
+      async startRun(input) {
+        received = {
+          ...(input.permissionMode === undefined ? {} : { permissionMode: input.permissionMode }),
+          ...(input.reasoningEffort === undefined ? {} : { reasoningEffort: input.reasoningEffort }),
+        };
+        return { runId: "run-1", sessionId: input.sessionId, assistantMessageId: "message-1", workspaceRoots: [] };
+      },
+      async waitForRun() {},
+    },
+  });
+  const result = await call(handler, "POST", "/api/group/runs", {
+    sessionId: "s1",
+    userMessage: "只让 Codex 发言。",
+    mentions: ["cli:codex"],
+    permissionMode: "ask",
+    reasoningEffort: "max",
+  });
+  assert.equal(result.status, 202);
+  assert.deepEqual(received, { permissionMode: "ask", reasoningEffort: "max" });
+});

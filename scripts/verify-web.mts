@@ -207,13 +207,13 @@ try {
   await page.locator('button[aria-label="首页"]').first().click();
   await page.waitForTimeout(1400);
 
-  // 统一主聊天顶栏「协作 Agent 成员」弹窗：支持拉成员协作与填写分工，不再有独立群聊页。
-  await page.locator('button[aria-label="协作 Agent 成员"]').first().click();
+  // 主聊天输入框内的协作 Agent 入口：成员选择继续复用既有会话群协作能力。
+  await page.locator('button[aria-label="选择协作 Agent"]').first().click();
   await page.waitForTimeout(800);
   const teamText = await text();
   steps.push({
-    step: "主聊天-协作 Agent 成员选择器",
-    ok: teamText.includes("会话协作 Agent") && teamText.includes("小鱼"),
+    step: "主聊天输入框-Agent 选择器",
+    ok: teamText.includes("Agent 协作") && teamText.includes("小鱼"),
     screenshot: await shot("chat-team-picker"),
   });
   await page.keyboard.press("Escape");
@@ -375,10 +375,10 @@ try {
     screenshot: await shot("agents-mobile"),
   });
 
-  // 窄屏切回首页确认顶栏「协作 Agent 成员」按钮可见且不溢出。
+  // 窄屏切回首页确认输入框内的协作 Agent 入口可见且不溢出。
   await page.locator('button[aria-label="首页"]').first().click();
   await page.waitForTimeout(1000);
-  const mobileTeamVisible = await page.locator('button[aria-label="协作 Agent 成员"]').first().isVisible();
+  const mobileTeamVisible = await page.locator('button[aria-label="选择协作 Agent"]').first().isVisible();
   steps.push({
     step: "窄屏-主聊天协作成员入口",
     ok: mobileTeamVisible,

@@ -1,4 +1,4 @@
-// 聊天输入区：范围/项目栏、@ 提及 / 斜杠命令 / 技能弹层、附件与排队提示、输入框及其工具条、统计栏。
+// 聊天输入区：范围/项目栏、@ 提及 / # Agent 派委 / 斜杠命令 / 技能弹层与输入工具条。
 import { useEffect, useRef, useState } from "react";
 import type { ChatClientStore } from "../store/chat-store";
 import { MediaLibraryDialog, mediaChatMessages } from "@lfaa/client-ui-tool-media/client";
@@ -20,6 +20,7 @@ import { ComposerScopeBar } from "./ComposerScopeBar";
 import { ComposerTriggers } from "./ComposerTriggers";
 import { SessionModeBar } from "./SessionModeBar";
 import { ComposerStats } from "./ComposerStats";
+import type { SessionTeamSelection, TeamMemberOption } from "./SessionMembersPicker";
 import styles from "../conversation/ChatWorkspace.module.css";
 import composerStyles from "../conversation/ChatWorkspace.composer.module.css";
 import attachmentStyles from "../conversation/ChatWorkspace.attachments.module.css";
@@ -31,6 +32,8 @@ export function ChatComposer({
   store,
   state,
   composer,
+  agentOptions,
+  sessionTeam,
   projects,
   workspaceMode,
   docked,
@@ -52,6 +55,7 @@ export function ChatComposer({
   onSkipClarification,
   onAnswerClarification,
   onOpenSettings,
+  onSetSessionTeam,
   onOpenBrowser, onOpenCanvas, onOpenSkills, onOpenConnectors,
   onDeleteRequest,
   onOpenTurnChanges,
@@ -60,6 +64,8 @@ export function ChatComposer({
   store: ChatClientStore;
   state: ComposerStoreSlice;
   composer: ReturnType<typeof useChatComposer>;
+  agentOptions: TeamMemberOption[];
+  sessionTeam: SessionTeamSelection;
   projects: WorkbenchProjectItem[];
   /** 「聊天」只留对话入口；「工作」才展开项目、文件、权限与会话模式。 */
   workspaceMode: WorkspaceMode;
@@ -84,6 +90,7 @@ export function ChatComposer({
   onSkipClarification: () => void;
   onAnswerClarification: (answer: string) => void;
   onOpenSettings: () => void;
+  onSetSessionTeam: (team: SessionTeamSelection) => Promise<void>;
   onOpenBrowser?: (() => void) | undefined;
   onOpenCanvas?: (() => void) | undefined; onOpenSkills?: (() => void) | undefined; onOpenConnectors?: (() => void) | undefined;
   onDeleteRequest: () => void;
@@ -92,11 +99,12 @@ export function ChatComposer({
   const {
     draft, setDraft, attachments, contextNotice, setContextNotice,
     mentionTrigger, setMentionTrigger, mentionIndex, setMentionIndex,
+    agentDispatchTrigger, setAgentDispatchTrigger, agentDispatchIndex, setAgentDispatchIndex,
     slashTrigger, setSlashTrigger, slashIndex, setSlashIndex,
     skillTrigger, setSkillTrigger, skillIndex,
-    openProjectSignal, visibleMentionEntries, visibleSlashCommands, visibleSkillEntries,
+    openProjectSignal, visibleMentionEntries, visibleAgentDispatchOptions, visibleSlashCommands, visibleSkillEntries,
     fileInputRef, focusTextareaAt,
-    handleSelectSkillEntry, handleSelectSlashCommand,
+    handleSelectSkillEntry, handleSelectSlashCommand, handleSelectAgentDispatchOption,
     handleSelectMentionEntry, handleSubmit, appendAttachments, selectedMediaKind,
     removeAttachment, undoAttachmentInsert,
     mediaRatio, setMediaRatio, mediaStyle, setMediaStyle,
@@ -230,6 +238,10 @@ export function ChatComposer({
         mentionEntries={visibleMentionEntries}
         mentionIndex={mentionIndex}
         onSelectMention={handleSelectMentionEntry}
+        agentDispatchTrigger={agentDispatchTrigger}
+        agentDispatchEntries={visibleAgentDispatchOptions}
+        agentDispatchIndex={agentDispatchIndex}
+        onSelectAgentDispatch={handleSelectAgentDispatchOption}
         slashTrigger={slashTrigger}
         slashCommands={visibleSlashCommands}
         slashIndex={slashIndex}
@@ -325,6 +337,9 @@ export function ChatComposer({
           locale={locale}
           store={store}
           state={state}
+          agentOptions={agentOptions}
+          sessionTeam={sessionTeam}
+          onSetSessionTeam={onSetSessionTeam}
           isWorkMode={isWorkMode}
           messagesCount={messagesCount}
           showScopeShelf={showScopeShelf}
