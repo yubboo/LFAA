@@ -37,6 +37,7 @@ const snapshot: WorkbenchSnapshot = {
   accountActions: [],
   titleActions: [],
   workspaceActions: [],
+  workspaceCenter: [],
   projectProvider: null,
   projects: [],
   sectionProvider: null,

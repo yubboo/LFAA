@@ -1,7 +1,8 @@
-// 统一导出 @lfaa/ui-primitives 共享交互组件（折叠面板与展开按钮、居中弹窗、浮层卡片、步进滑块、滚动容器）与设置中心通用控件。
+// 统一导出 @lfaa/ui-primitives 共享交互组件（锚点浮层、折叠面板与展开按钮、居中弹窗、浮层卡片、步进滑块、滚动容器）与设置中心通用控件。
 import "./css-modules.d.ts";
 
 export { CollapsePane } from "./CollapsePane";
+export { AnchoredPopover, type AnchoredPopoverProps } from "./base/AnchoredPopover";
 export { CapsuleBar, type CapsuleBarProps } from "./CapsuleBar";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { HoverTip } from "./HoverTip";

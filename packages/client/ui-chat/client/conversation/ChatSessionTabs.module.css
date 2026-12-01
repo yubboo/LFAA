@@ -1,0 +1,167 @@
+/* 中央顶栏会话标签：沿用右侧工作台标签的选中胶囊与悬停关闭动效。 */
+.bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: calc(100% - 2.1rem);
+  padding: 0.2rem 0.2rem 0.2rem 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.group {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 11.5rem;
+  height: 2.15rem;
+  padding: 0 0.45rem 0 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.48rem;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.group:hover {
+  background: var(--color-active);
+}
+
+.group[data-selected="true"] {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.tab,
+.close,
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tab {
+  flex: 1 1 auto;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0 1.35rem 0 0;
+  font-size: 0.77rem;
+  text-align: start;
+}
+
+.tab[aria-selected="true"] {
+  font-weight: 500;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close,
+.add {
+  border-radius: 0.38rem;
+}
+
+.close {
+  position: absolute;
+  inset-inline-end: 0.2rem;
+  z-index: 1;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: auto;
+  transform: scale(0.82);
+  transition:
+    opacity var(--motion-duration-fast, 140ms) ease,
+    transform var(--motion-duration-fast, 140ms) ease,
+    background-color var(--motion-duration-fast, 140ms) ease,
+    color var(--motion-duration-fast, 140ms) ease;
+}
+
+.group:hover .close,
+.group:focus-within .close {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.add {
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: 0 0 auto;
+}
+
+.close:hover,
+.add:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.add {
+  flex: none;
+  color: var(--color-ink-soft);
+}
+
+.running {
+  color: var(--color-accent);
+  animation: spin 1.2s linear infinite;
+}
+
+.attention {
+  color: var(--color-warning);
+}
+
+.tab:focus-visible,
+.close:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (hover: none) {
+  .close {
+    width: 1.25rem;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running {
+    animation: none;
+  }
+
+  .close {
+    transform: none;
+    transition: none;
+  }
+}

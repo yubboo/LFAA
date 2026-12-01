@@ -1,12 +1,15 @@
 // 聊天区状态切片：只挑中央会话区真正用到的字段，会话列表、提醒、规则等变化不再带动整块聊天区重渲染。
 // 单独成文件是为了让 ChatWorkspace 只保留装配逻辑，切片字段与订阅口径在一处维护。
-import type { ChatStoreSnapshot } from "../store/chat-types";
+import type { ChatStoreSnapshot, ChatWorkspaceTab } from "../store/chat-types";
 
 /** 中央聊天区的订阅切片；`activeSession` 仍会随流式增量变化，正文必须重绘。 */
 export function selectWorkspaceSlice(s: ChatStoreSnapshot) {
   return {
     activeSession: s.activeSession,
     activeSessionId: s.activeSessionId,
+    activeChatTabId: s.activeChatTabId,
+    hasOpenChat: s.chatTabs.some((tab) => tab.id === s.activeChatTabId),
+    activeDraftId: s.chatTabs.find((tab): tab is Extract<ChatWorkspaceTab, { kind: "draft" }> => tab.id === s.activeChatTabId && tab.kind === "draft")?.draftId ?? null,
     loaded: s.loaded,
     draftProjectId: s.draftProjectId,
     draftWorktree: s.draftWorktree,

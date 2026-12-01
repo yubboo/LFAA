@@ -102,6 +102,13 @@ export interface WorkbenchWorkspaceActionContribution<TContent = unknown> {
   render: (context: { compact: boolean; rightPanelOpen: boolean; rightPanelMaximized: boolean }) => TContent;
 }
 
+// 业务插件向中央工作区顶栏胶囊的中间留白贡献主要内容，如聊天会话标签。
+export interface WorkbenchWorkspaceCenterContribution<TContent = unknown> {
+  id: string;
+  order?: number;
+  render: (context: { compact: boolean; view: string }) => TContent;
+}
+
 // 业务插件向顶栏标题右侧贡献轻量状态控件（如会话模式徽标）的契约；与右侧动作分开排序。
 export interface WorkbenchTitleActionContribution<TContent = unknown> {
   id: string;

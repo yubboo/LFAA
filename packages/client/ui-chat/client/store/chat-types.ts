@@ -324,9 +324,27 @@ export interface ChatHandoffItem {
   createdAt: number;
 }
 
+/** 中间聊天区打开的会话或本地草稿；草稿上下文随标签保存，首次发送后转为会话标签。 */
+export type ChatWorkspaceTab =
+  | { id: string; kind: "session"; sessionId: string; hasDraft: boolean }
+  | {
+      id: string;
+      kind: "draft";
+      draftId: string;
+      projectId: string | null;
+      sectionId: string | null;
+      worktree?: ChatSessionWorktree | undefined;
+      sessionPreset?: string | undefined;
+      team?: { agentIds: string[]; memberRoles?: Record<string, string> } | undefined;
+      hasDraft: boolean;
+    };
+
 export interface ChatStoreSnapshot {
   loaded: boolean;
   sessions: ChatSessionItem[];
+  /** 中间聊天区的已打开会话与草稿标签。 */
+  chatTabs: ChatWorkspaceTab[];
+  activeChatTabId: string;
   activeSessionId: string | null;
   activeSession: ChatSessionDetail | null;
   /** 当前新会话草稿的虚拟行；只有用户主动开新会话后存在，切到历史会话即清空。 */

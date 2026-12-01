@@ -15,7 +15,7 @@ test("会话区滚动条直通面板最底部，底部渐隐不遮挡右侧滚�
   const fadeRule = flowCss.match(/\.fade\s*\{(?<body>[\s\S]*?)\n\}/u)?.groups?.body ?? "";
 
   assert.ok(boxRule && scrollerRule && fadeRule, "应能找到会话区的三块规则");
-  // 会话区从第 2 行跨到面板最底部，让滚动条一路画到底。
+  // 聊天标签放进 Shell 顶栏后，正文沿用原有视图切换条下方的滚动区。
   assert.match(boxRule, /grid-row:\s*2\s*\/\s*-1/u);
   // 滚动视口底部预留输入区高度，确保最后一条消息与建议卡片不被输入栏盖住。
   assert.match(scrollerRule, /chat-composer-height/u);

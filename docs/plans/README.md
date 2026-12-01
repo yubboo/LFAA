@@ -16,6 +16,7 @@
 - [内置浏览器完整设置体系与 Windows 原生目录选择器优化方案](browser-settings-and-native-picker.md)：秒开高 DPI 原生资源管理器目录选择器 + 内置浏览器完整设置与历史/下载/密码/站点权限/扩展管理子页。**已实施**。
 - [内置浏览器下载闭环方案](browser-downloads.md)：Playwright / Electron 下载权限、保存位置、持久化历史与双引擎验收。**已实施**。
 - [右栏标签菜单与快捷键系统方案](workbench-shortcuts-and-tab-menu.md)：注册表契约、标签右键菜单与可改键设置页。**已实施**。
+- [聊天工作区会话标签方案](chat-session-tabs.md)：中间聊天区支持多个独立会话标签，保存标签、活动会话与草稿状态，并提供 Orca 风格的新标签启动面板。**已实施**。
 - [外观背景图片方案](appearance-backgrounds.md)：主题包内置背景自动发现、个人背景免构建生效、整壳铺放与工作区/设置中心两处目标。**已实施**。
 - [外观「主题风格」与「背景图片」合并方案](appearance-theme-background-merge.md)：主题就是背景，一面主题卡墙容纳纯色、内置背景与个人图，一次点击应用整套外观。**已实施**。
 - [聊天消息列窗口化（虚拟列表）方案](thread-virtualization.md)：大会话切会话与滚动的渲染成本、TanStack Virtual 只借窗口不接管跟随、分阶段接入与回滚开关。**已实施**。

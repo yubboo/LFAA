@@ -30,3 +30,5 @@ This package lives in `packages/ui/layout`.
 ## Dev Note
 
 The second-column project and conversation list keeps a stable inline-end scrollbar gutter. Long lists can start scrolling without narrowing or shifting the shared project/session title columns.
+
+The central workspace bar exposes a disposable center contribution slot between its left and right control groups; the chat client uses it for session tabs.

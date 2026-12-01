@@ -46,3 +46,7 @@ The workbench opens explicit browser previews and displays live browser activity
 The memory settings tab filters by kind and keyword, edits content and kind in place, and reports active / superseded / archived counts; deletion lives in its own danger group at the end of the page.
 
 Composer image attachments open a preview sized to about 70% of the screen (fit with margins, plus 1:1 and zoom controls that stay sharp when scaled up), expose copy / save / remove in their right-click menu, and the last insertion can be undone with Ctrl+Z before the draft text changes.
+
+Open chat sessions appear as closable tabs in the center workspace bar; the selected conversation remains the only mounted chat view.
+
+The central tab launcher searches open chats, recent sessions, and enabled Agents, with shortcuts to the existing terminal, browser, and code review workspaces.

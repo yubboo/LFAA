@@ -1,10 +1,11 @@
-// 渲染工作区顶部栏：左侧栏展开/收起按钮、当前标题、插件工作区快捷入口与右侧栏展开/收起按钮。
+// 渲染工作区顶栏胶囊：左侧导航、中央插件内容、工作区动作与右侧栏控制。
 import { CapsuleBar, PanelToggleButton } from "@lfaa/ui-primitives/client";
 import { formatShortcutKeys, readShortcutKeysFor } from "../shortcuts";
 import { defaultShortcutKeys } from "../shortcut-defaults";
 import type { ReactNode } from "react";
 import type { WorkbenchTitleActionContribution, WorkbenchWorkspaceActionContribution } from "../../contract/index";
 import type { LocaleMessages } from "../locales";
+import centerStyles from "./WorkspaceCenter.module.css";
 import styles from "./WorkbenchShell.module.css";
 
 /** 展示当前工作区与左右栏控制，折叠事件由四栏骨架处理。 */
@@ -21,6 +22,7 @@ export function WorkspaceBar({
   rightPanelMaximized = false,
   titleActions = [],
   workspaceActions = [],
+  centerContent = [],
   onToggleLeft,
   onToggleRight,
 }: {
@@ -38,6 +40,7 @@ export function WorkspaceBar({
   /** 标题右侧的状态控件（会话模式等），窄栏也不隐藏，只压缩标题。 */
   titleActions?: WorkbenchTitleActionContribution<ReactNode>[];
   workspaceActions?: WorkbenchWorkspaceActionContribution<ReactNode>[];
+  centerContent?: ReactNode[];
   onToggleLeft: () => void;
   onToggleRight: () => void;
 }) {
@@ -56,7 +59,7 @@ export function WorkspaceBar({
             onClick={onToggleLeft}
           />
           {title ? <span className={styles.barTitle}>{title}</span> : null}
-          {titleActions.length > 0 && (
+          {title && titleActions.length > 0 && (
             <span className={styles.barTitleActions}>
               {titleActions.map((action) => (
                 <span key={action.id}>{action.render({ compact })}</span>
@@ -64,6 +67,7 @@ export function WorkspaceBar({
             </span>
           )}
         </div>
+        <div className={centerStyles.barCenter}>{centerContent}</div>
         <div className={styles.barGroup}>
           {workspaceActions.map((action) => (
             <span key={action.id} className={styles.barActionSlot}>

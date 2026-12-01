@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 (globalThis as { React?: typeof React }).React = React;
 
 const {
+  AnchoredPopover,
   DropdownMenu,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
@@ -16,6 +17,21 @@ const {
   UiTabs,
   UiTooltip,
 } = await import("../client/index");
+
+test("AnchoredPopover 输出带 dialog 触发标记的锚点按钮", () => {
+  const markup = renderToStaticMarkup(
+    <AnchoredPopover
+      trigger={<button type="button">新建</button>}
+      open
+      onOpenChange={() => {}}
+      label="新建面板"
+    >
+      <input aria-label="搜索" />
+    </AnchoredPopover>,
+  );
+  assert.match(markup, /新建/u);
+  assert.match(markup, /aria-haspopup="dialog"/u);
+});
 
 test("DropdownMenu 渲染触发按钮并挂载 aria-haspopup 属性", () => {
   const markup = renderToStaticMarkup(

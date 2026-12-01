@@ -1,5 +1,5 @@
 ---
-description: "Shared UI atoms: modal dialog, popover card, step slider, accent scroll area, the common motion vocabulary, and the settings-center controls/surface."
+description: "Shared UI atoms: anchored popover, modal dialog, popover card, step slider, accent scroll area, the common motion vocabulary, and the settings-center controls/surface."
 kind: "package"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Shared UI atoms: modal dialog, popover card, step slider, accent scroll area, the common motion vocabulary, and the settings-center controls/surface.
+Shared UI atoms: anchored popover, modal dialog, popover card, step slider, accent scroll area, the common motion vocabulary, and the settings-center controls/surface.
 
 This package lives in `packages/ui/primitives`.
 
@@ -85,6 +85,7 @@ Every settings page is a configuration list, not a layout showcase, so the shell
 
 Headless `@base-ui/react` primitives wrapped with CSS Modules and `@lfaa/ui-theme` semantic tokens (zero Tailwind):
 
+- `AnchoredPopover`: portal-anchored to its trigger, with collision-aware positioning, Escape dismissal and focus restoration for content panels with inputs and result lists.
 - `DropdownMenu` (`DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuSeparator`): viewport-aware popup menu with keyboard navigation and focus restoration.
 - `ContextMenu` (`ContextMenuItem`, `ContextMenuSeparator`): right-click / long-press menu anchored at the pointer, sharing the dropdown skin and keyboard handling.
 - `UiSwitch`: accessible tactile toggle switch.

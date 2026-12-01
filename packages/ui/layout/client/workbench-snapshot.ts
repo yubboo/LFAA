@@ -5,6 +5,7 @@ import type {
   WorkbenchChatSessionSummary, WorkbenchContextPanelContribution, WorkbenchProjectItem, WorkbenchProjectProvider,
   WorkbenchSectionItem, WorkbenchSectionProvider, WorkbenchShortcutState, WorkbenchTabContribution,
   WorkbenchTitleActionContribution, WorkbenchViewContribution, WorkbenchWorkspaceActionContribution,
+  WorkbenchWorkspaceCenterContribution,
 } from "../contract/index";
 import type { WorkspaceMode } from "./navigation/navigation";
 import type { LibraryTabKey } from "./shell/library-tabs";
@@ -33,6 +34,7 @@ export interface WorkbenchSnapshot {
   accountActions: WorkbenchAccountActionContribution<ReactNode>[];
   titleActions: WorkbenchTitleActionContribution<ReactNode>[];
   workspaceActions: WorkbenchWorkspaceActionContribution<ReactNode>[];
+  workspaceCenter: WorkbenchWorkspaceCenterContribution<ReactNode>[];
   projectProvider: WorkbenchProjectProvider<ReactNode> | null;
   projects: WorkbenchProjectItem[];
   sectionProvider: WorkbenchSectionProvider<ReactNode> | null;

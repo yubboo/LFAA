@@ -13,6 +13,7 @@ import type {
   WorkbenchTabContribution,
   WorkbenchViewContribution,
   WorkbenchWorkspaceActionContribution,
+  WorkbenchWorkspaceCenterContribution,
 } from "../contract/index";
 import { BottomPanelState } from "./shell/bottom-panel-state";
 import { ShortcutState } from "./shortcut-state";
@@ -54,6 +55,7 @@ export class WorkbenchClientService extends Service {
   private readonly accountActionMap = new Map<string, WorkbenchAccountActionContribution<ReactNode>>();
   private readonly titleActionMap = new Map<string, WorkbenchTitleActionContribution<ReactNode>>();
   private readonly workspaceActionMap = new Map<string, WorkbenchWorkspaceActionContribution<ReactNode>>();
+  private readonly workspaceCenterMap = new Map<string, WorkbenchWorkspaceCenterContribution<ReactNode>>();
   private readonly shortcutState = new ShortcutState();
   private projectProviderValue: WorkbenchProjectProvider<ReactNode> | null = null;
   private unsubscribeProjects: (() => void) | null = null;
@@ -132,6 +134,9 @@ export class WorkbenchClientService extends Service {
     const workspaceActions = [...this.workspaceActionMap.values()].sort(
       (left, right) => (left.order ?? 0) - (right.order ?? 0),
     );
+    const workspaceCenter = [...this.workspaceCenterMap.values()].sort(
+      (left, right) => (left.order ?? 0) - (right.order ?? 0),
+    );
     const chatSessions = this.chatProviderValue ? this.chatProviderValue.getSessions() : [];
     const activeChatSessionId = this.chatProviderValue ? this.chatProviderValue.getActiveSessionId() : null;
     const rawProjects = this.projectProviderValue ? this.projectProviderValue.getProjects() : [];
@@ -166,6 +171,7 @@ export class WorkbenchClientService extends Service {
       accountActions,
       titleActions,
       workspaceActions,
+      workspaceCenter,
       projectProvider: this.projectProviderValue,
       projects,
       sectionProvider: this.sectionProviderValue,
@@ -228,6 +234,10 @@ export class WorkbenchClientService extends Service {
 
   registerWorkspaceAction(contribution: WorkbenchWorkspaceActionContribution<ReactNode>): () => void {
     return this.registerContribution(this.workspaceActionMap, contribution);
+  }
+
+  registerWorkspaceCenter(contribution: WorkbenchWorkspaceCenterContribution<ReactNode>): () => void {
+    return this.registerContribution(this.workspaceCenterMap, contribution);
   }
 
   // 快捷键注册：动作与当前生效键位一起进入快照，设置页与右键菜单据此展示与改键。

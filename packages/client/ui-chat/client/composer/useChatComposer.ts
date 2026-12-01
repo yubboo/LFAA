@@ -27,12 +27,15 @@ export type ComposerStoreSlice = Pick<
   | "pendingComposerInsert"
   | "sessions"
   | "activeSessionId"
+  | "activeChatTabId"
   | "submittingMessage"
   | "queuedMessages"
   | "generalSettings"
   | "permissionMode"
   | "reasoningLevel"
->;
+> & {
+  activeDraftId: string | null;
+};
 
 export function useChatComposer({
   store,
@@ -100,13 +103,16 @@ export function useChatComposer({
   };
   // 未发送内容按「新会话（按项目）/ 已有会话」分区记忆；切走再回来时恢复文字与图片。
   useComposerDraftMemory({
-    scope: composerDraftScope({ sessionId: state.activeSessionId, projectId }),
+    scope: composerDraftScope({ sessionId: state.activeSessionId, projectId, draftId: state.activeDraftId }),
     activeSessionId: state.activeSessionId,
     draft,
     setDraft,
     allAttachments,
     setAttachments,
   });
+  useEffect(() => {
+    store.markActiveComposerDraft(Boolean(draft.trim() || attachments.length));
+  }, [attachments.length, draft, state.activeChatTabId, store]);
   // 切换会话/项目后，图片与草稿来自另一个分区：撤销历史必须清空，否则 Ctrl+Z 会撤掉别的分区内容。
   useEffect(() => {
     insertHistoryRef.current = [];

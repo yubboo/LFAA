@@ -72,6 +72,8 @@
   --color-rail-active: rgb(255 255 255 / 0.96);
   --rail-active-shadow: 0 1px 3px rgb(15 23 28 / 0.08), inset 0 0 0 1px rgb(15 23 28 / 0.05);
   --color-popover: rgb(var(--tint-popover-rgb) / 0.96);
+  /* 不透出下层内容的 Portal 浮层底色，跟随上面的主题色调 RGB。 */
+  --color-popover-solid: rgb(var(--tint-popover-rgb));
   --color-menu-hover: rgb(var(--tint-line-rgb) / 0.045);
   --color-menu-shadow: 0 18px 44px rgb(15 23 28 / 12%);
   /* 悬浮卡片统一尺寸（账号菜单收敛后的基线，见 docs/standards/floating-cards.md）：

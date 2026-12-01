@@ -1,5 +1,5 @@
 ---
-description: "LFAA 共享交互基础 UI 原语包：统一封装居中弹窗（ModalDialog）、浮层卡片（PopoverCard）、步进滑块弹窗（StepSliderPopover）、强调色滚动容器（ScrollArea）及统一样式动效。"
+description: "LFAA 共享交互基础 UI 原语包：统一封装锚点浮层（AnchoredPopover）、居中弹窗（ModalDialog）、浮层卡片（PopoverCard）、步进滑块弹窗（StepSliderPopover）、强调色滚动容器（ScrollArea）及统一样式动效。"
 kind: "package"
 ---
 
@@ -9,7 +9,7 @@ kind: "package"
 
 ## 摘要
 
-LFAA 共享交互基础 UI 原语包：统一封装居中弹窗（ModalDialog）、浮层卡片（PopoverCard）、步进滑块弹窗（StepSliderPopover）、强调色滚动容器（ScrollArea）及统一样式动效。
+LFAA 共享交互基础 UI 原语包：统一封装锚点浮层（AnchoredPopover）、居中弹窗（ModalDialog）、浮层卡片（PopoverCard）、步进滑块弹窗（StepSliderPopover）、强调色滚动容器（ScrollArea）及统一样式动效。
 
 本包位于 `packages/ui/primitives`。
 
@@ -85,6 +85,7 @@ LFAA 共享交互基础 UI 原语包：统一封装居中弹窗（ModalDialog）
 
 基于无头组件库 `@base-ui/react` 与 CSS Modules + `@lfaa/ui-theme` 双主题语义变量封装（零 Tailwind）：
 
+- `AnchoredPopover`：通过 Portal 锚定到按钮，自动处理视口定位、Esc 关闭和焦点恢复，适合包含搜索框与结果列表的内容面板。
 - `DropdownMenu`（`DropdownMenuItem`、`DropdownMenuCheckboxItem`、`DropdownMenuSeparator`）：自动视口防溢出定位、键盘导航与焦点恢复的下拉菜单。
 - `ContextMenu`（`ContextMenuItem`、`ContextMenuSeparator`）：右键 / 长按在指针处展开的菜单，复用下拉菜单的外观与键盘处理。
 - `UiSwitch`：双主题触感开关。

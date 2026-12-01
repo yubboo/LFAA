@@ -9,6 +9,7 @@ import {
 } from "./chat-preferences";
 import { beginDraftExit, cancelDraftExitTimer } from "./draft-session-exit";
 import type { ChatSessionMetaPatch, ChatStorePort } from "./chat-store-port";
+import { createDraftSession, createDraftTab } from "./chat-workspace-tabs";
 
 /** 清除会话摘要上的待回答字段；没有时原样返回，避免无谓的状态变更。 */
 function clearPendingQuestion<T extends ChatSessionItem>(session: T): T {
@@ -16,23 +17,6 @@ function clearPendingQuestion<T extends ChatSessionItem>(session: T): T {
   const next = { ...session };
   delete next.pendingQuestion;
   return next;
-}
-
-/** 新会话草稿的虚拟会话行：左二栏据此在项目下立即显示入口，切到历史会话时随状态清空。 */
-export function createDraftSession(projectId: string | null, sectionId: string | null): ChatSessionItem {
-  const now = Date.now();
-  return {
-    id: `draft:${projectId ?? "global"}`,
-    title: "新聊天",
-    projectId,
-    sectionId,
-    pinned: false,
-    archived: false,
-    draft: true,
-    messageCount: 0,
-    createdAt: now,
-    updatedAt: now,
-  };
 }
 
 export class ChatSessionActions {
@@ -48,6 +32,8 @@ export class ChatSessionActions {
     this.openSessionSeq += 1;
     const nextProjectId = options.projectId ?? null;
     const nextSectionId = options.sectionId ?? null;
+    const tab = createDraftTab({ projectId: nextProjectId, sectionId: nextSectionId, worktree: options.worktree });
+    const chatTabs = [...(this.port.getState().chatTabs ?? []), tab];
     this.port.trackLeavingActiveRun(null);
     this.port.detachActiveStream?.();
     writeStoredSessionId(null);
@@ -59,8 +45,10 @@ export class ChatSessionActions {
     this.port.patchState({
       activeSessionId: null,
       activeSession: null,
+      chatTabs,
+      activeChatTabId: tab.id,
       activeGoal: null,
-      draftSession: createDraftSession(nextProjectId, nextSectionId),
+      draftSession: createDraftSession(nextProjectId, nextSectionId, tab.id),
       exitingDraftSession: null,
       draftProjectId: nextProjectId,
       draftSectionId: nextSectionId,
@@ -300,7 +288,7 @@ export class ChatSessionActions {
         draftProjectId: projectId,
         // 草稿行跟着项目上下文走；没有草稿行（用户只是选了项目）时保持不出现。
         ...(draftSession
-          ? { draftSession: { ...draftSession, id: `draft:${projectId ?? "global"}`, projectId } }
+          ? { draftSession: { ...draftSession, projectId } }
           : {}),
       });
       return;

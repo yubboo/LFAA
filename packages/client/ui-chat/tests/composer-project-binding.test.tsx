@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const { ChatComposer } = await import("../client/composer/ChatComposer");
 const { ChatClientStore } = await import("../client/store/chat-store");
+const { selectWorkspaceSlice } = await import("../client/conversation/workspace-slice");
 const { readStoredDraftProjectId, readStoredDraftSectionId } = await import("../client/store/chat-preferences");
 const { zhMessages } = await import("../client/locales.zh");
 
@@ -35,7 +36,7 @@ function renderComposerHtml(options: {
 }): string {
   const noop = () => {};
   const store = new ChatClientStore();
-  const state = store.getSnapshot();
+  const state = selectWorkspaceSlice(store.getSnapshot());
   const projects = [{ id: "p-app1", name: "app1", rootPath: "D:\\Documents\\lfaa\\app1", createdAt: 1 }];
   return renderToStaticMarkup(createElement(ChatComposer, {
     locale: zhMessages,
@@ -155,6 +156,7 @@ test("ChatClientStore 持久化新会话草稿的项目与分区绑定，刷新�
   try {
     const store1 = new ChatClientStore();
     store1.startNewChatDraft({ projectId: "p-app1", sectionId: "sec-1" });
+    const draftTabId = store1.getSnapshot().activeChatTabId;
     assert.equal(readStoredDraftProjectId(), "p-app1");
     assert.equal(readStoredDraftSectionId(), "sec-1");
 
@@ -162,7 +164,8 @@ test("ChatClientStore 持久化新会话草稿的项目与分区绑定，刷新�
     assert.equal(store2.getSnapshot().draftProjectId, "p-app1");
     assert.equal(store2.getSnapshot().draftSectionId, "sec-1");
     // 刷新后仍停在草稿：左二项目下要继续看到可返回的新会话行。
-    assert.equal(store2.getSnapshot().draftSession?.id, "draft:p-app1");
+    assert.equal(store2.getSnapshot().activeChatTabId, draftTabId);
+    assert.equal(store2.getSnapshot().draftSession?.id, draftTabId);
     assert.equal(store2.getSnapshot().draftSession?.draft, true);
 
     await store2.setActiveProjectBinding(null);

@@ -50,7 +50,7 @@
 ## 5. 视觉与主题
 
 - 只消费 `@lfaa/ui-theme` 语义变量：底色 `--color-shell` + `--color-popover` 叠加 + `--glass-sheen`，阴影 `--color-menu-shadow`，描边 `--glass-border`。组件样式禁止写死颜色（`pnpm check` 的 `css-theme-literal` 会拦）。
-- 深色 / 浅色必须成对可读；新增状态色回 `tokens.css` 成对定义，不在组件里写浅色覆盖。
+- 深色 / 浅色必须成对可读；新增状态色回 `tokens.css` 成对定义，不在组件里写浅色覆盖。需要完全遮住底层内容的面板使用 `--color-popover-solid`，其值随 `--tint-popover-rgb` 同步主题。
 - 层级用令牌不写死数字：`--z-popover` 高于 `--z-dialog`（见 [设置中心界面规范](settings-ui.md) §2 的层级说明）。
 
 ## 6. 交互与无障碍

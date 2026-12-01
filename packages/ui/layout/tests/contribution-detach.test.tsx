@@ -122,3 +122,27 @@ test("卸载一个上下文面板不影响另一个面板", () => {
     mock.restore();
   }
 });
+
+test("卸载顶栏中央贡献后只移除对应插槽内容", () => {
+  const mock = installMockWindowStorage();
+  try {
+    const service = new WorkbenchClientService(new Context());
+    const disposeTabs = service.registerWorkspaceCenter({
+      id: "chat-tabs",
+      render: () => createElement("span", null, "聊天标签"),
+    });
+    const disposeStatus = service.registerWorkspaceCenter({
+      id: "status",
+      render: () => createElement("span", null, "状态"),
+    });
+    assert.deepEqual(service.getSnapshot().workspaceCenter.map((item) => item.id), ["chat-tabs", "status"]);
+
+    disposeTabs();
+    assert.deepEqual(service.getSnapshot().workspaceCenter.map((item) => item.id), ["status"]);
+
+    disposeStatus();
+    assert.deepEqual(service.getSnapshot().workspaceCenter, []);
+  } finally {
+    mock.restore();
+  }
+});

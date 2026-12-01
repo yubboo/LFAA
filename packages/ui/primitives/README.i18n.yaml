@@ -1,11 +1,11 @@
 # 双语配对记录：按英文标题分段记录英文 / 中文段落哈希。
 # 修改任意一侧后，同步另一侧并重新生成：pnpm run readme:pair -- . --write
 /:
-  en: 3da7b5b8074e3f9f
-  zh: f5f0ad35fc8929f3
+  en: eb60e4a8fe0b603f
+  zh: 0c396876044a1ba6
 /summary:
-  en: 208c9fc1bfd03444
-  zh: 467e744c9cab5dac
+  en: 9752029712dadcef
+  zh: bfc8b095f505f591
 /exports:
   en: ff1faf529a0a8c5f
   zh: 674792a695d764fb
@@ -22,5 +22,5 @@
   en: 80f35ab20e83d995
   zh: 24d122ce1df50dc9
 /base-ui-primitives:
-  en: dfd03c660b190f02
-  zh: bee374cde6c305d1
+  en: 746b18f16ceb5235
+  zh: f57efa1475cc1cb4

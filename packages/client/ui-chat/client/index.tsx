@@ -8,6 +8,7 @@ import { RightWorkbenchPane } from "./workbench/RightWorkbenchPane";
 import { createChatProvider } from "./workbench-provider";
 import { AgentSettingsView } from "./settings/AgentSettingsView";
 import { ChatWorkspace } from "./conversation/ChatWorkspace";
+import { ChatSessionTabs, CHAT_WORKSPACE_PANEL_ID } from "./conversation/ChatSessionTabs";
 import { registerTerminalDock } from "./workbench/terminal-dock";
 
 import { GeneralSettingsView } from "./settings/GeneralSettingsView";
@@ -92,6 +93,20 @@ export const chatClientPlugin: Plugin.Object<void> = {
     const onWorkspaceModeChange = (mode: "chatgpt" | "codex") => context.workbench.setWorkspaceMode(mode);
     const onProjectContextChange = (projectId: string | null) => context.workbench.setActiveProject(projectId);
     const onOpenSettings = () => context.workbench.navigate("settings:config");
+    const onOpenAgentSettings = () => {
+      try {
+        sessionStorage.setItem("lfaa:settings-config-tab", "cli-agents");
+      } catch {
+        // 隐私模式下保留直接跳转。
+      }
+      window.dispatchEvent(new CustomEvent("lfaa:settings-config-tab", { detail: "cli-agents" }));
+      context.workbench.navigate("settings:config");
+    };
+    const onOpenWorkbenchPanel = (kind: "terminal" | "browser" | "review") => {
+      store.requestRightPanel(kind, undefined, kind === "browser" ? { refreshBrowser: true } : { autoExpand: true });
+      context.workbench.setRightWorkbenchWide(true);
+      context.workbench.setRightPanelOpen(true, false);
+    };
     const onOpenTurnChanges = (messageId: string) => {
       store.requestRightPanel("review", messageId);
       context.workbench.setRightPanelOpen(true, false);
@@ -139,6 +154,20 @@ export const chatClientPlugin: Plugin.Object<void> = {
           />
         );
       },
+    });
+
+    const unregisterWorkspaceCenter = context.workbench.registerWorkspaceCenter({
+      id: "chat-session-tabs",
+      render: ({ view }) => view === "workspace" ? (
+        <ChatSessionTabs
+          store={store}
+          isZh={locale.isZh}
+          newChatLabel={locale.newChat}
+          panelId={CHAT_WORKSPACE_PANEL_ID}
+          onOpenWorkbenchPanel={onOpenWorkbenchPanel}
+          onOpenAgentSettings={onOpenAgentSettings}
+        />
+      ) : null,
     });
 
     const unregisterConfigView = context.workbench.registerView({
@@ -304,6 +333,7 @@ export const chatClientPlugin: Plugin.Object<void> = {
         window.removeEventListener("lfaa:open-session", onOpenSessionNotification);
       }
       unregisterWorkspaceAction();
+      unregisterWorkspaceCenter();
       unregisterTitleAction();
       unregisterContextPanel();
       unregisterNotificationView();

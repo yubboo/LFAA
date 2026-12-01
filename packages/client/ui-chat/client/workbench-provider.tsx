@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { WorkbenchChatProvider } from "@lfaa/ui-layout";
 import type { WorkbenchClientService } from "@lfaa/ui-layout/client";
 import type { ChatClientStore } from "./store/chat-store";
+import type { ChatWorkspaceTab } from "./store/chat-types";
 import type { ChatLocaleMessages } from "./locales";
 import { SessionRowActions } from "./session/SessionRowActions";
 import { SessionOverlays } from "./session/SessionOverlays";
@@ -78,9 +79,12 @@ export function createChatProvider({
     openSession: (sessionId) => {
       menuStore.closeAll();
       if (sessionId.startsWith("draft:")) {
-        const draft = store.getSnapshot().draftSession;
+        const snapshot = store.getSnapshot();
+        const tab = snapshot.chatTabs.find((item): item is Extract<ChatWorkspaceTab, { kind: "draft" }> => item.id === sessionId && item.kind === "draft");
+        const draft = tab ?? snapshot.draftSession;
         workbench.navigate("workspace", draft?.projectId ?? null);
-        store.startNewChatDraft({ projectId: draft?.projectId ?? null, sectionId: draft?.sectionId ?? null });
+        if (tab) void store.activateChatTab(tab.id);
+        else store.startNewChatDraft({ projectId: draft?.projectId ?? null, sectionId: draft?.sectionId ?? null });
         return;
       }
       const target = store.getSnapshot().sessions.find((s) => s.id === sessionId);

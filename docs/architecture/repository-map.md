@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3279 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3300 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -68,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (608 个文件)
+├── docs/  (614 个文件)
 │   ├── architecture/  (11 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
-│   ├── plans/  (36 个文件)
+│   ├── plans/  (37 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (513 个文件)
-├── packages/  (2417 个文件)
+│   └── updata-log/  (518 个文件)
+├── packages/  (2432 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -101,7 +101,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (711 个文件)
+│   ├── client/  (724 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -129,19 +129,19 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (370 个文件)
-│   │   │   ├── client/  (298 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (383 个文件)
+│   │   │   ├── client/  (309 个文件)
 │   │   │   │   ├── composer/  (52 个文件)
-│   │   │   │   ├── conversation/  (77 个文件)
+│   │   │   │   ├── conversation/  (85 个文件)
 │   │   │   │   ├── models/  (17 个文件)
 │   │   │   │   ├── session/  (19 个文件)
 │   │   │   │   ├── settings/  (20 个文件)
 │   │   │   │   ├── shared/  (6 个文件)
-│   │   │   │   ├── store/  (21 个文件)
+│   │   │   │   ├── store/  (24 个文件)
 │   │   │   │   └── workbench/  (77 个文件)
 │   │   │   │       └── pane/  (4 个文件)
 │   │   │   ├── src/  (1 个文件)
-│   │   │   └── tests/  (66 个文件)
+│   │   │   └── tests/  (68 个文件)
 │   │   ├── ui-connectors/  # @lfaa/client-ui-connectors  (26 个文件)
 │   │   │   ├── client/  (20 个文件)
 │   │   │   │   ├── api/  (2 个文件)
@@ -556,24 +556,24 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── ui/  (246 个文件)
+│   ├── ui/  (248 个文件)
 │   │   ├── icons/  # @lfaa/ui-icons  (15 个文件)
 │   │   │   ├── LICENSES/  (1 个文件)
 │   │   │   ├── client/  (4 个文件)
 │   │   │   ├── contract/  (2 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   ├── layout/  # @lfaa/ui-layout  (115 个文件)
-│   │   │   ├── client/  (86 个文件)
+│   │   ├── layout/  # @lfaa/ui-layout  (116 个文件)
+│   │   │   ├── client/  (87 个文件)
 │   │   │   │   ├── navigation/  (31 个文件)
 │   │   │   │   ├── panels/  (15 个文件)
-│   │   │   │   └── shell/  (32 个文件)
+│   │   │   │   └── shell/  (33 个文件)
 │   │   │   ├── contract/  (3 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (19 个文件)
-│   │   ├── primitives/  # @lfaa/ui-primitives  (51 个文件)
-│   │   │   ├── client/  (38 个文件)
-│   │   │   │   ├── base/  (7 个文件)
+│   │   ├── primitives/  # @lfaa/ui-primitives  (52 个文件)
+│   │   │   ├── client/  (39 个文件)
+│   │   │   │   ├── base/  (8 个文件)
 │   │   │   │   └── settings/  (6 个文件)
 │   │   │   ├── contract/  (1 个文件)
 │   │   │   ├── src/  (1 个文件)
@@ -1256,12 +1256,20 @@ lfaa/
 - `ChatAnchorBar.module.css` — 聊天区左侧导航刻度锚点条样式：Dock 波形悬停放大、液态玻璃预览浮卡与书签高亮。
 - `ChatAnchorBar.tsx` — 中央聊天区左侧「导航刻度锚点条」：按对话轮次展示刻度线、悬停波浪放大、预览浮卡、书签标记与点击平滑跳转。
 - `ChatDeleteDialog.tsx` — 删除当前对话的二次确认弹窗：说明删除不可恢复，并由调用方执行真正的删除。
+- `ChatEmptyState.module.css` — 无打开聊天时的工作区入口，使用当前主题的面板色和焦点色。
+- `ChatEmptyState.tsx` — 展示所有聊天标签关闭后的空工作区，并提供直接新建入口。
 - `ChatErrorBanner.module.css` — 输入区上方的错误条：单行文案 + 可选的「用工作树并行」动作；只用 ui-theme 语义变量。
 - `ChatErrorBanner.tsx` — 输入区上方的错误条：展示启动失败文案；工作区被占用时提供「用工作树并行」入口。
 - `ChatFlowArea.module.css` — 中间对话会话区盒子：唯一滚动视口（跨至面板最底部，让滚动条直通底缘）+ 不遮挡滚动条的底部渐隐。
 - `ChatFlowArea.tsx` — 中间对话会话区盒子：整个工作区唯一的滚动视口，底部渐隐画在视口内部，只淡出正文，不外溢到输入区。
 - `ChatMessageList.tsx` — 聊天消息区：空会话引导（鱼形图标 / 可点项目变量的标题 / 聊天·工作分段 / 内嵌输入栏 / 统一轻量起步建议）与隔离记忆化的消息线程。
 - `ChatMessageRow.tsx` — 单条消息隔离渲染单元：用 React.memo 保护历史消息，在末尾流式输出期间避免整条消息线程重复重绘。
+- `ChatNewTabMenu.module.css` — 中央标签启动面板：将搜索、快捷动作、聊天与 Agent 列表收在同一主题浮层中。
+- `ChatNewTabMenu.tsx` — 中央聊天标签的锚点启动面板：点击加号后搜索与创建入口由独立内容组件承载。
+- `ChatNewTabMenuContent.module.css` — 启动面板搜索、快捷动作、聊天与 Agent 列表的主题化样式。
+- `ChatNewTabMenuContent.tsx` — 新建标签面板内容：按需搜索聊天与可运行 Agent，并把选择交给现有会话和工作台入口。
+- `ChatSessionTabs.module.css` — 中央顶栏会话标签：沿用右侧工作台标签的选中胶囊与悬停关闭动效。
+- `ChatSessionTabs.tsx` — 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 - `ChatSuggestions.tsx` — 三条建议盒子：空会话引导区下方那一行建议，独立成件，改动它不会牵动会话区与输入区。
 - `ChatTopBar.module.css` — 中间区域顶栏盒子：对话 / 轨迹切换条与右侧协作 Agent 成员入口。
 - `ChatTopBar.tsx` — 中间区域顶栏盒子：对话 / 轨迹视图切换与右侧协作 Agent 成员入口。
@@ -1413,6 +1421,9 @@ lfaa/
 - `chat-store-port.ts` — 聊天 Store 内部端口：核心壳向各动作模块暴露的最小状态与跨模块操作，避免模块互相直接依赖实现。
 - `chat-store.ts` — 管理 @lfaa/chat 浏览器端会话列表、流式运行 SSE 订阅、工具审批、权限模式、模型配置、规则与长期记忆状态。
 - `chat-types.ts` — 声明 @lfaa/chat/client 浏览器端状态与 API 数据模型（无 Node 专有依赖）。
+- `chat-workspace-tab-facade.ts` — 聊天标签动作门面：为工作区与输入栏暴露最小入口，具体状态逻辑留在标签动作类。
+- `chat-workspace-tab-state.ts` — 提供聊天标签的启动迁移与 Store 快照同步，避免主 Store 混入标签细节。
+- `chat-workspace-tabs.ts` — 管理中间聊天区的标签状态、旧版本迁移、会话激活与关闭行为。
 - `draft-session-exit.ts` — 新会话草稿退场：先给侧栏行打上 draftExiting，让 CSS 收起高度，再由定时器从快照移除。
 - `group-turn-stream.ts` — 主聊天多 Agent 回合流式订阅：复用于单聊同一会话界面，实时推送各位协作 Agent 的增量与步骤。
 - `run-media-actions.ts` — 媒体生成动作：画幅计划、参考图上传、生成请求与本地占位插入/移除。
@@ -1510,6 +1521,7 @@ lfaa/
 
 ### packages/client/ui-chat/tests
 
+- `ChatNewTabMenu.test.tsx` — 验证中央聊天新建入口的无障碍名称与触发器标记。
 - `activity-icon-slot.test.tsx` — 验证同级活动行（工具行 / 文件活动行）都以统一的「图标槽」开头：槽位等宽后，类型图标中心与动词起点才能对齐（开发规范 §3.5）。
 - `activity-label.test.ts` — 验证活动与阶段文案：负责人指定的 19 条中文状态短语必须逐条对应真实状态，且不暴露内部工具名。
 - `activity-summary.test.ts` — 验证多步活动摘要：用真实动作和对象说明这一轮做了什么，不再出现「N 项操作」这类空话。
@@ -1526,6 +1538,7 @@ lfaa/
 - `chat-running-sessions.test.ts` — 验证后台状态机：运行集合去重、待处理徽标增减，以及首屏同步不补发历史通知。
 - `chat-scroll-follow.test.ts` — 验证会话滚动所有权：流式贴底写入不得被误判成用户滚动，用户上滚必须立刻拿到控制权。
 - `chat-store-actions.test.ts` — 验证聊天 Store 拆分后的动作模块：文件预览/右栏状态、会话草稿与打开、排队追问、偏好与记忆数据写入。
+- `chat-workspace-tabs.test.ts` — 验证聊天标签的旧状态迁移、草稿提升、活动选择和失效会话清理。
 - `composer-attachment-undo.test.ts` — 验证输入区附件插入历史：Ctrl+Z 只撤最近一次插入、草稿被改动后交回原生撤销、手动移除同步裁剪历史。
 - `composer-capabilities.test.ts` — 输入栏「技能 / 插件」内联搜索纯逻辑与上下文注入单测。
 - `composer-draft-memory.test.ts` — 验证输入区草稿记忆的分区键、空草稿清理与切换分区后的恢复。
@@ -3308,7 +3321,8 @@ lfaa/
 - `SidebarResizeHandle.tsx` — 渲染桌面端左二栏或右侧栏边缘的垂直拖拽调宽手柄。
 - `WorkbenchShell.module.css` — 四栏可折叠工作区主结构，消费 @lfaa/ui-theme 提供的明暗与玻璃配色变量。
 - `WorkbenchShell.tsx` — 装配主题、四栏可折叠骨架，并通过 Cordis workbench 服务响应业务插件贡献。
-- `WorkspaceBar.tsx` — 渲染工作区顶部栏：左侧栏展开/收起按钮、当前标题、插件工作区快捷入口与右侧栏展开/收起按钮。
+- `WorkspaceBar.tsx` — 渲染工作区顶栏胶囊：左侧导航、中央插件内容、工作区动作与右侧栏控制。
+- `WorkspaceCenter.module.css` — 中央顶栏内容插槽的布局样式，由 Shell 与 WorkspaceBar 共用。
 - `bottom-panel-state.ts` — 底部面板状态：展开标志 + 贡献表，从 workbench-service 抽出来，避免服务文件继续膨胀。
 - `library-tabs.ts` — 资料库分类标识与校验：从 workbench-service 抽出，控制服务文件体量。
 - `pane-anim.ts` — Shell 布局编排动画原语：最大化/还原时让会话列与工作台在同一时间轴上互补变形——
@@ -3389,13 +3403,14 @@ lfaa/
 - `StepSliderPopover.module.css` — @lfaa/ui-primitives 步进滑块弹窗样式：带圆点刻度轨道、主题色进度条、大圆手柄及重设按钮。
 - `StepSliderPopover.tsx` — 提供可复用的离散档位滑块弹窗内容组件（如推理强度调节）：支持平滑拖拽与磁吸阈值、圆点点击、键盘调节、无规则流星粒子流及闪电极强开关。
 - `css-modules.d.ts` — 浏览器组件使用的 CSS Modules 声明，将导入的局部类名暴露为字符串映射。
-- `index.tsx` — 统一导出 @lfaa/ui-primitives 共享交互组件（折叠面板与展开按钮、居中弹窗、浮层卡片、步进滑块、滚动容器）与设置中心通用控件。
+- `index.tsx` — 统一导出 @lfaa/ui-primitives 共享交互组件（锚点浮层、折叠面板与展开按钮、居中弹窗、浮层卡片、步进滑块、滚动容器）与设置中心通用控件。
 - `useDismissibleLayer.ts` — 共享浮层关闭监听 Hook：统一处理外部指针点击、Escape 关闭与焦点归还，消除各菜单重复事件绑定。
 - `usePanePresence.ts` — 面板挂载保持：展开立即挂载，收起后保留内容等过渡结束再卸载；供 CollapsePane 及其他折叠容器复用。
 - `useVisibleInterval.ts` — 可见性感知的轮询 Hook：标签页在后台时停表、回到前台立即补一次再恢复，供工作台各面板共用。
 
 ### packages/ui/primitives/client/base
 
+- `AnchoredPopover.tsx` — 将 Base UI Popover 作为共享锚点浮层原语导出，统一 Portal、定位、Esc 关闭与焦点恢复。
 - `BasePrimitives.module.css` — Base UI 无头原语的 LFAA 双主题薄皮肤（DropdownMenu / UiSwitch / UiSelect / UiTabs / UiTooltip），全量消费 @lfaa/ui-theme 语义变量。
 - `ContextMenu.tsx` — 基于 @base-ui/react/context-menu 封装的通用右键菜单原语：在指针位置或长按处展开，复用下拉菜单的双主题皮肤与条目。
 - `DropdownMenu.tsx` — 基于 @base-ui/react/menu 封装的通用下拉菜单原语：自动防溢出定位、键盘导航、焦点恢复与双主题适配。
@@ -3693,6 +3708,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 513 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 518 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 640 | 154 |  |

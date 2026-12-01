@@ -48,3 +48,26 @@ test("顶栏复用共享胶囊外壳，不再是一条自带底分割线的平�
   // 左右两组动作仍各自成组，胶囊负责两端分布。
   assert.equal(markup.match(/class="barGroup"/gu)?.length, 2);
 });
+
+test("中央内容插槽位于胶囊左右两组控件之间", () => {
+  const markup = renderToStaticMarkup(createElement(WorkspaceBar, {
+    ...baseProps,
+    centerContent: [createElement("span", { key: "tabs", "data-testid": "chat-tabs" }, "聊天标签")],
+  }));
+  const leftGroup = markup.indexOf('class="barGroup"');
+  const centerSlot = markup.indexOf('class="barCenter"');
+  const rightGroup = markup.lastIndexOf('class="barGroup"');
+
+  assert.ok(leftGroup < centerSlot && centerSlot < rightGroup);
+  assert.match(markup.slice(centerSlot, rightGroup), /data-testid="chat-tabs"/u);
+});
+
+test("空白标题不保留标题操作控件的间距", () => {
+  const markup = renderToStaticMarkup(createElement(WorkspaceBar, {
+    ...baseProps,
+    title: "",
+    titleActions: [{ id: "empty-mode", render: () => createElement("span") }],
+  }));
+
+  assert.doesNotMatch(markup, /class="barTitleActions"/u);
+});

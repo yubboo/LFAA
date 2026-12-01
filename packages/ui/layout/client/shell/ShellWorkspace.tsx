@@ -5,6 +5,7 @@ import type { WorkspaceMode } from "../navigation/navigation";
 import { resolveViewLabel } from "../navigation/workbench-domains";
 import type { WorkbenchSnapshot } from "../workbench-service";
 import { WorkspaceBar } from "./WorkspaceBar";
+import centerStyles from "./WorkspaceCenter.module.css";
 import styles from "./WorkbenchShell.module.css";
 
 /** 按工作台快照装配中央列；标题与占位内容只依赖传入的展示状态。 */
@@ -41,7 +42,7 @@ export function ShellWorkspace({
 /** 右侧收起/展开按钮是否常显：「预览区在左」时会话列在最右，需要始终可见。 */
   showRightToggleAlways?: boolean;
 }) {
-  const { activeView, activeProjectId, activeChatSessionId, leftSidebarOpen, rightPanelOpen, projects, views, chatSessions, projectProvider, workspaceActions, titleActions } = snapshot;
+  const { activeView, activeProjectId, activeChatSessionId, leftSidebarOpen, rightPanelOpen, projects, views, chatSessions, projectProvider, workspaceActions, titleActions, workspaceCenter } = snapshot;
   // 「预览区在左」下分屏才算展开：预览列收起时那枚开关应显示「展开」，点它先把分屏补回来。
   const rightExpanded = snapshot.layoutMode === "preview-center"
     ? rightPanelOpen && snapshot.previewPaneOpen
@@ -59,12 +60,15 @@ export function ShellWorkspace({
     : shownView === "workspace"
       ? (activeChatSession && activeChatSession.messageCount > 0 ? activeChatSession.title : "")
       : resolveViewLabel(shownView, locale, registeredView?.title);
+  const centerContent = workspaceCenter.map((item) => (
+    <span key={item.id} className={centerStyles.barCenterItem}>{item.render({ compact: isCompact, view: shownView })}</span>
+  ));
 
   return (
     <main className={styles.workspace} data-region={WORKBENCH_REGIONS[2]} data-pane="right">
       <WorkspaceBar
         locale={locale}
-        title={title}
+        title={shownView === "workspace" && centerContent.length > 0 ? "" : title}
         leftOpen={leftSidebarOpen}
         leftDragCollapsed={leftDragCollapsed}
         hasRightColumn={hasRightColumn}
@@ -75,6 +79,7 @@ export function ShellWorkspace({
         rightPanelMaximized={isRightMaximized}
         titleActions={titleActions}
         workspaceActions={workspaceActions}
+        centerContent={centerContent}
         onToggleLeft={onToggleLeft}
         onToggleRight={onToggleRight}
       />

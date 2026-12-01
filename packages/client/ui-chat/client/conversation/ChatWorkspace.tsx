@@ -10,7 +10,9 @@ import { useStarterSuggestions } from "./useStarterSuggestions";
 import { useChatGutterReclaim } from "./useChatLayoutInsets";
 import { useChatScroll } from "./useChatScroll";
 import { ChatAnchorBar, buildTurnAnchors } from "./ChatAnchorBar";
+import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatTopBar } from "./ChatTopBar";
+import { CHAT_WORKSPACE_PANEL_ID, chatWorkspaceTabDomId } from "./ChatSessionTabs";
 import { resolveSessionTeam, useTeamMemberOptions } from "../composer/SessionMembersPicker";
 import { ChatFlowArea } from "./ChatFlowArea";
 import { ComposerDock } from "./ComposerDock";
@@ -115,6 +117,7 @@ export function ChatWorkspace({
     trackScroll,
   );
   const rootRef = useRef<HTMLElement>(null);
+  const activeTabLabelId = chatWorkspaceTabDomId(state.activeChatTabId);
   const composerDockRef = useRef<HTMLDivElement>(null);
   /** 消息列窗口化句柄：长会话里目标消息可能还没渲染，跳转要先经它滚进窗口。 */
   const threadWindowRef = useRef<ThreadWindowHandle | null>(null);
@@ -158,6 +161,11 @@ export function ChatWorkspace({
     store, locale, state, activeSession, activeProjectId, isRunning, needsApiKey, onOpenSettings, projectBindingPending,
     agentOptions, sessionTeam: team,
   });
+
+  const draftDirty = Boolean(composer.draft.trim() || composer.attachments.length);
+  useEffect(() => {
+    store.markActiveComposerDraft(draftDirty);
+  }, [draftDirty, state.activeChatTabId, store]);
 
   // 项目列表加载完后若记忆的草稿项目已不存在，自动清理，避免残留失效绑定。
   useEffect(() => {
@@ -242,8 +250,10 @@ export function ChatWorkspace({
     />
   );
 
+  if (!state.hasOpenChat) return <ChatEmptyState id={CHAT_WORKSPACE_PANEL_ID} label={locale.newChat} projectId={state.draftProjectId} store={store} workspaceLabel={locale.workspaceTitle} />;
+
   return (
-    <section ref={rootRef} className={styles.root} aria-label={locale.workspaceTitle}>
+    <section ref={rootRef} id={CHAT_WORKSPACE_PANEL_ID} role="tabpanel" aria-labelledby={activeTabLabelId} className={styles.root} aria-label={locale.workspaceTitle}>
       <ChatTopBar
         view={currentView}
         onChange={setView}

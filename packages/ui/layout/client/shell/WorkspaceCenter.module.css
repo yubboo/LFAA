@@ -1,0 +1,16 @@
+/* 中央顶栏内容插槽的布局样式，由 Shell 与 WorkspaceBar 共用。 */
+.barCenter {
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+}
+
+.barCenterItem {
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+}

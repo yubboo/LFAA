@@ -9,9 +9,10 @@ import type {
   StorageLocationMode,
   StorageMigrationResult,
 } from "./chat-types";
+import { ChatWorkspaceTabFacade } from "./chat-workspace-tab-facade";
 
 /** 供 ChatClientStore 继承的数据动作门面；只做委托，不持有状态。 */
-export abstract class ChatDataFacade {
+export abstract class ChatDataFacade extends ChatWorkspaceTabFacade {
   protected abstract readonly dataActions: ChatDataActions;
 
   refreshLibraryAndStorage(projectId?: string | null): Promise<void> {

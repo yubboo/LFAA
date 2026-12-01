@@ -19,7 +19,9 @@ import { ChatDataFacade } from "./chat-store-data-facade";
 import { ChatFileActions } from "./chat-file-actions";
 import { hydrateChatStore, refreshChatMeta } from "./chat-store-bootstrap";
 import { ChatRunActions } from "./chat-run-actions";
-import { ChatSessionActions, createDraftSession } from "./chat-session-actions";
+import { ChatSessionActions } from "./chat-session-actions";
+import { ChatWorkspaceTabActions, createDraftSession, readStoredChatTabs, writeStoredChatTabs } from "./chat-workspace-tabs";
+import { restoreChatWorkspaceTabState, syncChatWorkspaceTabPatch } from "./chat-workspace-tab-state";
 import type { ChatSessionMetaPatch, ChatStorePort } from "./chat-store-port";
 import type {
   AgentPermissionMode,
@@ -35,21 +37,39 @@ export * from "./chat-types";
 /** 集中维护会话、运行和模型配置的可订阅状态，并通过 Host 接口完成持久化操作。 */
 export class ChatClientStore extends ChatDataFacade {
   private readonly listeners = new Set<() => void>();
-  private readonly initialSessionId = readStoredSessionId();
+  private readonly storedChatTabs = readStoredChatTabs();
+  private readonly restoredChatTabs = restoreChatWorkspaceTabState({
+    stored: this.storedChatTabs,
+    legacySessionId: readStoredSessionId(),
+    legacyDraftActive: readStoredDraftActive(),
+    projectId: readStoredDraftProjectId(),
+    sectionId: readStoredDraftSectionId(),
+  });
+  private readonly initialSessionId = this.restoredChatTabs.sessionId;
+  private readonly initialChatTabs = this.restoredChatTabs.tabsState;
+  private readonly initialDraftTab = this.restoredChatTabs.activeDraftTab;
   private readonly initialWorkbench = readWorkbenchSessionState(this.initialSessionId ?? "default");
   private state: ChatStoreSnapshot = {
     loaded: false,
     sessions: [],
+    chatTabs: this.initialChatTabs.tabs,
+    activeChatTabId: this.initialChatTabs.activeTabId,
     activeSessionId: this.initialSessionId,
     activeSession: null,
-    // 刷新前停在新会话草稿时恢复左二项目下的草稿行；直接打开历史会话则不恢复。
-    draftSession: !this.initialSessionId && readStoredDraftActive()
-      ? createDraftSession(readStoredDraftProjectId(), readStoredDraftSectionId())
+    // 恢复活动草稿标签的虚拟行；冷启动默认标签不额外出现在左侧历史列表。
+    draftSession: this.restoredChatTabs.restoreDraftLine
+      ? createDraftSession(
+          this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.projectId : readStoredDraftProjectId(),
+          this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.sectionId : readStoredDraftSectionId(),
+          this.initialDraftTab?.id ?? "draft:legacy",
+        )
       : null,
     activeGoal: undefined,
-    draftProjectId: readStoredDraftProjectId(),
-    draftSectionId: readStoredDraftSectionId(),
-    draftWorktree: undefined,
+    draftProjectId: this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.projectId : readStoredDraftProjectId(),
+    draftSectionId: this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.sectionId : readStoredDraftSectionId(),
+    draftWorktree: this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.worktree : undefined,
+    draftSessionPreset: this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.sessionPreset : undefined,
+    draftTeam: this.initialDraftTab?.kind === "draft" ? this.initialDraftTab.team : undefined,
     runningRunId: null,
     runningSessionIds: [],
     attention: [],
@@ -99,6 +119,7 @@ export class ChatClientStore extends ChatDataFacade {
     sendMessage: (text, skillIds) => this.runActions.sendMessage(text, skillIds),
     applyAgentStepWorkbenchAction: (sessionId, messageId, step, previousStep) => this.applyAgentStepWorkbenchAction(sessionId, messageId, step, previousStep),
   };
+  protected readonly workspaceTabActions = new ChatWorkspaceTabActions(this.port);
   /** 本轮用户手动收起右栏时暂停自动展开，直到下一轮开始或切会话恢复。 */
   private autopilotPausedForRun = false;
   /** 本轮 Agent 是否已进入浏览器验收，防止顺手改文件把台前浏览器顶掉。 */
@@ -234,7 +255,11 @@ export class ChatClientStore extends ChatDataFacade {
         rightPanelRequest: null,
       };
     }
+    patch = syncChatWorkspaceTabPatch(this.state, patch);
     this.state = { ...this.state, ...patch };
+    if (patch.chatTabs !== undefined || patch.activeChatTabId !== undefined) {
+      writeStoredChatTabs(this.state.chatTabs, this.state.activeChatTabId);
+    }
     if (
       patch.activeSessionId === undefined
       && (patch.filePreviewTabs !== undefined || patch.activeFilePreviewId !== undefined || patch.rightStageKind !== undefined)
@@ -317,6 +342,8 @@ export class ChatClientStore extends ChatDataFacade {
       resumeRun: (sessionId) => this.runActions.resumeRun(sessionId),
       syncBackground: (sessionIds, attention) => this.background.sync({ sessionIds, attention }),
     });
+    if (!this.state.errorMessage) await this.workspaceTabActions.reconcile(this.state.sessions);
+    await this.workspaceTabActions.reconcile(this.state.sessions);
     // 详情恢复后补拉目标与待接手交接：刷新页面时两者不应等到用户切换会话才出现。
     const sessionId = this.state.activeSessionId;
     if (!sessionId) return;
@@ -326,6 +353,7 @@ export class ChatClientStore extends ChatDataFacade {
 
   async refreshMeta(projectPath?: string): Promise<void> {
     await refreshChatMeta({ patchState: (patch) => this.updateState(patch) }, projectPath);
+    await this.workspaceTabActions.reconcile(this.state.sessions);
   }
 
   // ---- 会话动作（实现见 chat-session-actions） ----
@@ -343,7 +371,7 @@ export class ChatClientStore extends ChatDataFacade {
   }
 
   openSession(sessionId: string): Promise<void> {
-    return this.sessionActions.openSession(sessionId);
+    return this.openSessionTab(sessionId);
   }
 
   setActiveProjectBinding(projectId: string | null): Promise<void> {

@@ -22,9 +22,11 @@ const DB_VERSION = 1;
 const memory = new Map<string, ComposerDraftSnapshot>();
 let databasePromise: Promise<IDBDatabase | null> | null = null;
 
-/** 生成草稿分区键：已打开会话按会话，新会话按项目（无项目时落到全局）。 */
-export function composerDraftScope(input: { sessionId?: string | null; projectId?: string | null }): string {
-  return input.sessionId ? `session:${input.sessionId}` : `new:${input.projectId ?? "global"}`;
+/** 生成草稿分区键：会话按会话，新草稿按唯一标签；legacy 保留旧版项目分区供迁移。 */
+export function composerDraftScope(input: { sessionId?: string | null; projectId?: string | null; draftId?: string | null }): string {
+  if (input.sessionId) return `session:${input.sessionId}`;
+  if (input.draftId && input.draftId !== "legacy") return `draft:${input.draftId}`;
+  return `new:${input.projectId ?? "global"}`;
 }
 
 /** 空草稿不占记忆：只有空白文字且没有任何附件时视为无需保存。 */
