@@ -118,12 +118,43 @@ export function ShellLeftColumn({
       })
     : [];
 
-  const searchTargets = useMemo<NavigationTarget[]>(
-    () => buildNavigationTargets(locale, projects),
-    [locale, projects],
-  );
+  const searchTargets = useMemo<NavigationTarget[]>(() => {
+    const base = buildNavigationTargets(locale, projects);
+    if (!projectProvider?.getWorktrees || !chatProvider?.activateWorkspace) return base;
+    const worktreeTargets: NavigationTarget[] = [];
+    for (const project of projects) {
+      if (project.kind === "canvas") continue;
+      const snapshot = projectProvider.getWorktrees(project.id);
+      if (snapshot.status !== "ready") continue;
+      const mainLabel = snapshot.mainBranch?.trim() || locale.mainWorkspace;
+      worktreeTargets.push({
+        id: `workspace-jump:${project.id}:main`,
+        label: `${project.name} / ${mainLabel}`,
+        description: project.rootPath ?? locale.mainWorkspace,
+        view: "workspace",
+        projectId: project.id,
+        onSelect: () => void chatProvider.activateWorkspace?.({ projectId: project.id }),
+      });
+      for (const worktree of snapshot.items) {
+        if (worktree.exists === false) continue;
+        worktreeTargets.push({
+          id: `workspace-jump:${project.id}:wt:${worktree.id}`,
+          label: `${project.name} / ${worktree.branch}`,
+          description: worktree.path,
+          view: "workspace",
+          projectId: project.id,
+          onSelect: () => void chatProvider.activateWorkspace?.({ projectId: project.id, worktree }),
+        });
+      }
+    }
+    return [...worktreeTargets, ...base];
+  }, [locale, projects, projectProvider, chatProvider]);
   const chooseSearchTarget = (target: NavigationTarget) => {
     onCloseSearch();
+    if (target.onSelect) {
+      target.onSelect();
+      return;
+    }
     if (target.projectId) {
       const project = projects.find((item) => item.id === target.projectId);
       if (project) onOpenProject(project);

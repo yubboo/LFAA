@@ -414,3 +414,26 @@ test("工作区卡片透出运行态与折叠待处理徽标，并按父子谱�
   assert.equal(collapsedCard.icon, "working");
   assert.equal(collapsedCard.attention, "approval");
 });
+
+test("工作树卡片显示实时未提交改动数与领先提交数提示，干净工作树不显示噪音", () => {
+  const dirtyTree = {
+    id: "wt-dirty", projectId: "p1", path: "C:/repo-dirty", branch: "feat/dirty",
+    repositoryRoot: "C:/repo", exists: true, dirtyCount: 3, ahead: 2,
+  };
+  const cleanTree = {
+    id: "wt-clean", projectId: "p1", path: "C:/repo-clean", branch: "feat/clean",
+    repositoryRoot: "C:/repo", exists: true, dirtyCount: 0, ahead: 0,
+  };
+  const deps = {
+    ...projectDeps,
+    activeView: "workspace" as const,
+    activeChatSessionId: null,
+    showActive: true,
+    onRowActivate: () => {},
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, mainBranch: "main", items: [dirtyTree, cleanTree] }) },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+
+  const rows = createProjectWithChatItems([project("p1")], "project", [], deps);
+  assert.equal(rows[2]?.trailingHint, "±3 ↑2");
+  assert.equal(rows[3]?.trailingHint, undefined);
+});

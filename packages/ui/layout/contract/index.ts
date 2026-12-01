@@ -179,6 +179,10 @@ export interface WorkbenchSessionWorktree {
   repositoryRoot: string;
   /** Host 检查的目录存在状态；旧会话快照可能缺省。 */
   exists?: boolean;
+  /** Host 统计的未提交改动文件数与相对起点的提交领先/落后数；可选展示。 */
+  dirtyCount?: number;
+  ahead?: number;
+  behind?: number;
 }
 
 /** 规定工作台访问会话列表与会话动作的插件契约。 */

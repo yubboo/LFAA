@@ -8,7 +8,7 @@ import type {
 import type { LocalProject, NavigationView, RecentItem, WorkspaceMode } from "./navigation";
 import type { SessionListControl } from "./session-list-paging";
 import type { SidebarItemConfig } from "../panels/SidebarSectionList";
-import { formatSessionExecutorBadge, orderSessionsWithLineage, rollupWorkspaceCardStatus } from "./workspace-card-helpers";
+import { formatSessionExecutorBadge, formatWorktreeStatusHint, orderSessionsWithLineage, rollupWorkspaceCardStatus } from "./workspace-card-helpers";
 
 /** 解析左二顶部「新聊天」应继承的项目上下文。 */
 export function resolveNewChatProject(input: {
@@ -314,10 +314,12 @@ export function createProjectWithChatItems(
         );
         const cardStatus = rollupWorkspaceCardStatus(group.sessions, deps.chatProvider);
         const collapsedAttention = !open ? cardStatus.attention : null;
+        const worktreeHint = formatWorktreeStatusHint(group.worktree);
         return {
             id: workspaceRowId,
             label: unavailable ? `${group.label} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : group.label,
             icon: cardStatus.working ? "working" : "codeReview",
+            ...(worktreeHint ? { trailingHint: worktreeHint } : {}),
             ...(collapsedAttention ? {
               attention: collapsedAttention,
               attentionLabel: (deps.attentionLabels ?? DEFAULT_ATTENTION_LABELS)[collapsedAttention],
