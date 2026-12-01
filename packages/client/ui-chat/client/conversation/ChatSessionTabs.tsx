@@ -1,6 +1,6 @@
 // 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { IconAlertCircle, IconBrandChrome, IconGitPullRequest, IconLoader2, IconTerminal2, IconX } from "@tabler/icons-react";
+import { IconAlertCircle, IconBrandChrome, IconGitPullRequest, IconLayoutColumns, IconLoader2, IconTerminal2, IconX } from "@tabler/icons-react";
 import { ConfirmDialog } from "@lfaa/ui-primitives/client";
 import { ChatNewTabMenu } from "./ChatNewTabMenu";
 import type { ChatClientStore } from "../store/chat-store";
@@ -20,6 +20,8 @@ export function chatWorkspaceTabDomId(tabId: string): string {
 function selectSessionTabs(snapshot: ChatStoreSnapshot) {
   const workspaceKey = resolveActiveWorkspaceKey(snapshot);
   return {
+    workspaceKey,
+    splitTool: snapshot.splitToolByWorkspace?.[workspaceKey] ?? null,
     tabs: filterTabsForWorkspace(snapshot.chatTabs, workspaceKey, snapshot.sessions, snapshot.activeSession),
     activeTabId: snapshot.activeChatTabId,
     sessions: snapshot.sessions,
@@ -188,6 +190,18 @@ export function ChatSessionTabs({
           onOpenWorkbenchPanel={onOpenWorkbenchPanel}
           onOpenAgentSettings={onOpenAgentSettings}
         />
+        <button
+          type="button"
+          className={styles.splitBtn}
+          data-split-toggle
+          data-active={Boolean(state.splitTool) || undefined}
+          aria-pressed={Boolean(state.splitTool)}
+          aria-label={state.splitTool ? (isZh ? "关闭分屏" : "Close split") : (isZh ? "分屏终端" : "Split terminal")}
+          title={state.splitTool ? (isZh ? "关闭分屏" : "Close split") : (isZh ? "分屏终端" : "Split terminal")}
+          onClick={() => store.setWorkspaceSplitTool(state.workspaceKey, state.splitTool ? null : "terminal")}
+        >
+          <IconLayoutColumns size={15} aria-hidden="true" />
+        </button>
       </div>
       <ConfirmDialog
         open={Boolean(closingTab)}

@@ -149,6 +149,14 @@ export function useChatComposer({
       if (item.kind === "mode" && next.some((existing) => existing.kind === "mode" && existing.modeId === item.modeId)) {
         continue;
       }
+      if (item.kind === "session") {
+        const existingIndex = next.findIndex((existing) => existing.kind === "session" && existing.id === item.id);
+        if (existingIndex >= 0) {
+          next[existingIndex] = { ...next[existingIndex]!, ...item };
+          applyAttachments(next);
+          continue;
+        }
+      }
       next.push(item);
       addedIds.push(item.id);
     }

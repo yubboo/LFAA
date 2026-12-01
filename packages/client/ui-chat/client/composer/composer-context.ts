@@ -331,7 +331,8 @@ export function buildContextualMessage(userText: string, attachments: ComposerAt
     } else if (item.kind === "plugin") {
       blocks.push(`[调用插件：${item.label}] 本轮请求允许并优先使用该插件提供的能力。`);
     } else if (item.kind === "session") {
-      blocks.push(`[引用历史对话：${item.label}]${item.detail ? `\n${item.detail}` : ""}`);
+      const body = item.contentPreview || item.detail || "";
+      blocks.push(`[跨 Agent 会话接力：${item.label}] 请先阅读以下被引用会话的上下文与进展，再无缝接手后续工作。${body ? `\n${body}` : ""}`);
     } else if (item.kind === "folder") {
       blocks.push(`[附加文件夹：${item.label}]${item.contentPreview ? `\n${item.contentPreview}` : ""}`);
     } else if (item.path) {

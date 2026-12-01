@@ -1,0 +1,135 @@
+/* 中央工作区左右分屏布局样式：消费主题语义变量，窄屏自动堆叠。 */
+.split {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.split[data-dragging="true"] {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 52%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.resizer {
+  position: relative;
+  flex: 0 0 5px;
+  margin: 0 -2px;
+  z-index: 2;
+  cursor: col-resize;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  background: var(--color-line);
+  transition: background-color 120ms ease;
+}
+
+.resizer:hover::after,
+.resizer[data-dragging="true"]::after {
+  background: var(--color-accent);
+}
+
+.secondary {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 48%;
+  min-width: 18rem;
+  min-height: 0;
+  background: var(--color-shell);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  height: 2.2rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+  flex: 0 0 auto;
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.switchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.6rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.switchBtn:hover,
+.switchBtn:focus-visible {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.switchBtn[data-active="true"] {
+  background: var(--color-active);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.closeBtn:hover,
+.closeBtn:focus-visible {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+@media (max-width: 900px) {
+  .split {
+    flex-direction: column;
+  }
+
+  .resizer {
+    display: none;
+  }
+
+  .secondary {
+    min-width: 0;
+    min-height: 14rem;
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+  }
+}

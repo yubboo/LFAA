@@ -34,14 +34,21 @@ export class ChatSessionActions {
     projectId?: string | null;
     sectionId?: string | null;
     worktree?: ChatSessionWorktree;
+    /** 为 true 时复用同工作区已有的空白草稿，避免侧栏反复点新聊天堆积重复空行。 */
+    reuseEmpty?: boolean;
   } = {}): void {
     this.openSessionSeq += 1;
     const nextProjectId = options.projectId ?? null;
     const nextSectionId = options.sectionId ?? null;
-    const tab = createDraftTab({ projectId: nextProjectId, sectionId: nextSectionId, worktree: options.worktree });
     const prev = this.port.getState();
-    const chatTabs = [...(prev.chatTabs ?? []), tab];
     const workspaceKey = workspaceKeyFor(nextProjectId, options.worktree?.id);
+    const reusable = options.reuseEmpty
+      ? (prev.chatTabs ?? []).find(
+          (item) => item.kind === "draft" && !item.hasDraft && workspaceKeyFor(item.projectId, item.worktree?.id) === workspaceKey,
+        )
+      : undefined;
+    const tab = reusable ?? createDraftTab({ projectId: nextProjectId, sectionId: nextSectionId, worktree: options.worktree });
+    const chatTabs = reusable ? prev.chatTabs : [...(prev.chatTabs ?? []), tab];
     this.port.trackLeavingActiveRun(null);
     this.port.detachActiveStream?.();
     writeStoredSessionId(null);

@@ -377,6 +377,8 @@ export interface ChatStoreSnapshot {
   activeWorkspaceWorktree?: ChatSessionWorktree | undefined;
   /** 各工作区最后激活的标签 id，切换回工作区时自动恢复。 */
   activeTabIdByWorkspace?: Record<string, string> | undefined;
+  /** 各工作区中央右半屏分屏工具（终端 / 代码审查 / 浏览器），随工作区独立记忆。 */
+  splitToolByWorkspace?: Record<string, "terminal" | "diff" | "browser"> | undefined;
   activeSessionId: string | null;
   activeSession: ChatSessionDetail | null;
   /** 当前新会话草稿的虚拟行；只有用户主动开新会话后存在，切到历史会话即清空。 */

@@ -11,6 +11,11 @@ export abstract class ChatWorkspaceTabFacade {
     return this.workspaceTabActions.activateWorkspace(target);
   }
 
+  /** 开启、切换或关闭指定工作区的中央右半屏分屏工具。 */
+  setWorkspaceSplitTool(workspaceKey: string, tool: "terminal" | "diff" | "browser" | null): void {
+    this.workspaceTabActions.setSplitTool(workspaceKey, tool);
+  }
+
   /** 在当前工作区打开或激活终端 / 变更审查 / 浏览器中央标签。 */
   openWorkspaceToolTab(input: {
     contentType: "terminal" | "diff" | "browser";

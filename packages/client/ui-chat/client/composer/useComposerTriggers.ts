@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { ChatClientStore } from "../store/chat-store";
 import type { ChatLocaleMessages } from "../locales";
+import { fetchSessionHandoffPreview } from "./session-handoff";
 import {
   buildMentionEntries,
   buildSlashCommands,
@@ -281,14 +282,30 @@ export function useComposerTriggers({
     } else if (entry.actionKind === "mode_plan") {
       appendAttachments([{ id: "mode-plan", kind: "mode", modeId: "plan", label: locale.mentionPlanTitle }]);
     } else if (entry.actionKind === "attach_session" && entry.session) {
+      const targetSession = entry.session;
+      const attachmentId = `session-${targetSession.id}`;
       appendAttachments([
         {
-          id: `session-${entry.session.id}`,
+          id: attachmentId,
           kind: "session",
-          label: entry.session.title,
-          detail: entry.session.summary || `${entry.session.messageCount} messages`,
+          label: targetSession.title,
+          detail: targetSession.summary || `${targetSession.messageCount} messages`,
         },
       ]);
+      // 异步拉取完整会话记录，供跨 Agent 无损接力。
+      void fetchSessionHandoffPreview(targetSession.id)
+        .then((contentPreview) => {
+          appendAttachments([
+            {
+              id: attachmentId,
+              kind: "session",
+              label: targetSession.title,
+              detail: targetSession.summary || `${targetSession.messageCount} messages`,
+              contentPreview,
+            },
+          ]);
+        })
+        .catch(() => {});
     } else if (entry.actionKind === "unconnected") {
       setContextNotice(`${entry.title}：${locale.ctxServiceUnavailable}`);
     }

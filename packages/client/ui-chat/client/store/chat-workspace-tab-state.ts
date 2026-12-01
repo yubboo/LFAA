@@ -10,10 +10,12 @@ export function persistChatTabsIfChanged(patch: Partial<ChatStoreSnapshot>, stat
     && patch.activeChatTabId === undefined
     && patch.activeWorkspaceKey === undefined
     && patch.activeTabIdByWorkspace === undefined
+    && patch.splitToolByWorkspace === undefined
   ) return;
   writeStoredChatTabs(state.chatTabs, state.activeChatTabId, {
     activeWorkspaceKey: state.activeWorkspaceKey,
     activeTabIdByWorkspace: state.activeTabIdByWorkspace,
+    splitToolByWorkspace: state.splitToolByWorkspace,
   });
 }
 

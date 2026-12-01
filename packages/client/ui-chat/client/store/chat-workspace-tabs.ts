@@ -116,6 +116,7 @@ export interface StoredChatTabsState {
   activeTabId: string;
   activeWorkspaceKey?: string | undefined;
   activeTabIdByWorkspace?: Record<string, string> | undefined;
+  splitToolByWorkspace?: Record<string, "terminal" | "diff" | "browser"> | undefined;
 }
 
 /** 读取并验证持久化标签；兼容 v1 与带工作区焦点记忆的 v2 结构。 */
@@ -145,12 +146,21 @@ export function readStoredChatTabs(): StoredChatTabsState | null {
       }
       if (Object.keys(cleaned).length > 0) activeTabIdByWorkspace = cleaned;
     }
+    let splitToolByWorkspace: Record<string, "terminal" | "diff" | "browser"> | undefined;
+    if (record.splitToolByWorkspace && typeof record.splitToolByWorkspace === "object") {
+      const cleanedSplit: Record<string, "terminal" | "diff" | "browser"> = {};
+      for (const [key, tool] of Object.entries(record.splitToolByWorkspace as Record<string, unknown>)) {
+        if (tool === "terminal" || tool === "diff" || tool === "browser") cleanedSplit[key] = tool;
+      }
+      if (Object.keys(cleanedSplit).length > 0) splitToolByWorkspace = cleanedSplit;
+    }
     if (tabs.length === 0) {
       if (record.activeTabId !== "") return null;
       return {
         tabs,
         activeTabId: "",
         ...(activeWorkspaceKey ? { activeWorkspaceKey } : {}),
+        ...(splitToolByWorkspace ? { splitToolByWorkspace } : {}),
       };
     }
     const activeTabId = tabs.some((tab) => tab.id === record.activeTabId) ? record.activeTabId : tabs[0]!.id;
@@ -159,6 +169,7 @@ export function readStoredChatTabs(): StoredChatTabsState | null {
       activeTabId,
       ...(activeWorkspaceKey ? { activeWorkspaceKey } : {}),
       ...(activeTabIdByWorkspace ? { activeTabIdByWorkspace } : {}),
+      ...(splitToolByWorkspace ? { splitToolByWorkspace } : {}),
     };
   } catch {
     return null;
@@ -169,7 +180,11 @@ export function readStoredChatTabs(): StoredChatTabsState | null {
 export function writeStoredChatTabs(
   tabs: ChatWorkspaceTab[],
   activeTabId: string,
-  workspace?: { activeWorkspaceKey?: string | undefined; activeTabIdByWorkspace?: Record<string, string> | undefined },
+  workspace?: {
+    activeWorkspaceKey?: string | undefined;
+    activeTabIdByWorkspace?: Record<string, string> | undefined;
+    splitToolByWorkspace?: Record<string, "terminal" | "diff" | "browser"> | undefined;
+  },
 ): void {
   if (typeof window === "undefined") return;
   try {
@@ -180,6 +195,9 @@ export function writeStoredChatTabs(
       ...(workspace?.activeWorkspaceKey ? { activeWorkspaceKey: workspace.activeWorkspaceKey } : {}),
       ...(workspace?.activeTabIdByWorkspace && Object.keys(workspace.activeTabIdByWorkspace).length > 0
         ? { activeTabIdByWorkspace: workspace.activeTabIdByWorkspace }
+        : {}),
+      ...(workspace?.splitToolByWorkspace && Object.keys(workspace.splitToolByWorkspace).length > 0
+        ? { splitToolByWorkspace: workspace.splitToolByWorkspace }
         : {}),
     };
     window.localStorage.setItem(CHAT_TABS_KEY, JSON.stringify(payload));
@@ -232,6 +250,15 @@ export class ChatWorkspaceTabActions {
       projectId: target.projectId,
       ...(target.worktree ? { worktree: target.worktree } : {}),
     });
+  }
+
+  /** 设置或关闭指定工作区的中央右半屏分屏工具（对标 Orca Split Pane）。 */
+  setSplitTool(workspaceKey: string, tool: "terminal" | "diff" | "browser" | null): void {
+    const state = this.port.getState();
+    const next = { ...(state.splitToolByWorkspace ?? {}) };
+    if (tool) next[workspaceKey] = tool;
+    else delete next[workspaceKey];
+    this.port.patchState({ splitToolByWorkspace: next });
   }
 
   /** 在指定工作区打开或激活工作区级工具标签（终端 / 变更审查 / 浏览器）。 */

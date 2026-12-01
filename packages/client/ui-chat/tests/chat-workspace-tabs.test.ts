@@ -302,12 +302,18 @@ test("持久化并恢复各工作区上次激活的标签，并过滤失效标�
         [workspaceKeyFor("p1", "wt-a")]: wtTab.id,
         [workspaceKeyFor("p2")]: "session:removed",
       },
+      splitToolByWorkspace: {
+        [workspaceKeyFor("p1", "wt-a")]: "terminal",
+      },
     });
     const restored = readStoredChatTabs();
     assert.equal(restored?.activeWorkspaceKey, workspaceKeyFor("p1", "wt-a"));
     assert.deepEqual(restored?.activeTabIdByWorkspace, {
       [workspaceKeyFor("p1")]: mainTab.id,
       [workspaceKeyFor("p1", "wt-a")]: wtTab.id,
+    });
+    assert.deepEqual(restored?.splitToolByWorkspace, {
+      [workspaceKeyFor("p1", "wt-a")]: "terminal",
     });
   } finally {
     if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);

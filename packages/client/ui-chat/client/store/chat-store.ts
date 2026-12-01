@@ -56,6 +56,7 @@ export class ChatClientStore extends ChatDataFacade {
     activeChatTabId: this.initialChatTabs.activeTabId,
     activeWorkspaceKey: this.storedChatTabs?.activeWorkspaceKey,
     activeTabIdByWorkspace: this.storedChatTabs?.activeTabIdByWorkspace,
+    splitToolByWorkspace: this.storedChatTabs?.splitToolByWorkspace,
     activeSessionId: this.initialSessionId,
     activeSession: null,
     // 恢复活动草稿标签的虚拟行；冷启动默认标签不额外出现在左侧历史列表。
@@ -361,6 +362,7 @@ export class ChatClientStore extends ChatDataFacade {
     projectId?: string | null;
     sectionId?: string | null;
     worktree?: ChatSessionWorktree;
+    reuseEmpty?: boolean;
   } = {}): void {
     return this.sessionActions.startNewChatDraft(options);
   }

@@ -11,6 +11,7 @@ import { useChatScroll } from "./useChatScroll";
 import { ChatAnchorBar, buildTurnAnchors } from "./ChatAnchorBar";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { WorkspaceToolPane } from "./Workspace-Tool-Pane";
+import { WorkspaceSplitLayout } from "./Workspace-Split-Layout";
 import { ChatTopBar } from "./ChatTopBar";
 import { CHAT_WORKSPACE_PANEL_ID, chatWorkspaceTabDomId } from "./ChatSessionTabs";
 import { resolveSessionTeam, useTeamMemberOptions } from "../composer/SessionMembersPicker";
@@ -243,6 +244,7 @@ export function ChatWorkspace({
   if (state.activeToolTab) return <WorkspaceToolPane id={CHAT_WORKSPACE_PANEL_ID} tab={state.activeToolTab} store={store} contextSessionId={state.activeSession?.id} isZh={locale.isZh} />;
 
   return (
+    <WorkspaceSplitLayout splitTool={state.splitTool} workspaceKey={state.workspaceKey} projectId={state.workspaceProjectId ?? state.draftProjectId} worktree={state.workspaceWorktree} contextSessionId={activeSession?.id} store={store} isZh={locale.isZh} onSelectTool={(tool) => store.setWorkspaceSplitTool(state.workspaceKey, tool)} onClose={() => store.setWorkspaceSplitTool(state.workspaceKey, null)}>
     <section ref={rootRef} id={CHAT_WORKSPACE_PANEL_ID} role="tabpanel" aria-labelledby={activeTabLabelId} className={styles.root} aria-label={locale.workspaceTitle}>
       <ChatTopBar
         view={currentView}
@@ -388,5 +390,6 @@ export function ChatWorkspace({
         onCloseDeleteDialog={() => setDeleteConfirmOpen(false)}
       />
     </section>
+    </WorkspaceSplitLayout>
   );
 }

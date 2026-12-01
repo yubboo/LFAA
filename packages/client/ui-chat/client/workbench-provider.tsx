@@ -120,9 +120,9 @@ export function createChatProvider({
     startNewChat: (options) => {
       menuStore.closeAll();
       const projectId = options?.projectId !== undefined ? options.projectId : store.getSnapshot().draftProjectId;
-      // 草稿行点击与顶部「新聊天」共用同一入口：先回到聊天工作区，再开新会话草稿。
+      // 草稿行点击与顶部「新聊天」共用同一入口：先回到聊天工作区，并复用同工作区已有空白草稿避免堆积。
       workbench.navigate("workspace", projectId);
-      store.startNewChatDraft({ ...options, projectId });
+      store.startNewChatDraft({ ...options, projectId, reuseEmpty: true });
     },
     openSession: (sessionId) => {
       menuStore.closeAll();

@@ -2,10 +2,12 @@
 // 单独成文件是为了让 ChatWorkspace 只保留装配逻辑，切片字段与订阅口径在一处维护。
 import type { ChatStoreSnapshot, ChatWorkspaceTab } from "../store/chat-types";
 import { resolveChatWorkspaceScope } from "../store/chat-workspace-tab-state";
+import { resolveActiveWorkspaceKey } from "../store/workspace-scope";
 
 /** 中央聊天区的订阅切片；`activeSession` 仍会随流式增量变化，正文必须重绘。 */
 export function selectWorkspaceSlice(s: ChatStoreSnapshot) {
   const scope = resolveChatWorkspaceScope(s);
+  const workspaceKey = resolveActiveWorkspaceKey(s);
   const activeTab = s.chatTabs.find((tab) => tab.id === s.activeChatTabId);
   const sessionId = activeTab?.kind === "session" ? activeTab.sessionId : null;
   const session = sessionId && s.activeSession?.id === sessionId ? s.activeSession : null;
@@ -13,6 +15,8 @@ export function selectWorkspaceSlice(s: ChatStoreSnapshot) {
     activeSession: session,
     activeSessionId: sessionId,
     activeChatTabId: s.activeChatTabId,
+    workspaceKey,
+    splitTool: s.splitToolByWorkspace?.[workspaceKey] ?? null,
     workspaceProjectId: scope?.projectId ?? null,
     workspaceWorktree: scope?.worktree,
     hasOpenChat: s.chatTabs.some((tab) => tab.id === s.activeChatTabId),

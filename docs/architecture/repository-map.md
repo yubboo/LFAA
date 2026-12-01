@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3321 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3327 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -68,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (620 个文件)
+├── docs/  (622 个文件)
 │   ├── architecture/  (11 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
 │   ├── plans/  (38 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (523 个文件)
-├── packages/  (2446 个文件)
+│   └── updata-log/  (525 个文件)
+├── packages/  (2450 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -101,7 +101,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (734 个文件)
+│   ├── client/  (738 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -129,10 +129,10 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (389 个文件)
-│   │   │   ├── client/  (314 个文件)
-│   │   │   │   ├── composer/  (52 个文件)
-│   │   │   │   ├── conversation/  (89 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (393 个文件)
+│   │   │   ├── client/  (317 个文件)
+│   │   │   │   ├── composer/  (53 个文件)
+│   │   │   │   ├── conversation/  (91 个文件)
 │   │   │   │   ├── models/  (17 个文件)
 │   │   │   │   ├── session/  (19 个文件)
 │   │   │   │   ├── settings/  (20 个文件)
@@ -141,7 +141,7 @@ lfaa/
 │   │   │   │   └── workbench/  (77 个文件)
 │   │   │   │       └── pane/  (4 个文件)
 │   │   │   ├── src/  (1 个文件)
-│   │   │   └── tests/  (69 个文件)
+│   │   │   └── tests/  (70 个文件)
 │   │   ├── ui-connectors/  # @lfaa/client-ui-connectors  (26 个文件)
 │   │   │   ├── client/  (20 个文件)
 │   │   │   │   ├── api/  (2 个文件)
@@ -1234,6 +1234,7 @@ lfaa/
 - `composer-project-filter.ts` — 项目选择浮层的过滤规则：按项目名称或本地目录路径做不区分大小写的包含匹配。
 - `local-speech.ts` — 在浏览器端通过 Web Audio 采集麦克风音频并编码为 16kHz 单声道 PCM WAV，供 Host 离线语音识别。
 - `media-submit.ts` — 媒体直连提交：把输入栏草稿、图片附件与选定画幅整理成生成请求，供选中媒体模型时复用。
+- `session-handoff.ts` — 跨 Agent 会话接力工具：从既有会话提取结构化对话记录，供 @ 引用会话时无损传递给新 Agent。
 - `useCapabilitySearch.ts` — 输入栏「技能 / 插件」内联搜索状态 Hook：独立管理搜索词（不污染原草稿）、键盘上下回车与常用记录。
 - `useChatComposer.ts` — 聊天输入栏状态机：草稿、附件、输入框交互与发送（含 /plan、/goal、/review 快捷指令）；@ / 斜杠 / 技能触发见 useComposerTriggers。
 - `useComposerDraftMemory.ts` — 输入区草稿记忆接线：按会话/项目分区保存未发送输入，切换时恢复并防止文字串到别的会话。
@@ -1311,6 +1312,8 @@ lfaa/
 - `UserMessageAttachments.tsx` — 渲染已发送用户消息中的图片：上传附件按会话读取附件库，引用图按路径读取会话内生成媒体。
 - `Worker-Delegation-Card.module.css` — 持久多 Agent Worker 委派卡片样式：全量消费 @lfaa/ui-theme 语义变量，支持双主题与窄屏换行。
 - `Worker-Delegation-Card.tsx` — 持久多 Agent Worker 委派步骤卡片：在主会话时间线内展示子会话执行器、工作树分支与实时状态，支持点击直达子会话或停止。
+- `Workspace-Split-Layout.module.css` — 中央工作区左右分屏布局样式：消费主题语义变量，窄屏自动堆叠。
+- `Workspace-Split-Layout.tsx` — 中央工作区分屏容器：左半屏保持 Agent 对话，右半屏并排承载当前工作区的终端 / 代码审查 / 浏览器，支持拖拽调宽。
 - `Workspace-Tool-Pane.module.css` — 中央工作区工具标签容器：铺满中央剩余高度并保持内部独立滚动。
 - `Workspace-Tool-Pane.tsx` — 中央多类型工作区标签视图：按 Orca 模型在当前工作区标签内承载终端、代码审查（Diff）与内置浏览器。
 - `WorkspaceDialogs.tsx` — 聊天工作区的会话级弹窗：新建项目对话框与删除会话确认框。
@@ -1576,6 +1579,7 @@ lfaa/
 - `right-panel-blank-tab.test.tsx` — 回归：历史持久化里残留的空白浏览器状态，在文件标签已打开时不得再渲染出一个「新标签页」。
 - `right-panel.test.tsx` — 验证重构后的右侧工作台面板渲染搜索/URL 栏、6 项工具入口及子智能体/后台任务区块。
 - `run-stream-handler.test.ts` — 验证运行事件归并：增量追加、步骤 upsert、结束时的队列接续与错误落盘、断流降级。
+- `session-handoff.test.ts` — 验证跨 Agent 会话接力：提取最近对话记录、保留执行者/工作树元信息并注入消息上下文。
 - `session-todos.test.ts` — 验证从会话步骤里取任务清单：取最近一次、跨消息回退、状态统计。
 - `shortcuts-settings.test.tsx` — 设置中心「键盘快捷键」页回归：只渲染已注册的真实动作，键位与动作标题来自工作台注册表。
 - `start-omnibox-history.test.ts` — 右工作台启动页地址栏历史记录纯函数单测：归一化、合并去重、匹配排序与行内补全。
@@ -3727,6 +3731,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 523 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 525 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |
