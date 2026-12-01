@@ -239,6 +239,7 @@ export function createSessionSidebarItem(
     label: sessionObj.title,
     ...(sessionObj.worktree ? { branchLabel: sessionObj.worktree.branch, branchTitle: sessionObj.worktree.path } : {}),
     icon: working ? "working" : "newChat",
+    ...(sessionObj.agentId ? { agentId: sessionObj.agentId } : {}),
     ...(opts?.nested ? { nested: true } : {}),
     ...(opts?.hideIcon ? { hideIcon: true } : {}),
     active: isActive,
@@ -343,6 +344,8 @@ export function createProjectWithChatItems(
                     groupId: groupKey,
                     ...(isChild ? { nested: true } : {}),
                   });
+                  // 工作区卡片内每条会话统一展示 Agent 品牌图标，对标 Orca WorktreeCard 视觉。
+                  if (!session.draft && !item.agentId) item.agentId = "xiaoyu";
                   // 工作树已由卡片标题说明，改由该徽标位展示外部执行器或委派异常状态。
                   const executorBadge = formatSessionExecutorBadge(session);
                   if (executorBadge) {

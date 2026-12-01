@@ -1,6 +1,7 @@
 // 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { IconAlertCircle, IconBrandChrome, IconGitPullRequest, IconLayoutColumns, IconLoader2, IconTerminal2, IconX } from "@tabler/icons-react";
+import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import { ConfirmDialog } from "@lfaa/ui-primitives/client";
 import { ChatNewTabMenu } from "./ChatNewTabMenu";
 import type { ChatClientStore } from "../store/chat-store";
@@ -28,6 +29,7 @@ function selectSessionTabs(snapshot: ChatStoreSnapshot) {
     runningSessionIds: snapshot.runningSessionIds,
     attention: snapshot.attention,
     showAttention: snapshot.generalSettings.enableDotNotification,
+    draftAgentId: snapshot.draftTeam?.agentIds?.[0] ?? null,
   };
 }
 
@@ -167,6 +169,9 @@ export function ChatSessionTabs({
                   {ToolIcon && <ToolIcon size={14} aria-hidden="true" />}
                   {running && <IconLoader2 className={styles.running} size={14} aria-hidden="true" />}
                   {!running && attention && <IconAlertCircle className={styles.attention} size={14} aria-hidden="true" />}
+                  {!ToolIcon && !running && !attention && (
+                    <AgentBrandIcon agentId={tab.kind === "session" ? session?.agentId : state.draftAgentId} size={14} />
+                  )}
                   <span className={styles.title}>{title}</span>
                 </button>
                 <button

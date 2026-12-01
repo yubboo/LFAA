@@ -1,5 +1,6 @@
 // 统一的左二菜单栏列表原语：复用搜索框、分组标题、折叠能力、拖拽分区、空态与液态玻璃交互样式。
 import { useState, type ReactNode } from "react";
+import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import { NavigationIcon, type NavigationIconName } from "../navigation/NavigationIcon";
 import { ToolbarTip } from "../navigation/Toolbar-Tip";
 import controlStyles from "./SidebarSectionList.controls.module.css";
@@ -19,6 +20,8 @@ export interface SidebarItemConfig {
   mainWorktreeLabel?: string;
   label: string;
   icon: NavigationIconName;
+  /** 会话绑定的 Agent 标识；存在时行首直接渲染对应品牌图标。 */
+  agentId?: string;
   nested?: boolean;
   hideIcon?: boolean;
   expanded?: boolean;
@@ -119,6 +122,9 @@ function StatusMarker({ item }: { item: SidebarItemConfig }) {
 /** 行首图标：状态标记占用图标位时只保留占位宽度，避免转圈/圆点与常态图标叠在一起。 */
 function RowIcon({ item }: { item: SidebarItemConfig }) {
   if (item.hideIcon) return null;
+  if (item.agentId) {
+    return <AgentBrandIcon agentId={item.agentId} size={15} className={statusState(item) ? statusStyles.iconSlotTaken : undefined} />;
+  }
   return (
     <NavigationIcon
       name={item.icon === "working" ? "newChat" : item.icon}

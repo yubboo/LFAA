@@ -2,11 +2,12 @@
 // 关联：packages/client/ui-chat/client/composer/ComposerBottomBar.tsx；运行环境：浏览器。
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { IconCheck, IconTerminal2, IconUserPlus, IconUsers } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconChevronRight, IconExclamationMark, IconUsers } from "@tabler/icons-react";
+import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import type { AgentDispatchOption } from "./composer-context";
 import { useSessionMembersPopover } from "./useSessionMembersPopover";
 import { fetchJson } from "../store/chat-http";
-import { fetchCliAgentsOverview, subscribeCliAgentsChanged } from "../settings/cli-agents-client";
+import { fetchCliAgentsOverview, subscribeCliAgentsChanged, type CliAgentSnapshot } from "../settings/cli-agents-client";
 import styles from "./SessionMembersPicker.module.css";
 
 export type TeamMemberOption = AgentDispatchOption;
@@ -106,12 +107,27 @@ export function SessionMembersPicker({
 }) {
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
   const [draftRoles, setDraftRoles] = useState<Record<string, string>>(memberRoles);
-  const popover = useSessionMembersPopover(`${options.length}:${draftIds.length}`);
+  const [moreAgents, setMoreAgents] = useState<CliAgentSnapshot[]>([]);
+  const [moreExpanded, setMoreExpanded] = useState(false);
+  const popover = useSessionMembersPopover(`${options.length}:${draftIds.length}:${moreExpanded}`);
   const { open, mounted, position, popoverRef, scrimRef, triggerRef, openPopover, closePopover, onScrimPointerDown } = popover;
 
   const optionMap = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   const effectiveIds = selectedIds.length > 0 ? selectedIds : ["xiaoyu"];
   const isGroup = effectiveIds.length >= 2;
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void fetchCliAgentsOverview()
+      .then((overview) => {
+        if (!alive) return;
+        const availableIds = new Set(options.map((o) => o.id));
+        setMoreAgents((overview.agents ?? []).filter((cli) => !availableIds.has(`cli:${cli.id}`)));
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [open, options]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -148,7 +164,9 @@ export function SessionMembersPicker({
           else openPopover();
         }}
       >
-        {isGroup ? <IconUsers size={14} aria-hidden="true" /> : <IconUserPlus size={14} aria-hidden="true" />}
+        {isGroup
+          ? <IconUsers size={14} aria-hidden="true" />
+          : <AgentBrandIcon agentId={effectiveIds[0]} size={15} variant="badge" />}
         <span className={styles.triggerCaption}>{isZh ? "会话成员" : "Members"}:</span>
         <span className={styles.triggerLabel}>{label}</span>
       </button>
@@ -195,7 +213,7 @@ export function SessionMembersPicker({
                       onClick={() => toggleId(opt.id)}
                     >
                       <span className={styles.memberLeft}>
-                        {opt.isCli && <IconTerminal2 size={14} aria-hidden="true" />}
+                        <AgentBrandIcon agentId={opt.id} size={16} variant="badge" />
                         <span>{opt.name}</span>
                         {opt.isCli && <span className={`${styles.badge} ${styles.badgeCli}`}>CLI</span>}
                       </span>
@@ -213,6 +231,33 @@ export function SessionMembersPicker({
                   </div>
                 );
               })}
+
+              {moreAgents.length > 0 && (
+                <div className={styles.moreGroup}>
+                  <button
+                    type="button"
+                    className={styles.moreToggle}
+                    aria-expanded={moreExpanded}
+                    onClick={() => setMoreExpanded((prev) => !prev)}
+                  >
+                    {moreExpanded ? <IconChevronDown size={13} aria-hidden="true" /> : <IconChevronRight size={13} aria-hidden="true" />}
+                    <span>{isZh ? `更多 Agent (${moreAgents.length})` : `More Agents (${moreAgents.length})`}</span>
+                  </button>
+                  {moreExpanded && moreAgents.map((cli) => (
+                    <div key={cli.id} className={styles.unavailableRow} title={cli.installHint}>
+                      <span className={styles.memberLeft}>
+                        <span className={styles.dimIcon}>
+                          <AgentBrandIcon agentId={`cli:${cli.id}`} size={16} variant="badge" />
+                        </span>
+                        <span className={styles.unavailableName}>{cli.name}</span>
+                      </span>
+                      <span className={styles.unavailableMark} aria-label={isZh ? "未安装" : "Not installed"}>
+                        <IconExclamationMark size={14} stroke={2.4} aria-hidden="true" />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className={styles.footer}>

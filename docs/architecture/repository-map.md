@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3329 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3332 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -68,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (624 个文件)
+├── docs/  (625 个文件)
 │   ├── architecture/  (11 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
 │   ├── plans/  (38 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (527 个文件)
-├── packages/  (2450 个文件)
+│   └── updata-log/  (528 个文件)
+├── packages/  (2452 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -556,13 +556,13 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── ui/  (248 个文件)
-│   │   ├── icons/  # @lfaa/ui-icons  (15 个文件)
+│   ├── ui/  (250 个文件)
+│   │   ├── icons/  # @lfaa/ui-icons  (17 个文件)
 │   │   │   ├── LICENSES/  (1 个文件)
-│   │   │   ├── client/  (4 个文件)
+│   │   │   ├── client/  (5 个文件)
 │   │   │   ├── contract/  (2 个文件)
 │   │   │   ├── src/  (1 个文件)
-│   │   │   └── tests/  (1 个文件)
+│   │   │   └── tests/  (2 个文件)
 │   │   ├── layout/  # @lfaa/ui-layout  (116 个文件)
 │   │   │   ├── client/  (88 个文件)
 │   │   │   │   ├── navigation/  (30 个文件)
@@ -1268,7 +1268,7 @@ lfaa/
 - `ChatNewTabMenu.module.css` — 中央标签启动面板：将搜索、快捷动作、聊天与 Agent 列表收在同一主题浮层中。
 - `ChatNewTabMenu.tsx` — 中央聊天标签的锚点启动面板：点击加号后搜索与创建入口由独立内容组件承载。
 - `ChatNewTabMenuContent.module.css` — 启动面板搜索、快捷动作、聊天与 Agent 列表的主题化样式。
-- `ChatNewTabMenuContent.tsx` — 新建标签面板内容：按需搜索聊天与可运行 Agent，并把选择交给现有会话和工作台入口。
+- `ChatNewTabMenuContent.tsx` — 新建标签面板内容：1:1 对标 Orca 启动菜单，包含顶部搜索、快捷工具图标条、带品牌图标的完整代理清单与底部代理设置入口。
 - `ChatSessionTabs.module.css` — 中央顶栏会话标签：沿用右侧工作台标签的选中胶囊与悬停关闭动效。
 - `ChatSessionTabs.tsx` — 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 - `ChatSuggestions.tsx` — 三条建议盒子：空会话引导区下方那一行建议，独立成件，改动它不会牵动会话区与输入区。
@@ -3232,6 +3232,7 @@ lfaa/
 ### packages/ui/icons/client
 
 - `FileTypeIcon.module.css` — 类型图标渲染样式：统一尺寸与极淡暗色描边，避免浅色背景上的白色文档图标糊成一片（深色主题下描边几乎不可见）。
+- `agent-brand-icons.tsx` — Agent 品牌图标组件：为 Claude、Codex、Pi、DeepSeek Harness、Copilot、OpenCode、Grok、Antigravity 等提供内联 SVG 品牌标志。
 - `css-modules.d.ts` — 为图标包 Client 侧 CSS Modules 提供类型声明。
 - `glyphs.ts` — 彩色文件 / 文件夹类型图标数据：从 @iconify-json/vscode-icons@1.2.30（MIT，见同目录 LICENSES/）提取，只保留文件树用到的图标。
 - `index.tsx` — 文件类型图标组件：按扩展名或目录职责取彩色字形，渲染为内联 SVG；文件树、标签栏、面包屑与变更列表共用。
@@ -3251,6 +3252,7 @@ lfaa/
 
 ### packages/ui/icons/tests
 
+- `agent-brand-icons.test.tsx` — 验证 Agent 品牌图标标识归一化与核心品牌（Claude / Codex / Pi / DeepSeek / Antigravity / Copilot / OpenCode）SVG 渲染。
 - `file-glyphs.test.tsx` — 验证 @lfaa/ui-icons 的映射与渲染：扩展名、特殊文件名、目录职责都应命中存在的彩色图标，而不是统一兜底。
 
 ### packages/ui/layout
@@ -3731,6 +3733,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 527 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 528 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |

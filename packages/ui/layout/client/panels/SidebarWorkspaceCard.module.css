@@ -50,6 +50,9 @@
 }
 
 .sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
   min-width: 0;
-  padding-left: 1.3rem;
+  padding: 0.08rem 0.25rem 0.28rem 0.85rem;
 }
