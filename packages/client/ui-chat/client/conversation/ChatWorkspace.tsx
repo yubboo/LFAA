@@ -197,8 +197,8 @@ export function ChatWorkspace({
   const restoringSession = !sessionReady;
   // 空会话时输入栏并入中心引导区，有消息后回到底部停靠位；停靠时统一用「占位行 + 工具行」的宽卡片。
   const composerInHero = messages.length === 0 && !restoringSession && currentView === "chat";
-  // 提示条只在有内容时才把输入盒子撑起来：空会话没有提示时不留一条空白行。
-  const missingProject = Boolean(activeProjectId && projectProvider?.hasLoaded?.() && !activeProject);
+  // 仅已落盘的历史会话绑定的项目被删时展示告警；空白草稿的失效项目会在项目加载后自动回退到可用默认项目。
+  const missingProject = Boolean(activeSession && activeProjectId && projectProvider?.hasLoaded?.() && !activeProject);
   const dockHasNotices = Boolean(missingProject || state.errorMessage || state.streamStatusNotice || state.handoffs.length > 0);
   const composerNode = (
     <ChatComposer

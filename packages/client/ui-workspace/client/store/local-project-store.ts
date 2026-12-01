@@ -304,12 +304,21 @@ export class LocalProjectStore {
     };
   }
 
+  /** 侧栏读取主检出分支与未提交改动数；非 Git 项目或无法读取时由 Host 返回 null / 0。 */
+  async getMainRepositoryStatus(projectId: string): Promise<{ branch: string | null; dirtyCount: number }> {
+    const response = await fetch(`/api/worktrees/repository?projectId=${encodeURIComponent(projectId)}&optional=1`);
+    const data = await readJsonSafe<{ branch?: string | null; dirtyCount?: number }>(response);
+    if (!response.ok || !data) throw new Error(`读取主工作区分支失败（HTTP ${response.status}）。`);
+    return {
+      branch: typeof data.branch === "string" && data.branch ? data.branch : null,
+      dirtyCount: typeof data.dirtyCount === "number" && data.dirtyCount > 0 ? data.dirtyCount : 0,
+    };
+  }
+
   /** 侧栏读取主检出分支；非 Git 项目或无法读取时由 Host 返回 null。 */
   async getMainBranch(projectId: string): Promise<string | null> {
-    const response = await fetch(`/api/worktrees/repository?projectId=${encodeURIComponent(projectId)}&optional=1`);
-    const data = await readJsonSafe<{ branch?: string | null }>(response);
-    if (!response.ok || !data) throw new Error(`读取主工作区分支失败（HTTP ${response.status}）。`);
-    return typeof data.branch === "string" && data.branch ? data.branch : null;
+    const status = await this.getMainRepositoryStatus(projectId);
+    return status.branch;
   }
 
   async listWorktrees(projectId: string): Promise<ProjectWorktreeItem[]> {

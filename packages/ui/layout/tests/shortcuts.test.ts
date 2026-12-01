@@ -69,3 +69,34 @@ test("冲突检测跨动作比较，忽略自身且不区分大小写", () => {
   assert.equal(findShortcutConflict(bindings, "Ctrl+K", "a.two"), bindings[0]);
   assert.equal(findShortcutConflict(bindings, "Ctrl+J", "a.one"), undefined);
 });
+
+test("Ctrl+K / Meta+K 作为全局搜索快速跳转别名，尊重用户显式重绑与禁用", async () => {
+  const { resolveShellShortcutActionId } = await import("../client/shell/useShellShortcuts");
+  const baseShortcuts = [
+    { id: "global.search", group: "global" as const, title: { zh: "搜索", en: "Search" }, description: { zh: "打开全局搜索", en: "Open global search" }, defaultKeys: "Ctrl+Alt+K", keys: "Ctrl+Alt+K", customized: false },
+    { id: "global.activity", group: "global" as const, title: { zh: "活动", en: "Activity" }, description: { zh: "打开活动面板", en: "Open activity panel" }, defaultKeys: "Ctrl+Alt+U", keys: "Ctrl+Alt+U", customized: false },
+  ];
+  assert.equal(
+    resolveShellShortcutActionId(baseShortcuts, { key: "k", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }),
+    "global.search",
+  );
+  assert.equal(
+    resolveShellShortcutActionId(baseShortcuts, { key: "k", ctrlKey: false, altKey: false, shiftKey: false, metaKey: true }),
+    "global.search",
+  );
+  // 用户把 Ctrl+K 显式重绑给别的动作时，优先走用户重绑。
+  const rebound = [
+    baseShortcuts[0]!,
+    { ...baseShortcuts[1]!, keys: "Ctrl+K", customized: true },
+  ];
+  assert.equal(
+    resolveShellShortcutActionId(rebound, { key: "k", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }),
+    "global.activity",
+  );
+  // 用户主动清空全局搜索快捷键时，别名不再误触。
+  const disabled = [{ ...baseShortcuts[0]!, keys: null, customized: true }];
+  assert.equal(
+    resolveShellShortcutActionId(disabled, { key: "k", ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }),
+    null,
+  );
+});

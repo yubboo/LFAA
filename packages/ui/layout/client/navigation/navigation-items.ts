@@ -314,7 +314,13 @@ export function createProjectWithChatItems(
         );
         const cardStatus = rollupWorkspaceCardStatus(group.sessions, deps.chatProvider);
         const collapsedAttention = !open ? cardStatus.attention : null;
-        const worktreeHint = formatWorktreeStatusHint(group.worktree);
+        const worktreeHint = group.worktree
+          ? formatWorktreeStatusHint(group.worktree)
+          : formatWorktreeStatusHint(
+              typeof treeState.mainDirtyCount === "number"
+                ? { dirtyCount: treeState.mainDirtyCount }
+                : undefined,
+            );
         return {
             id: workspaceRowId,
             label: unavailable ? `${group.label} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : group.label,

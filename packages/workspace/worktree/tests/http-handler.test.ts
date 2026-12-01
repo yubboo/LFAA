@@ -108,14 +108,14 @@ test("可选仓库分支兼容非 Git 和读取失败，原仓库接口仍返回
     repositoryInfo: async (projectId: string) => {
       if (projectId === "bad") throw new Error("not a repository");
       if (projectId === "missing") return null;
-      return { branch: projectId === "detached" ? "HEAD" : "release/stable" };
+      return { branch: projectId === "detached" ? "HEAD" : "release/stable", dirtyCount: projectId === "valid" ? 3 : 0 };
     },
   }));
-  for (const [projectId, branch] of [["valid", "release/stable"], ["detached", null], ["missing", null], ["bad", null]] as const) {
+  for (const [projectId, branch, dirtyCount] of [["valid", "release/stable", 3], ["detached", null, 0], ["missing", null, 0], ["bad", null, 0]] as const) {
     const response = makeResponse();
     await handler(makeRequest("GET", `/api/worktrees/repository?optional=1&projectId=${projectId}`), response.res);
     assert.equal(response.read().status, 200);
-    assert.deepEqual(JSON.parse(response.read().body), { branch });
+    assert.deepEqual(JSON.parse(response.read().body), { branch, dirtyCount });
   }
   const missing = makeResponse();
   await handler(makeRequest("GET", "/api/worktrees/repository?projectId=missing"), missing.res);

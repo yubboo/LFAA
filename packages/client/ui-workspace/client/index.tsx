@@ -26,9 +26,20 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
     const store = new LocalProjectStore();
     const worktrees = new WorktreeSidebarStore(
       (projectId) => store.listWorktrees(projectId),
-      (projectId) => store.getMainBranch(projectId),
+      (projectId) => store.getMainRepositoryStatus(projectId),
     );
     const offWorktreeRefresh = store.subscribe(worktrees.refreshLoaded);
+    // 窗口重新聚焦时节流刷新已加载工作树状态，保持改动文件数与领先提交数实时可见。
+    let lastFocusRefresh = 0;
+    const onWindowFocus = () => {
+      const now = Date.now();
+      if (now - lastFocusRefresh < 10_000) return;
+      lastFocusRefresh = now;
+      worktrees.refreshLoaded();
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("focus", onWindowFocus);
+    }
     const menuStore = new ProjectMenuStore();
     const locale = getWorkspaceLocale();
 
@@ -177,6 +188,9 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
     });
 
     context.effect(() => () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("focus", onWindowFocus);
+      }
       offSectionRemoved();
       offWorktreeRefresh();
       unregisterContextPanel();

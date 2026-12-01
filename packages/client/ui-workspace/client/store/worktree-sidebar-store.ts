@@ -6,7 +6,10 @@ interface WorktreeSidebarSnapshot {
   status: "loading" | "ready" | "error";
   items: WorkbenchSessionWorktree[];
   mainBranch?: string;
+  mainDirtyCount?: number;
 }
+
+type MainStatusResult = string | null | { branch: string | null; dirtyCount?: number };
 
 const INITIAL: WorktreeSidebarSnapshot = { status: "loading", items: [] };
 
@@ -19,7 +22,7 @@ export class WorktreeSidebarStore {
 
   constructor(
     private readonly list: (projectId: string) => Promise<ProjectWorktreeItem[]>,
-    private readonly getMainBranch: (projectId: string) => Promise<string | null> = async () => null,
+    private readonly getMainStatus: (projectId: string) => Promise<MainStatusResult> = async () => null,
   ) {}
 
   get = (projectId: string): WorktreeSidebarSnapshot => this.snapshots.get(projectId) ?? INITIAL;
@@ -39,10 +42,19 @@ export class WorktreeSidebarStore {
     this.snapshots.set(projectId, { ...this.get(projectId), status: "loading" });
     this.emit();
     // 分支与列表独立完成；较慢或失败的分支读取不阻塞列表展示。
-    void this.getMainBranch(projectId).catch(() => null).then((mainBranch) => {
+    void this.getMainStatus(projectId).catch(() => null).then((result) => {
       if (this.disposed || this.generations.get(projectId) !== generation) return;
       const snapshot = this.get(projectId);
-      this.snapshots.set(projectId, { status: snapshot.status, items: snapshot.items, ...(mainBranch ? { mainBranch } : {}) });
+      const mainBranch = typeof result === "string" ? result : result?.branch ?? null;
+      const mainDirtyCount = typeof result === "object" && result !== null && typeof result.dirtyCount === "number" && result.dirtyCount > 0
+        ? result.dirtyCount
+        : undefined;
+      this.snapshots.set(projectId, {
+        status: snapshot.status,
+        items: snapshot.items,
+        ...(mainBranch ? { mainBranch } : {}),
+        ...(mainDirtyCount !== undefined ? { mainDirtyCount } : {}),
+      });
       this.emit();
     });
     try {

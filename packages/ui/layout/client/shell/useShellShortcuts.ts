@@ -3,8 +3,26 @@ import { useEffect, useRef } from "react";
 import type { NavigationView } from "../navigation/navigation";
 import type { WorkbenchShortcutState } from "../../contract/index";
 import type { WorkbenchClientService } from "../workbench-service";
-import { isEditableShortcutTarget, matchesShortcut } from "../shortcuts";
+import { isEditableShortcutTarget, matchesShortcut, type ShortcutKeyEvent } from "../shortcuts";
 import { defaultShortcutKeys } from "../shortcut-defaults";
+
+/** 解析壳层全局快捷键命中的动作 ID；同时兼容 Ctrl+K / Cmd+K 作为全局搜索快速跳转别名。 */
+export function resolveShellShortcutActionId(
+  shortcuts: readonly WorkbenchShortcutState[],
+  event: ShortcutKeyEvent & { target?: EventTarget | null },
+): string | null {
+  const isJumpAnywhereAlias = matchesShortcut("Ctrl+K", event) || matchesShortcut("Meta+K", event);
+  if (isJumpAnywhereAlias) {
+    const explicitHit = shortcuts.find((item) => item.keys !== null && matchesShortcut(item.keys, event));
+    if (explicitHit) return explicitHit.id;
+    const searchAction = shortcuts.find((item) => item.id === "global.search");
+    return searchAction && searchAction.keys !== null ? "global.search" : null;
+  }
+  // 输入框里只放行 Ctrl+Alt 组合（打不出字符，不会抢输入）；单键与纯 Ctrl 组合仍交给输入框。
+  if (isEditableShortcutTarget(event.target ?? null) && !(event.ctrlKey && event.altKey)) return null;
+  const hit = shortcuts.find((item) => item.keys !== null && matchesShortcut(item.keys, event));
+  return hit?.id ?? null;
+}
 
 /** 注册 Shell 自身的动作并绑定全局按键；动作与按钮共用 service 上的同一实现。 */
 export function useShellShortcuts({
@@ -117,12 +135,10 @@ export function useShellShortcuts({
         return;
       }
       if (event.defaultPrevented) return;
-      // 输入框里只放行 Ctrl+Alt 组合（打不出字符，不会抢输入）；单键与纯 Ctrl 组合仍交给输入框。
-      if (isEditableShortcutTarget(event.target) && !(event.ctrlKey && event.altKey)) return;
-      const hit = shortcutRef.current.find((item) => item.keys !== null && matchesShortcut(item.keys, event));
-      if (!hit) return;
+      const actionId = resolveShellShortcutActionId(shortcutRef.current, event);
+      if (!actionId) return;
       event.preventDefault();
-      service.runShortcut(hit.id);
+      service.runShortcut(actionId);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

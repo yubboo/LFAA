@@ -237,7 +237,12 @@ export interface WorkbenchChatProvider<TContent = unknown> {
 export interface WorkbenchProjectProvider<TContent = unknown> {
   getProjects: () => WorkbenchProjectItem[];
   /** 项目工作树由 Host 提供；加载失败时不将已有会话当作工作树列表。 */
-  getWorktrees?: (projectId: string) => { status: "loading" | "ready" | "error"; items: WorkbenchSessionWorktree[]; mainBranch?: string };
+  getWorktrees?: (projectId: string) => {
+    status: "loading" | "ready" | "error";
+    items: WorkbenchSessionWorktree[];
+    mainBranch?: string;
+    mainDirtyCount?: number;
+  };
   loadWorktrees?: (projectId: string) => void | Promise<void>;
   /** 打开项目详情视图；双击项目行或菜单入口使用。 */
   openProject?: (projectId: string) => void;

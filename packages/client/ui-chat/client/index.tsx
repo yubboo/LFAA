@@ -309,7 +309,29 @@ export const chatClientPlugin: Plugin.Object<void> = {
       },
     });
 
+    // 项目列表就绪后自动纠正已失效的草稿项目绑定，避免首屏因旧 localStorage 残留 ID 闪现项目不存在。
+    let lastReconciledStaleId: string | null = null;
+    const reconcileStaleDraftProject = () => {
+      const wb = workbench.getSnapshot();
+      if (!wb.projectProvider?.hasLoaded?.()) return;
+      const snap = store.getSnapshot();
+      if (snap.activeSession) return;
+      const currentProjectId = resolveChatWorkspaceScope(snap)?.projectId ?? snap.draftProjectId;
+      if (!currentProjectId || wb.projects.some((project) => project.id === currentProjectId)) {
+        lastReconciledStaleId = null;
+        return;
+      }
+      if (lastReconciledStaleId === currentProjectId) return;
+      lastReconciledStaleId = currentProjectId;
+      const fallbackId = wb.projects.find((project) => project.id === "default-workspace")?.id ?? wb.projects[0]?.id ?? null;
+      void store.setActiveProjectBinding(fallbackId);
+      if (wb.activeView === "workspace") workbench.setActiveProject(fallbackId);
+    };
+    const unsubscribeDraftProjectReconcile = workbench.subscribe(reconcileStaleDraftProject);
+    const unsubscribeStoreProjectReconcile = store.subscribe(reconcileStaleDraftProject);
+
     void store.hydrate().then(() => {
+      reconcileStaleDraftProject();
       const snap = store.getSnapshot();
       const wb = context.workbench.getSnapshot();
       const restoredProjectId = resolveChatWorkspaceScope(snap)?.projectId ?? null;
@@ -328,6 +350,8 @@ export const chatClientPlugin: Plugin.Object<void> = {
       if (typeof window !== "undefined") {
         window.removeEventListener("lfaa:open-session", onOpenSessionNotification);
       }
+      unsubscribeDraftProjectReconcile();
+      unsubscribeStoreProjectReconcile();
       unregisterWorkspaceAction();
       unregisterWorkspaceCenter();
       unregisterTitleAction();

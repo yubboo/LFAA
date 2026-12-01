@@ -84,10 +84,13 @@ export function createWorktreeHttpHandler(service: WorktreeService) {
       if (method === "GET" && pathname === "/api/worktrees/repository") {
         const search = new URL(rawUrl, "http://localhost").searchParams;
         const projectId = search.get("projectId") ?? "";
-        // 侧栏只需可选分支；非仓库或读取失败不应让工作树列表报错。
+        // 侧栏只需可选分支与改动数；非仓库或读取失败不应让工作树列表报错。
         if (search.get("optional") === "1") {
           const info = await service.repositoryInfo(projectId).catch(() => null);
-          sendJson(res, 200, { branch: info?.branch && info.branch !== "HEAD" ? info.branch : null });
+          sendJson(res, 200, {
+            branch: info?.branch && info.branch !== "HEAD" ? info.branch : null,
+            dirtyCount: typeof info?.dirtyCount === "number" ? info.dirtyCount : 0,
+          });
           return true;
         }
         const info = await service.repositoryInfo(projectId);

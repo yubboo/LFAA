@@ -63,3 +63,21 @@ test("工作树列表不等待分支，过期或失败的分支响应不覆盖�
   assert.deepEqual(store.get("p1"), { status: "ready", items: [item("current")] });
   store.dispose();
 });
+
+test("主工作区状态同时记录分支名与未提交改动数，干净仓库不写入零值", async () => {
+  const store = new WorktreeSidebarStore(
+    async () => [item("wt-1")],
+    async (projectId) => (projectId === "dirty"
+      ? { branch: "main", dirtyCount: 4 }
+      : { branch: "main", dirtyCount: 0 }),
+  );
+  await store.load("dirty");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.get("dirty").mainBranch, "main");
+  assert.equal(store.get("dirty").mainDirtyCount, 4);
+  await store.load("clean");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.get("clean").mainBranch, "main");
+  assert.equal(store.get("clean").mainDirtyCount, undefined);
+  store.dispose();
+});

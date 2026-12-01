@@ -60,7 +60,9 @@ export function formatSessionExecutorBadge(session: WorkbenchChatSessionSummary)
 }
 
 /** 格式化工作树卡片右侧的实时变更与提交领先提示（干净且无领先时返回 undefined）。 */
-export function formatWorktreeStatusHint(worktree?: WorkbenchSessionWorktree): string | undefined {
+export function formatWorktreeStatusHint(
+  worktree?: Pick<WorkbenchSessionWorktree, "exists" | "dirtyCount" | "ahead" | "behind">,
+): string | undefined {
   if (!worktree || worktree.exists === false) return undefined;
   const parts: string[] = [];
   if (typeof worktree.dirtyCount === "number" && worktree.dirtyCount > 0) parts.push(`±${worktree.dirtyCount}`);
