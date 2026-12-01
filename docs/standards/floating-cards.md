@@ -4,7 +4,7 @@
 > 适用：任何从入口展开的悬浮层 —— 账号菜单、更多/应用菜单、项目与会话操作菜单、模型与推理选择、工作台标签菜单、设置里的下拉与气泡等。
 > 基线实现：`packages/ui/layout/client/navigation/UserMenu.*` + 共用几何 `popover-geometry.ts`（单测 `packages/ui/layout/tests/user-menu-geometry.test.ts`）。
 > 模式菜单同一套口径：`NavigationSidebar` 的模式卡片 + `mode-menu-geometry.ts`（单测 `packages/ui/layout/tests/mode-menu-geometry.test.ts`）。
-> 尺寸令牌：`@lfaa/ui-theme` 的 `client/tokens.css`（`--popover-*` 一组）。参照样张：`pnpm ui:shot --only=app-user-menu`、`--only=app-mode-menu`。
+> 尺寸令牌：`@lfaa/ui-theme` 的 `client/tokens.css`（`--popover-*` 一组）。参照样张：`pnpm ui:shot --only=app-user-menu`、`--only=app-more-menu`。
 
 悬浮卡片是「临时工具」，不是第二个页面。它必须**贴着入口出现、不越出所在栏、不压住别人的滚动条**，同样内容下尽量矮、尽量紧。账号卡片（204×292）就是这套要求的基准样张。
 

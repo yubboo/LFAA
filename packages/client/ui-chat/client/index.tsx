@@ -19,6 +19,7 @@ import { SessionModeTitleAction } from "./composer/SessionModeBar";
 import { getChatLocale } from "./locales";
 import { registerChatShortcuts } from "./shortcut-actions";
 import { SessionMenuStore } from "./session/session-menu-store";
+import { resolveChatWorkspaceScope } from "./store/chat-workspace-tab-state";
 
 export { ChatClientStore } from "./store/chat-store";
 // 会话类型与编码设置客户端仍由 chat 对外共享；媒体素材与资料库视图改由 @lfaa/tool-media/client 提供。
@@ -58,9 +59,7 @@ export const chatClientPlugin: Plugin.Object<void> = {
       menuStore.closeAll();
       const target = store.getSnapshot().sessions.find((s) => s.id === sessionId);
       context.workbench.navigate("workspace", target?.projectId ?? null);
-      void store.openSession(sessionId).then(() => {
-        context.workbench.setActiveProject(store.getSnapshot().activeSession?.projectId ?? null);
-      });
+      void store.openSession(sessionId);
     };
     if (typeof window !== "undefined") {
       window.addEventListener("lfaa:open-session", onOpenSessionNotification);
@@ -90,7 +89,6 @@ export const chatClientPlugin: Plugin.Object<void> = {
     });
 
     // 稳定回调引用：避免 WorkbenchShell 刷新时重建内联函数击穿长对话 ChatMessageRow 的 React.memo。
-    const onWorkspaceModeChange = (mode: "chatgpt" | "codex") => context.workbench.setWorkspaceMode(mode);
     const onProjectContextChange = (projectId: string | null) => context.workbench.setActiveProject(projectId);
     const onOpenSettings = () => context.workbench.navigate("settings:config");
     const onOpenAgentSettings = () => {
@@ -141,8 +139,6 @@ export const chatClientPlugin: Plugin.Object<void> = {
             store={store}
             projects={wbSnap.projects}
             projectProvider={wbSnap.projectProvider}
-            workspaceMode={wbSnap.workspaceMode}
-            onWorkspaceModeChange={onWorkspaceModeChange}
             onProjectContextChange={onProjectContextChange}
             onOpenSettings={onOpenSettings}
             onOpenTurnChanges={onOpenTurnChanges}
@@ -175,7 +171,7 @@ export const chatClientPlugin: Plugin.Object<void> = {
       title: locale.settingsTitle,
       render: () => {
         const snap = store.getSnapshot();
-        const boundProjectId = snap.activeSession?.projectId ?? snap.draftProjectId;
+        const boundProjectId = resolveChatWorkspaceScope(snap)?.projectId ?? null;
         return (
           <AgentSettingsView
             locale={locale}
@@ -228,9 +224,10 @@ export const chatClientPlugin: Plugin.Object<void> = {
       render: (renderCtx) => {
         const chatSnap = store.getSnapshot();
         const wbSnap = context.workbench.getSnapshot();
-        const boundId = chatSnap.activeSession?.projectId ?? chatSnap.draftProjectId ?? wbSnap.activeProjectId;
+        const scope = resolveChatWorkspaceScope(chatSnap);
+        const boundId = scope ? scope.projectId : (chatSnap.activeChatTabId ? null : wbSnap.activeProjectId);
         const boundName = boundId ? (wbSnap.projects.find((p) => p.id === boundId)?.name ?? null) : null;
-        const boundWorktreeId = chatSnap.activeSession?.worktree?.id ?? chatSnap.draftWorktree?.id;
+        const boundWorktreeId = scope?.worktree?.id;
         const previewCenter = renderCtx?.layoutMode === "preview-center";
         const collapseWorkbench = () => {
           store.pauseAutopilotForCurrentRun();
@@ -290,7 +287,8 @@ export const chatClientPlugin: Plugin.Object<void> = {
           || wbSnap.activeView === "settings:storage";
         if (!showHere || actionCtx.compact || actionCtx.rightPanelMaximized) return null;
         const chatSnap = store.getSnapshot();
-        const boundId = chatSnap.activeSession?.projectId ?? chatSnap.draftProjectId ?? wbSnap.activeProjectId;
+        const scope = resolveChatWorkspaceScope(chatSnap);
+        const boundId = scope ? scope.projectId : (chatSnap.activeChatTabId ? null : wbSnap.activeProjectId);
         // 没有已开始的对话时不挂「更多操作 / 概览」；首条消息落库并回读后才出现。
         const hasConversation = Boolean(chatSnap.activeSessionId && (chatSnap.activeSession?.messages.length ?? 0) > 0);
         // 预览区在左时顶栏只留一枚侧面板开关（由 WorkspaceBar 的最右端那颗承担），这里不再重复。
@@ -314,16 +312,14 @@ export const chatClientPlugin: Plugin.Object<void> = {
     void store.hydrate().then(() => {
       const snap = store.getSnapshot();
       const wb = context.workbench.getSnapshot();
-      const restoredProjectId = snap.activeSession?.projectId ?? snap.draftProjectId;
+      const restoredProjectId = resolveChatWorkspaceScope(snap)?.projectId ?? null;
       if (wb.activeView === "workspace" && !wb.activeProjectId && restoredProjectId) {
         context.workbench.setActiveProject(restoredProjectId);
       }
       if (typeof window !== "undefined") {
         const paramId = new URLSearchParams(window.location.search).get("sessionId");
         if (paramId) {
-          void store.openSession(paramId).then(() => {
-            context.workbench.setActiveProject(store.getSnapshot().activeSession?.projectId ?? null);
-          });
+          void store.openSession(paramId);
         }
       }
     });

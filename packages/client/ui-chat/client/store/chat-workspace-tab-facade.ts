@@ -1,9 +1,24 @@
 // 聊天标签动作门面：为工作区与输入栏暴露最小入口，具体状态逻辑留在标签动作类。
+import type { ChatSessionWorktree } from "./chat-types";
 import type { ChatWorkspaceTabActions } from "./chat-workspace-tabs";
 
 /** 供 ChatClientStore 继承的标签动作委托。 */
 export abstract class ChatWorkspaceTabFacade {
   protected abstract readonly workspaceTabActions: ChatWorkspaceTabActions;
+
+  /** 切换当前激活的工作区并恢复该工作区自己的标签组（对标 Orca 工作区切换）。 */
+  activateWorkspace(target: { projectId: string | null; worktree?: ChatSessionWorktree | undefined }): Promise<void> {
+    return this.workspaceTabActions.activateWorkspace(target);
+  }
+
+  /** 在当前工作区打开或激活终端 / 变更审查 / 浏览器中央标签。 */
+  openWorkspaceToolTab(input: {
+    contentType: "terminal" | "diff" | "browser";
+    projectId: string | null;
+    worktree?: ChatSessionWorktree | undefined;
+  }): void {
+    this.workspaceTabActions.openToolTab(input);
+  }
 
   openSessionTab(sessionId: string): Promise<void> {
     return this.workspaceTabActions.openSession(sessionId);

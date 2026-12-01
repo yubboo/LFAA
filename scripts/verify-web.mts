@@ -88,10 +88,8 @@ try {
   const homeText = await text();
   steps.push({ step: "壳层与对话", ok: homeText.includes("我们要聊些什么") || homeText.includes("你想让我们构建什么"), screenshot: await shot("home") });
 
-  // 聊天模式：左二栏换成今天 / 昨天 / 最近（7 天内）的时间分组，不再出现置顶与项目分组。
-  await page.getByText("聊天", { exact: true }).first().click();
-  await page.waitForTimeout(900);
-  const chatHeadings = await page.evaluate(() => {
+  // 统一工作空间保留项目与最近导航，不再暴露聊天/工作模式切换。
+  const navigationHeadings = await page.evaluate(() => {
     const nav = document.querySelector('[role="navigation"][aria-label="工作区导航"]');
     return [...(nav?.querySelectorAll("section") ?? [])].map((section) => (
       section.querySelector("button[class*='groupHeadingButton']")?.textContent
@@ -99,18 +97,14 @@ try {
       ?? ""
     ).trim());
   });
-  const chatHeading = ["今天", "昨天", "最近（7 天内）"];
   steps.push({
-    step: "聊天模式左二时间分组",
-    // 跨过午夜时「今天」可能没有会话：只要求标题都属于时间分组，且没有项目/置顶。
-    ok: chatHeadings.length > 0
-      && chatHeadings.every((title) => chatHeading.includes(title))
-      && !chatHeadings.includes("项目")
-      && !chatHeadings.includes("置顶"),
-    screenshot: await shot("chat-mode-groups"),
+    step: "统一工作空间导航",
+    ok: navigationHeadings.includes("项目") && navigationHeadings.includes("最近")
+      && await page.getByRole("button", { name: "工作区模式", exact: true }).count() === 0
+      && await page.locator("main").getByRole("button", { name: "聊天", exact: true }).count() === 0
+      && await page.locator("main").getByRole("button", { name: "工作", exact: true }).count() === 0,
+    screenshot: await shot("workspace-navigation"),
   });
-  await page.getByText("工作", { exact: true }).first().click();
-  await page.waitForTimeout(800);
 
   // 输入区图片：粘贴 → 缩略图 → Ctrl+Z 撤回 → 点击放大 → 右键菜单（复制 / 另存为 / 移除）。
   const chipImage = page.locator('span[data-kind="image"] img');
@@ -208,7 +202,7 @@ try {
   await page.waitForTimeout(1400);
 
   // 主聊天输入框内的协作 Agent 入口：成员选择继续复用既有会话群协作能力。
-  await page.locator('button[aria-label="选择协作 Agent"]').first().click();
+  await page.locator('button[aria-label^="会话成员："]').first().click();
   await page.waitForTimeout(800);
   const teamText = await text();
   steps.push({
@@ -378,7 +372,7 @@ try {
   // 窄屏切回首页确认输入框内的协作 Agent 入口可见且不溢出。
   await page.locator('button[aria-label="首页"]').first().click();
   await page.waitForTimeout(1000);
-  const mobileTeamVisible = await page.locator('button[aria-label="选择协作 Agent"]').first().isVisible();
+  const mobileTeamVisible = await page.locator('button[aria-label^="会话成员："]').first().isVisible();
   steps.push({
     step: "窄屏-主聊天协作成员入口",
     ok: mobileTeamVisible,

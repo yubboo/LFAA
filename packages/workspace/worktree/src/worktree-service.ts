@@ -12,9 +12,10 @@ import type {
   WorktreeInspectionEntry,
   WorktreeMergePreview,
   WorktreeRecord,
+  WorktreeRepositoryInfo,
   WorktreeStatus,
 } from "../contract";
-import { firstLine, hardenedGitArgs, listFilterConfigKeys, runGit } from "./git-command";
+import { firstLine, hardenedGitArgs, listFilterConfigKeys, readGitReferences, runGit } from "./git-command";
 import { WorktreeStore } from "./store";
 
 const DEFAULT_STORE_PATH = join(homedir(), ".lfaa", "worktrees.json");
@@ -130,6 +131,9 @@ export class WorktreeService extends Service {
     const baseRef = (input.from ?? "HEAD").trim();
     if (!baseRef || baseRef.startsWith("-")) throw new Error("起点无效，请填写本地分支或提交哈希。");
     const baseCommit = await this.resolveCommit(repositoryRoot, baseRef);
+    if (input.expectedBaseCommit && input.expectedBaseCommit !== baseCommit) {
+      throw new Error("起点提交已变化，请重新打开窗口并确认后再创建工作树。");
+    }
     const baseLabel = await this.resolveBaseLabel(repositoryRoot, baseRef, baseCommit);
 
     const records = await this.store.read();
@@ -181,17 +185,23 @@ export class WorktreeService extends Service {
     return record ? this.toStatus(record) : null;
   }
 
-  /** 创建前读取主工作区信息：起点分支与未提交改动数，供弹窗提示。 */
-  async repositoryInfo(projectId: string): Promise<{ repositoryRoot: string; branch: string; dirtyCount: number } | null> {
+  /** 创建前读取真实提交和本地分支，不从分支名推测主线或远端状态。 */
+  async repositoryInfo(projectId: string): Promise<WorktreeRepositoryInfo | null> {
     const project = await this.ctx.workspace.getProject(projectId).catch(() => null);
     if (!project) return null;
     const primaryRoot = (project.rootPaths[0] ?? project.rootPath).trim();
     if (!primaryRoot) return null;
     const repositoryRoot = await this.resolveRepositoryRoot(primaryRoot);
-    const branch = await runGit(repositoryRoot, ["rev-parse", "--abbrev-ref", "HEAD"])
-      .then((result) => result.stdout.trim())
-      .catch(() => "HEAD");
-    return { repositoryRoot, branch, dirtyCount: await countDirtyEntries(repositoryRoot) };
+    const [refs, dirtyCount] = await Promise.all([
+      readGitReferences(repositoryRoot),
+      countDirtyEntries(repositoryRoot),
+    ]);
+    return {
+      repositoryRoot,
+      targetDirectory: dirname(buildWorktreePath(repositoryRoot, "preview", "preview")),
+      ...refs,
+      dirtyCount,
+    };
   }
 
   /** 只读合并预演：不写主工作区、不切分支，只用 merge-tree 判断能否干净合并。 */

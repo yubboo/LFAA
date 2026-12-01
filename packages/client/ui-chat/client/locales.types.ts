@@ -10,10 +10,6 @@ export interface ChatLocaleMessages {
   /** 项目内新会话标题：{name} 替换成选中的项目名，在标题里用高亮变量展示。 */
   heroHeadlineChatProject: string;
   heroHeadlineWorkProject: string;
-  heroModeChat: string;
-  heroModeWork: string;
-  heroHintChat: string;
-  heroHintWork: string;
   composerPlaceholderChat: string;
   composerPlaceholderWork: string;
   /** 已绑定项目时的占位文案，{name} 替换为项目名。 */

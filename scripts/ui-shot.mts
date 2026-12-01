@@ -10,6 +10,7 @@ import { startHostServer } from "@lfaa/web-server";
 import { TASKS, applySteps, type ShotTask } from "./ui-shot-tasks.ts";
 import { installCanvasShotFixture } from "./canvas-shot-fixture.ts";
 import { installFileActivityShotFixture } from "./file-activity-shot-fixture.ts";
+import { installWorkspaceShotFixture } from "./workspace-shot-fixture.ts";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const WEB_DIST = join(REPO_ROOT, "apps", "web", "dist");
@@ -148,7 +149,7 @@ try {
     page.on("console", (message) => {
       if (message.type() === "error") consoleErrors.push(message.text());
     });
-    page.on("pageerror", (error) => consoleErrors.push(`PAGEERROR ${error.message}`));
+    page.on("pageerror", (error) => consoleErrors.push(`PAGEERROR ${error.stack ?? error.message}`));
 
     const started = Date.now();
     let ok = true;
@@ -158,7 +159,9 @@ try {
         ? await installCanvasShotFixture(page, baseUrl, task.fixture === "canvas-empty")
         : task.fixture === "file-activity"
           ? await installFileActivityShotFixture(page, baseUrl)
-          : baseUrl;
+          : task.fixture === "workspace"
+            ? await installWorkspaceShotFixture(page, baseUrl)
+            : baseUrl;
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(bootMs);
       await applySteps(page, task.steps);

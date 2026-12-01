@@ -117,6 +117,33 @@ test("分支重复、分支名非法、项目非 Git 仓库都给出可读错误
   }
 });
 
+test("列出本地起点并按选定提交创建；基线变更时不创建工作树", async () => {
+  const { tempRoot, repo, ctx, projectId } = await setup();
+  try {
+    await git(repo, "branch", "release/stable");
+    const original = (await git(repo, "rev-parse", "HEAD")).trim();
+    const info = await ctx.worktree.repositoryInfo(projectId);
+    assert.equal(info?.headCommit, original);
+    assert.equal(info?.branches.find((branch) => branch.name === "release/stable")?.commit, original);
+    assert.equal(info?.targetDirectory, path.join(tempRoot, "project-worktrees"));
+
+    await fs.writeFile(path.join(repo, "README.md"), "# new main\n", "utf8");
+    await git(repo, "add", "README.md");
+    await git(repo, "commit", "-q", "-m", "advance current branch");
+    await assert.rejects(() => ctx.worktree.create({ projectId, branch: "feature/stale", expectedBaseCommit: original }), /起点提交已变化/u);
+    assert.equal((await ctx.worktree.list(projectId)).length, 0);
+
+    await fs.writeFile(path.join(repo, "uncommitted.txt"), "local only", "utf8");
+    const created = await ctx.worktree.create({ projectId, branch: "feature/from-release", from: "release/stable", expectedBaseCommit: original });
+    assert.equal(created.baseCommit, original);
+    assert.equal(created.baseRef, "release/stable");
+    assert.equal((await fs.readFile(path.join(created.path, "README.md"), "utf8")).trim(), "# demo");
+    await assert.rejects(() => fs.stat(path.join(created.path, "uncommitted.txt")), { code: "ENOENT" });
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test("删除默认拒绝脏目录与绑定会话，强制删除后目录消失", async () => {
   const { tempRoot, repo, ctx, projectId } = await setup();
   try {

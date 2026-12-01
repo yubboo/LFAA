@@ -6,8 +6,15 @@ import { registerHooks } from "node:module";
 /** 样式模块桩源码：任意属性访问都返回属性名，等价于 CSS Modules 的类名映射。 */
 const STYLE_STUB_SOURCE = "export default new Proxy({}, { get: (_, key) => String(key) });";
 
-/** 拦截样式模块加载；其余请求原样交回 tsx 与 Node 默认加载链。 */
+/** Node 优先读取 xterm 的 CommonJS main；测试改用与浏览器构建一致的真实 ESM 入口。 */
 registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "@xterm/xterm" || specifier === "@xterm/addon-fit") {
+      const resolved = nextResolve(specifier, context);
+      return { url: resolved.url.replace(/\.js$/u, ".mjs"), shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
   load(url, context, nextLoad) {
     if (url.endsWith(".css")) {
       return { format: "module", shortCircuit: true, source: STYLE_STUB_SOURCE };

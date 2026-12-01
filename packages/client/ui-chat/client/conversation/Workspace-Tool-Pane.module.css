@@ -1,0 +1,10 @@
+/* 中央工作区工具标签容器：铺满中央剩余高度并保持内部独立滚动。 */
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-shell);
+}

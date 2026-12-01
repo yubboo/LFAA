@@ -5,8 +5,10 @@ import { ProjectContextCard, WorkspaceContextContent } from "./project/ProjectCo
 import { ProjectDialog } from "./project/ProjectDialog";
 import { ProjectOverlays } from "./project/ProjectOverlays";
 import { ProjectRowActions } from "./project/ProjectRowActions";
+import { WorktreeRowActions } from "./worktree/WorktreeRowActions";
 import { ProjectDetailView, ProjectsOverview } from "./project/ProjectWorkspace";
 import { LocalProjectStore } from "./store/local-project-store";
+import { WorktreeSidebarStore } from "./store/worktree-sidebar-store";
 import { getWorkspaceLocale } from "./locales";
 import { ProjectMenuStore } from "./store/project-menu-store";
 
@@ -22,6 +24,11 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
   inject: ["workbench"],
   apply(context: Context) {
     const store = new LocalProjectStore();
+    const worktrees = new WorktreeSidebarStore(
+      (projectId) => store.listWorktrees(projectId),
+      (projectId) => store.getMainBranch(projectId),
+    );
+    const offWorktreeRefresh = store.subscribe(worktrees.refreshLoaded);
     const menuStore = new ProjectMenuStore();
     const locale = getWorkspaceLocale();
 
@@ -31,13 +38,17 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
 
     const unregisterProvider = context.workbench.registerProjectProvider({
       getProjects: store.getProjects,
+      getWorktrees: worktrees.get,
+      loadWorktrees: worktrees.load,
       hasLoaded: store.hasLoaded,
       openProject: (projectId) => context.workbench.openProject(projectId),
       subscribe: (listener) => {
         const offProjects = store.subscribe(listener);
+        const offWorktrees = worktrees.subscribe(listener);
         const offMenus = menuStore.subscribe(listener);
         return () => {
           offProjects();
+          offWorktrees();
           offMenus();
         };
       },
@@ -99,6 +110,15 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
           onNewChatInProject={onNewChatInProject}
         />
       ),
+      renderWorktreeRowActions: ({ project, worktree }) => (
+        <WorktreeRowActions
+          locale={locale}
+          project={project}
+          worktree={worktree}
+          store={store}
+          onRemoved={() => void worktrees.load(project.id)}
+        />
+      ),
       renderProjectOverlays: ({ sections, onCreateSection, onProjectUpdated, onProjectRemoved }) => (
         <ProjectOverlays
           locale={locale}
@@ -112,6 +132,7 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
           onProjectUpdated={onProjectUpdated}
           onProjectRemoved={onProjectRemoved}
           onStartWorktreeChat={(project, worktree) => {
+            void worktrees.load(project.id);
             const provider = context.workbench.getSnapshot().chatProvider;
             if (!provider) return;
             context.workbench.navigate("workspace", project.id);
@@ -157,10 +178,12 @@ export const workspaceClientPlugin: Plugin.Object<void> = {
 
     context.effect(() => () => {
       offSectionRemoved();
+      offWorktreeRefresh();
       unregisterContextPanel();
       unregisterProjectsView();
       unregisterProvider();
       menuStore.dispose();
+      worktrees.dispose();
       store.dispose();
     });
   },

@@ -33,17 +33,19 @@ function installMockStorage() {
 function renderComposerHtml(options: {
   mode: "chatgpt" | "codex";
   activeProjectId: string | null;
+  activeProfileId?: string;
+  memberIds?: string[];
 }): string {
   const noop = () => {};
   const store = new ChatClientStore();
-  const state = selectWorkspaceSlice(store.getSnapshot());
+  const state = { ...selectWorkspaceSlice(store.getSnapshot()), ...(options.activeProfileId ? { activeProfileId: options.activeProfileId } : {}) };
   const projects = [{ id: "p-app1", name: "app1", rootPath: "D:\\Documents\\lfaa\\app1", createdAt: 1 }];
   return renderToStaticMarkup(createElement(ChatComposer, {
     locale: zhMessages,
     store,
     state,
     agentOptions: [{ id: "xiaoyu", name: "小鱼", isCli: false }],
-    sessionTeam: { agentIds: ["xiaoyu"], memberRoles: {} },
+    sessionTeam: { agentIds: options.memberIds ?? ["xiaoyu"], memberRoles: {} },
     composer: {
       draft: "",
       setDraft: noop,
@@ -119,13 +121,27 @@ function renderComposerHtml(options: {
   }));
 }
 
+test("单聊显式选择 CLI 时区分会话成员与本轮 CLI 来源", () => {
+  const html = renderComposerHtml({ mode: "codex", activeProjectId: null, activeProfileId: "cli:codex" });
+  assert.match(html, /会话成员：小鱼/u);
+  assert.match(html, /本轮 CLI：codex/u);
+  assert.doesNotMatch(html, /模型配置：codex/u);
+});
+
+test("群聊不会把独立执行配置误称为本轮 CLI", () => {
+  const html = renderComposerHtml({ mode: "codex", activeProjectId: null, activeProfileId: "cli:codex", memberIds: ["xiaoyu", "cli:codex"] });
+  assert.match(html, /会话成员：/u);
+  assert.match(html, /执行配置 CLI：codex/u);
+  assert.doesNotMatch(html, /本轮 CLI：/u);
+});
+
 test("工作模式绑定项目空会话：项目与模式在头行，+ 留在工具行且不再单列素材库按钮", () => {
   const html = renderComposerHtml({ mode: "codex", activeProjectId: "p-app1" });
   const app1Triggers = html.match(/<button[^>]*>[^<]*<svg[\s\S]*?<\/svg>[^<]*<span[^>]*>app1<\/span><\/button>/gu) ?? [];
   assert.equal(app1Triggers.length, 1);
   assert.doesNotMatch(html, /data-project-picker-trigger="true"/u);
   assert.match(html, /aria-label="添加上下文"/u);
-  assert.match(html, /输入问题，# 派委 Agent，@ 添加上下文，\/ 操作/u);
+  assert.match(html, /输入问题或任务，@ 添加上下文，\/ 操作/u);
   // 模式胶囊进卡片头行（textarea 之前）；+ 在工具行，素材库入口已并入「添加上下文」菜单。
   assert.ok(html.indexOf('aria-label="会话模式') > -1);
   assert.ok(html.indexOf('aria-label="会话模式') < html.indexOf("<textarea"));
@@ -141,14 +157,14 @@ test("项目内会话固定工作形态：聊天模式也按工作布局渲染�
   assert.match(html, /aria-label="绑定项目"/u);
   assert.ok(html.indexOf('aria-label="绑定项目"') < html.indexOf("<textarea"));
   assert.match(html, /aria-label="添加上下文"/u);
-  assert.match(html, /输入问题，# 派委 Agent，@ 添加上下文，\/ 操作/u);
+  assert.match(html, /输入问题或任务，@ 添加上下文，\/ 操作/u);
 });
 
 test("聊天模式未绑定项目（如从最近开新会话）：无项目胶囊且使用默认占位", () => {
   const html = renderComposerHtml({ mode: "chatgpt", activeProjectId: null });
   assert.doesNotMatch(html, /data-project-picker-trigger="true"/u);
   assert.doesNotMatch(html, /app1/u);
-  assert.match(html, /问小鱼，# 派委 Agent，@ 添加上下文/u);
+  assert.match(html, /输入问题或任务，@ 添加上下文/u);
 });
 
 test("ChatClientStore 持久化新会话草稿的项目与分区绑定，刷新重建后自动恢复", async () => {

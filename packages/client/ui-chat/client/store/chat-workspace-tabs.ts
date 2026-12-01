@@ -1,8 +1,9 @@
-// 管理中间聊天区的标签状态、旧版本迁移、会话激活与关闭行为。
+// 管理中间聊天区的标签状态、旧版本迁移、工作区切换、会话激活与关闭行为。
 import type { ChatSessionItem, ChatSessionWorktree, ChatWorkspaceTab } from "./chat-types";
 import type { ChatStorePort } from "./chat-store-port";
 import { writeStoredDraftActive, writeStoredDraftProjectId, writeStoredDraftSectionId, writeStoredSessionId } from "./chat-preferences";
 import { beginDraftExit, cancelDraftExitTimer } from "./draft-session-exit";
+import { filterTabsForWorkspace, resolveActiveWorkspaceKey, resolveTabWorkspaceKey, sessionWorkspaceKey, workspaceKeyFor } from "./workspace-scope";
 
 const CHAT_TABS_KEY = "lfaa:chat-workspace-tabs";
 let draftSequence = 0;
@@ -54,8 +55,28 @@ export function createDraftSession(projectId: string | null, sectionId: string |
 }
 
 /** 会话标签 id 由会话 id 唯一决定，同一会话不会重复打开。 */
-export function createSessionTab(sessionId: string): Extract<ChatWorkspaceTab, { kind: "session" }> {
-  return { id: `session:${sessionId}`, kind: "session", sessionId, hasDraft: false };
+export function createSessionTab(sessionId: string, workspaceKey?: string): Extract<ChatWorkspaceTab, { kind: "session" }> {
+  return workspaceKey
+    ? { id: `session:${sessionId}`, kind: "session", sessionId, hasDraft: false, workspaceKey }
+    : { id: `session:${sessionId}`, kind: "session", sessionId, hasDraft: false };
+}
+
+/** 工作区级工具标签（终端 / 代码审查 / 浏览器）：同一工作区同类型幂等复用。 */
+export function createToolTab(input: {
+  contentType: "terminal" | "diff" | "browser";
+  projectId: string | null;
+  worktree?: ChatSessionWorktree | undefined;
+}): Extract<ChatWorkspaceTab, { kind: "tool" }> {
+  const workspaceKey = workspaceKeyFor(input.projectId, input.worktree?.id);
+  return {
+    id: `tool:${workspaceKey}:${input.contentType}`,
+    kind: "tool",
+    contentType: input.contentType,
+    workspaceKey,
+    projectId: input.projectId,
+    ...(input.worktree ? { worktree: input.worktree } : {}),
+    hasDraft: false,
+  };
 }
 
 /** 从旧版单活动会话偏好迁移到首个工作区标签；旧输入草稿仍由 legacy scope 读取。 */
@@ -77,6 +98,12 @@ function isWorkspaceTab(value: unknown): value is ChatWorkspaceTab {
   const tab = value as Record<string, unknown>;
   if (typeof tab.id !== "string") return false;
   if (tab.kind === "session") return typeof tab.sessionId === "string" && tab.id === `session:${tab.sessionId}` && typeof tab.hasDraft === "boolean";
+  if (tab.kind === "tool") {
+    return (tab.contentType === "terminal" || tab.contentType === "diff" || tab.contentType === "browser")
+      && typeof tab.workspaceKey === "string"
+      && (tab.projectId === null || typeof tab.projectId === "string")
+      && tab.hasDraft === false;
+  }
   return tab.kind === "draft"
     && typeof tab.draftId === "string"
     && (tab.projectId === null || typeof tab.projectId === "string")
@@ -84,8 +111,15 @@ function isWorkspaceTab(value: unknown): value is ChatWorkspaceTab {
     && typeof tab.hasDraft === "boolean";
 }
 
-/** 读取并验证持久化标签；损坏或不支持的记录交给旧版迁移路径处理。 */
-export function readStoredChatTabs(): { tabs: ChatWorkspaceTab[]; activeTabId: string } | null {
+export interface StoredChatTabsState {
+  tabs: ChatWorkspaceTab[];
+  activeTabId: string;
+  activeWorkspaceKey?: string | undefined;
+  activeTabIdByWorkspace?: Record<string, string> | undefined;
+}
+
+/** 读取并验证持久化标签；兼容 v1 与带工作区焦点记忆的 v2 结构。 */
+export function readStoredChatTabs(): StoredChatTabsState | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(CHAT_TABS_KEY);
@@ -100,18 +134,55 @@ export function readStoredChatTabs(): { tabs: ChatWorkspaceTab[]; activeTabId: s
       seen.add(tab.id);
       return true;
     });
-    if (tabs.length === 0) return record.activeTabId === "" ? { tabs, activeTabId: "" } : null;
-    return { tabs, activeTabId: tabs.some((tab) => tab.id === record.activeTabId) ? record.activeTabId : tabs[0]!.id };
+    const activeWorkspaceKey = typeof record.activeWorkspaceKey === "string" && record.activeWorkspaceKey
+      ? record.activeWorkspaceKey
+      : undefined;
+    let activeTabIdByWorkspace: Record<string, string> | undefined;
+    if (record.activeTabIdByWorkspace && typeof record.activeTabIdByWorkspace === "object") {
+      const cleaned: Record<string, string> = {};
+      for (const [key, tabId] of Object.entries(record.activeTabIdByWorkspace as Record<string, unknown>)) {
+        if (typeof tabId === "string" && seen.has(tabId)) cleaned[key] = tabId;
+      }
+      if (Object.keys(cleaned).length > 0) activeTabIdByWorkspace = cleaned;
+    }
+    if (tabs.length === 0) {
+      if (record.activeTabId !== "") return null;
+      return {
+        tabs,
+        activeTabId: "",
+        ...(activeWorkspaceKey ? { activeWorkspaceKey } : {}),
+      };
+    }
+    const activeTabId = tabs.some((tab) => tab.id === record.activeTabId) ? record.activeTabId : tabs[0]!.id;
+    return {
+      tabs,
+      activeTabId,
+      ...(activeWorkspaceKey ? { activeWorkspaceKey } : {}),
+      ...(activeTabIdByWorkspace ? { activeTabIdByWorkspace } : {}),
+    };
   } catch {
     return null;
   }
 }
 
-/** 持久化当前顺序和活动标签，浏览器存储不可用时静默降级。 */
-export function writeStoredChatTabs(tabs: ChatWorkspaceTab[], activeTabId: string): void {
+/** 持久化当前顺序、活动标签与各工作区上次激活的标签，浏览器存储不可用时静默降级。 */
+export function writeStoredChatTabs(
+  tabs: ChatWorkspaceTab[],
+  activeTabId: string,
+  workspace?: { activeWorkspaceKey?: string | undefined; activeTabIdByWorkspace?: Record<string, string> | undefined },
+): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(CHAT_TABS_KEY, JSON.stringify({ version: 1, tabs, activeTabId }));
+    const payload = {
+      version: 2,
+      tabs,
+      activeTabId,
+      ...(workspace?.activeWorkspaceKey ? { activeWorkspaceKey: workspace.activeWorkspaceKey } : {}),
+      ...(workspace?.activeTabIdByWorkspace && Object.keys(workspace.activeTabIdByWorkspace).length > 0
+        ? { activeTabIdByWorkspace: workspace.activeTabIdByWorkspace }
+        : {}),
+    };
+    window.localStorage.setItem(CHAT_TABS_KEY, JSON.stringify(payload));
   } catch {
     // 忽略存储配额限制。
   }
@@ -120,23 +191,89 @@ export function writeStoredChatTabs(tabs: ChatWorkspaceTab[], activeTabId: strin
 /** 把会话详情列表应用到标签：移除失效项，并恢复一个仍有效的活动标签。 */
 export function reconcileChatTabs(tabs: ChatWorkspaceTab[], activeTabId: string, sessions: ChatSessionItem[]) {
   const sessionIds = new Set(sessions.filter((item) => !item.archived).map((item) => item.id));
-  const nextTabs = tabs.filter((tab) => tab.kind === "draft" || sessionIds.has(tab.sessionId));
+  const nextTabs = tabs.filter((tab) => tab.kind !== "session" || sessionIds.has(tab.sessionId));
   if (nextTabs.length === 0) return { tabs: nextTabs, activeTabId: "", active: undefined };
   const active = nextTabs.find((tab) => tab.id === activeTabId) ?? nextTabs[0]!;
   return { tabs: nextTabs, activeTabId: active.id, active };
 }
 
-/** 标签动作只调用 Store 内部端口；中间聊天区与服务端会话列表保持单一状态所有者。 */
+/** 标签动作只调用 Store 内部端口；按 Orca 模型以工作区为边界管理标签组与焦点。 */
 export class ChatWorkspaceTabActions {
   constructor(private readonly port: ChatStorePort) {}
 
+  /** 切换当前激活的工作区：优先恢复该工作区上次活动标签，否则打开最近会话或新建该工作区草稿。 */
+  async activateWorkspace(target: { projectId: string | null; worktree?: ChatSessionWorktree | undefined }): Promise<void> {
+    const state = this.port.getState();
+    const key = workspaceKeyFor(target.projectId, target.worktree?.id);
+    const workspaceTabs = filterTabsForWorkspace(state.chatTabs, key, state.sessions, state.activeSession);
+    const rememberedId = state.activeTabIdByWorkspace?.[key];
+    const targetTab = (rememberedId ? workspaceTabs.find((tab) => tab.id === rememberedId) : undefined)
+      ?? workspaceTabs[workspaceTabs.length - 1];
+    if (targetTab) {
+      this.port.patchState({
+        activeWorkspaceKey: key,
+        activeWorkspaceWorktree: target.worktree,
+      });
+      await this.activate(targetTab.id);
+      return;
+    }
+    const latestSession = [...state.sessions]
+      .filter((item) => !item.archived && sessionWorkspaceKey(item) === key)
+      .sort((left, right) => right.updatedAt - left.updatedAt)[0];
+    if (latestSession) {
+      this.port.patchState({
+        activeWorkspaceKey: key,
+        activeWorkspaceWorktree: target.worktree ?? latestSession.worktree,
+      });
+      await this.openSession(latestSession.id);
+      return;
+    }
+    this.port.startNewChatDraft({
+      projectId: target.projectId,
+      ...(target.worktree ? { worktree: target.worktree } : {}),
+    });
+  }
+
+  /** 在指定工作区打开或激活工作区级工具标签（终端 / 变更审查 / 浏览器）。 */
+  openToolTab(input: {
+    contentType: "terminal" | "diff" | "browser";
+    projectId: string | null;
+    worktree?: ChatSessionWorktree | undefined;
+  }): void {
+    const state = this.port.getState();
+    const tab = createToolTab(input);
+    const existing = state.chatTabs.find((item) => item.id === tab.id);
+    const nextTabs = existing ? state.chatTabs : [...state.chatTabs, tab];
+    this.port.cancelPendingSessionOpen?.();
+    this.port.patchState({
+      chatTabs: nextTabs,
+      activeChatTabId: tab.id,
+      activeWorkspaceKey: tab.workspaceKey,
+      activeWorkspaceWorktree: tab.worktree,
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [tab.workspaceKey]: tab.id },
+    });
+  }
+
   async openSession(sessionId: string): Promise<void> {
     const state = this.port.getState();
-    const existing = state.chatTabs.find((tab) => tab.kind === "session" && tab.sessionId === sessionId);
-    const tab = existing ?? createSessionTab(sessionId);
+    const session = state.sessions.find((item) => item.id === sessionId);
+    const key = session ? sessionWorkspaceKey(session) : undefined;
+    const existing = state.chatTabs.find(
+      (tab): tab is Extract<ChatWorkspaceTab, { kind: "session" }> => tab.kind === "session" && tab.sessionId === sessionId,
+    );
+    const tab = existing
+      ? (key && existing.workspaceKey !== key ? { ...existing, workspaceKey: key } : existing)
+      : createSessionTab(sessionId, key);
+    const resolvedKey = key ?? resolveTabWorkspaceKey(tab, state.sessions, state.activeSession);
+    const nextTabs = existing
+      ? (tab === existing ? state.chatTabs : state.chatTabs.map((item) => item.id === existing.id ? tab : item))
+      : [...state.chatTabs, tab];
     this.port.patchState({
-      chatTabs: existing ? state.chatTabs : [...state.chatTabs, tab],
+      chatTabs: nextTabs,
       activeChatTabId: tab.id,
+      activeWorkspaceKey: resolvedKey,
+      ...(session ? { activeWorkspaceWorktree: session.worktree } : {}),
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [resolvedKey]: tab.id },
     });
     if (state.activeSessionId !== sessionId) await this.port.openSession(sessionId);
   }
@@ -145,7 +282,17 @@ export class ChatWorkspaceTabActions {
     const state = this.port.getState();
     const tab = state.chatTabs.find((item) => item.id === tabId);
     if (!tab) return;
-    this.port.patchState({ activeChatTabId: tab.id });
+    const key = resolveTabWorkspaceKey(tab, state.sessions, state.activeSession);
+    const targetSession = tab.kind === "session" ? state.sessions.find((item) => item.id === tab.sessionId) : undefined;
+    const worktree = tab.kind === "session" ? targetSession?.worktree : tab.worktree;
+    this.port.cancelPendingSessionOpen?.();
+    this.port.patchState({
+      activeChatTabId: tab.id,
+      activeWorkspaceKey: key,
+      activeWorkspaceWorktree: worktree,
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [key]: tab.id },
+    });
+    if (tab.kind === "tool") return;
     if (tab.kind === "session") {
       if (state.activeSessionId !== tab.sessionId) await this.port.openSession(tab.sessionId);
       return;
@@ -156,19 +303,33 @@ export class ChatWorkspaceTabActions {
 
   close(tabId: string): void {
     const state = this.port.getState();
-    const index = state.chatTabs.findIndex((tab) => tab.id === tabId);
-    if (index < 0) return;
+    const closingTab = state.chatTabs.find((tab) => tab.id === tabId);
+    if (!closingTab) return;
+    const closingKey = resolveTabWorkspaceKey(closingTab, state.sessions, state.activeSession);
+    const beforeInWorkspace = filterTabsForWorkspace(state.chatTabs, closingKey, state.sessions, state.activeSession);
+    const workspaceIndex = beforeInWorkspace.findIndex((tab) => tab.id === tabId);
     const tabs = state.chatTabs.filter((tab) => tab.id !== tabId);
-    if (tabs.length === 0) {
-      this.clearActiveChat();
-      return;
-    }
+    const remainingInWorkspace = beforeInWorkspace.filter((tab) => tab.id !== tabId);
+    const nextByWorkspace = { ...(state.activeTabIdByWorkspace ?? {}) };
+    if (nextByWorkspace[closingKey] === tabId) delete nextByWorkspace[closingKey];
     if (tabId !== state.activeChatTabId) {
-      this.port.patchState({ chatTabs: tabs });
+      this.port.patchState({ chatTabs: tabs, activeTabIdByWorkspace: nextByWorkspace });
       return;
     }
-    const next = tabs[Math.min(index, tabs.length - 1)]!;
-    this.port.patchState({ chatTabs: tabs, activeChatTabId: next.id });
+    if (remainingInWorkspace.length === 0) {
+      this.clearActiveChat(tabs, nextByWorkspace, closingKey);
+      return;
+    }
+    this.port.cancelPendingSessionOpen?.();
+    const next = remainingInWorkspace[Math.min(Math.max(workspaceIndex, 0), remainingInWorkspace.length - 1)]!;
+    nextByWorkspace[closingKey] = next.id;
+    this.port.patchState({
+      chatTabs: tabs,
+      activeChatTabId: next.id,
+      activeWorkspaceKey: closingKey,
+      activeTabIdByWorkspace: nextByWorkspace,
+    });
+    if (next.kind === "tool") return;
     if (next.kind === "session") {
       if (state.activeSessionId !== next.sessionId) void this.port.openSession(next.sessionId);
     } else {
@@ -179,27 +340,43 @@ export class ChatWorkspaceTabActions {
   markActiveDraft(hasDraft: boolean): void {
     const state = this.port.getState();
     const active = state.chatTabs.find((tab) => tab.id === state.activeChatTabId);
-    if (!active || active.hasDraft === hasDraft) return;
+    if (!active || active.kind === "tool" || active.hasDraft === hasDraft) return;
     this.port.patchState({ chatTabs: state.chatTabs.map((tab) => tab.id === active.id ? { ...active, hasDraft } : tab) });
   }
 
   async reconcile(sessions: ChatSessionItem[]): Promise<void> {
     const state = this.port.getState();
     const result = reconcileChatTabs(state.chatTabs, state.activeChatTabId, sessions);
+    // 同步会话标签缓存的工作区键，确保重启恢复后能按真实工作区分桶。
+    const enrichedTabs = result.tabs.map((tab) => {
+      if (tab.kind !== "session") return tab;
+      const found = sessions.find((item) => item.id === tab.sessionId);
+      if (!found) return tab;
+      const key = sessionWorkspaceKey(found);
+      return tab.workspaceKey === key ? tab : { ...tab, workspaceKey: key };
+    });
     if (!result.active) {
-      this.clearActiveChat();
+      this.clearActiveChat(enrichedTabs, {}, resolveActiveWorkspaceKey(state));
       return;
     }
-    this.port.patchState({ chatTabs: result.tabs, activeChatTabId: result.activeTabId });
-    if (result.active.kind === "session" && state.activeSessionId !== result.active.sessionId) {
-      await this.port.openSession(result.active.sessionId);
-    } else if (result.active.kind === "draft" && (state.activeSessionId !== null || state.activeChatTabId !== result.activeTabId)) {
-      this.activateDraft(result.active);
+    const activeTab = enrichedTabs.find((tab) => tab.id === result.activeTabId) ?? result.active;
+    const activeKey = resolveTabWorkspaceKey(activeTab, sessions, state.activeSession);
+    this.port.patchState({
+      chatTabs: enrichedTabs,
+      activeChatTabId: result.activeTabId,
+      activeWorkspaceKey: activeKey,
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [activeKey]: result.activeTabId },
+    });
+    if (activeTab.kind === "session" && (state.activeSessionId !== activeTab.sessionId || state.activeSession?.id !== activeTab.sessionId)) {
+      await this.port.openSession(activeTab.sessionId);
+    } else if (activeTab.kind === "draft" && (state.activeSessionId !== null || state.activeChatTabId !== result.activeTabId)) {
+      this.activateDraft(activeTab);
     }
   }
 
   private activateDraft(tab: Extract<ChatWorkspaceTab, { kind: "draft" }>): void {
     const state = this.port.getState();
+    const key = workspaceKeyFor(tab.projectId, tab.worktree?.id);
     this.port.trackLeavingActiveRun(null);
     this.port.detachActiveStream?.();
     writeStoredSessionId(null);
@@ -213,6 +390,9 @@ export class ChatWorkspaceTabActions {
       activeSession: null,
       activeGoal: null,
       activeChatTabId: tab.id,
+      activeWorkspaceKey: key,
+      activeWorkspaceWorktree: tab.worktree,
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [key]: tab.id },
       draftSession: createDraftSession(tab.projectId, tab.sectionId, tab.id),
       exitingDraftSession: exitingDraft,
       draftProjectId: tab.projectId,
@@ -230,8 +410,13 @@ export class ChatWorkspaceTabActions {
     });
   }
 
-  /** 收起唯一聊天标签后清除活动上下文，但保留会话历史与后台运行。 */
-  private clearActiveChat(): void {
+  /** 收起当前工作区的最后一个标签后清除活动上下文，保留其他工作区标签与当前工作区位置。 */
+  private clearActiveChat(
+    remainingTabs: ChatWorkspaceTab[] = [],
+    activeTabIdByWorkspace: Record<string, string> = {},
+    activeWorkspaceKey?: string,
+  ): void {
+    this.port.cancelPendingSessionOpen?.();
     if (this.port.getState().activeSessionId) {
       this.port.trackLeavingActiveRun(null);
       this.port.detachActiveStream?.();
@@ -239,8 +424,10 @@ export class ChatWorkspaceTabActions {
     writeStoredSessionId(null);
     writeStoredDraftActive(false);
     this.port.patchState({
-      chatTabs: [],
+      chatTabs: remainingTabs,
       activeChatTabId: "",
+      ...(activeWorkspaceKey ? { activeWorkspaceKey } : {}),
+      activeTabIdByWorkspace,
       activeSessionId: null,
       activeSession: null,
       activeGoal: null,

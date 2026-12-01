@@ -80,6 +80,11 @@ export interface ChatSessionItem {
   sessionPreset?: string;
   /** 单聊指定的 agent id；缺省为内置小鱼。 */
   agentId?: string;
+  /** 独立子会话委派的父会话 ID、委派 ID、状态与任务摘要。 */
+  parentSessionId?: string;
+  delegationId?: string;
+  delegationStatus?: "queued" | "running" | "waiting_user" | "completed" | "failed" | "stopped" | "unknown";
+  delegationTask?: string;
   /** 会话形态与多 Agent 协作配置（N≥2 自动进入群协作）。 */
   kind?: "single" | "group";
   group?: {
@@ -324,9 +329,20 @@ export interface ChatHandoffItem {
   createdAt: number;
 }
 
-/** 中间聊天区打开的会话或本地草稿；草稿上下文随标签保存，首次发送后转为会话标签。 */
+/** 中间工作区标签类型，对齐 Orca TabContentType。 */
+export type WorkspaceTabContentType = "agent-session" | "terminal" | "diff" | "browser";
+
+/** 中间工作区打开的会话、本地草稿或工作区级工具标签（终端 / 变更审查 / 浏览器）。 */
 export type ChatWorkspaceTab =
-  | { id: string; kind: "session"; sessionId: string; hasDraft: boolean }
+  | {
+      id: string;
+      kind: "session";
+      sessionId: string;
+      hasDraft: boolean;
+      /** 缓存所属工作区键，便于会话列表加载前按工作区隔离显示。 */
+      workspaceKey?: string | undefined;
+      contentType?: WorkspaceTabContentType | undefined;
+    }
   | {
       id: string;
       kind: "draft";
@@ -337,14 +353,30 @@ export type ChatWorkspaceTab =
       sessionPreset?: string | undefined;
       team?: { agentIds: string[]; memberRoles?: Record<string, string> } | undefined;
       hasDraft: boolean;
+      contentType?: WorkspaceTabContentType | undefined;
+    }
+  | {
+      id: string;
+      kind: "tool";
+      contentType: "terminal" | "diff" | "browser";
+      workspaceKey: string;
+      projectId: string | null;
+      worktree?: ChatSessionWorktree | undefined;
+      hasDraft: false;
     };
 
 export interface ChatStoreSnapshot {
   loaded: boolean;
   sessions: ChatSessionItem[];
-  /** 中间聊天区的已打开会话与草稿标签。 */
+  /** 所有工作区已打开的会话与草稿标签；顶栏按 activeWorkspaceKey 投影。 */
   chatTabs: ChatWorkspaceTab[];
   activeChatTabId: string;
+  /** 当前激活的工作区键（project:<id>:main / project:<id>:wt:<wtId> / standalone）。 */
+  activeWorkspaceKey?: string | undefined;
+  /** 当前激活工作区的工作树快照（无活动会话或空工作区时仍保持右栏与新建草稿绑定）。 */
+  activeWorkspaceWorktree?: ChatSessionWorktree | undefined;
+  /** 各工作区最后激活的标签 id，切换回工作区时自动恢复。 */
+  activeTabIdByWorkspace?: Record<string, string> | undefined;
   activeSessionId: string | null;
   activeSession: ChatSessionDetail | null;
   /** 当前新会话草稿的虚拟行；只有用户主动开新会话后存在，切到历史会话即清空。 */

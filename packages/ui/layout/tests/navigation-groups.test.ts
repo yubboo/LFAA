@@ -5,8 +5,13 @@ import type { WorkbenchChatSessionSummary } from "../contract/index";
 import type { LocalProject } from "../client/navigation/navigation";
 import { locales } from "../client/locales";
 import { buildProjectGroups } from "../client/navigation/navigation-groups-config";
+import { collectWorktreeLoads } from "../client/navigation/NavigationGroups";
+import { resolveRevealRows } from "../client/navigation/use-sidebar-reveal";
+import { bindProjectContextOnSelect } from "../client/shell/use-workspace-mode-sync";
+import type { WorkbenchClientService } from "../client/workbench-service";
 import {
   createProjectSidebarItem,
+  createProjectWithChatItems,
   groupNavigationProjects,
   resolveActiveGroupKey,
   resolveNewChatProject,
@@ -204,7 +209,7 @@ test("resolveNewChatProject 按当前项目上下文、活动会话与草稿绑�
     }),
     null,
   );
-  // 聊天模式的新会话固定不绑项目，即使当前有选中的项目或草稿绑定
+  // 旧视觉模式偏好不再改变草稿的项目归属。
   assert.equal(
     resolveNewChatProject({
       mode: "chatgpt",
@@ -214,8 +219,87 @@ test("resolveNewChatProject 按当前项目上下文、活动会话与草稿绑�
       draftProjectId: "app-2",
       projects: [app1, app2],
     }),
-    null,
+    app1,
   );
+});
+
+test("选中项目只改绑新草稿，已打开会话的项目归属不变", () => {
+  const selected: string[] = [];
+  const bound: Array<string | null> = [];
+  let activeChatSessionId: string | null = null;
+  const service = {
+    getSnapshot: () => ({
+      activeChatSessionId,
+      chatProvider: { setActiveProjectBinding: (id: string | null) => { bound.push(id); } },
+    }),
+    setActiveProject: (id: string) => { selected.push(id); },
+  } as unknown as WorkbenchClientService;
+  bindProjectContextOnSelect(service, "draft-project");
+  activeChatSessionId = "session-1";
+  bindProjectContextOnSelect(service, "other-project");
+  assert.deepEqual(selected, ["draft-project", "other-project"]);
+  assert.deepEqual(bound, ["draft-project"]);
+});
+
+test("项目按真实工作树分组，并保留失效工作树会话", () => {
+  const worktree = { id: "wt1", projectId: "p1", path: "C:/wt1", branch: "feature", repositoryRoot: "C:/repo", exists: true };
+  const missing = { ...worktree, id: "wt2", branch: "missing", exists: false };
+  const sessions: WorkbenchChatSessionSummary[] = [
+    { id: "main-session", title: "主树会话", projectId: "p1", messageCount: 1, createdAt: 0, updatedAt: 0 },
+    { id: "tree-session", title: "工作树会话", projectId: "p1", worktree, messageCount: 1, createdAt: 0, updatedAt: 0 },
+    { id: "missing-session", title: "失效会话", projectId: "p1", worktree: missing, messageCount: 1, createdAt: 0, updatedAt: 0 },
+    { id: "old-session", title: "旧会话", projectId: "p1", worktree: { ...missing, id: "old" }, messageCount: 1, createdAt: 0, updatedAt: 0 },
+  ];
+  const created: unknown[] = [];
+  const deps = {
+    ...projectDeps, activeView: "workspace" as const, activeChatSessionId: "tree-session", showActive: true,
+    onRowActivate: () => {},
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, items: [worktree, missing], mainBranch: "trunk" }) },
+    chatProvider: { startNewChat: (options: unknown) => { created.push(options); } },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+  const rows = createProjectWithChatItems([project("p1")], "project", sessions, deps);
+  assert.deepEqual(rows.map((row) => row.label), ["p1", "trunk", "feature", "missing · 工作树不可用", "旧会话"]);
+  assert.deepEqual(rows.find((row) => row.label === "trunk")?.workspaceCard?.items.map((row) => row.label), ["主树会话"]);
+  assert.equal(rows.find((row) => row.label === "trunk")?.workspaceCard?.countLabel, "1 个会话");
+  assert.equal(rows.find((row) => row.label === "trunk")?.mainWorktreeLabel, "主工作树");
+  assert.equal(rows.find((row) => row.label === "feature")?.mainWorktreeLabel, undefined);
+  rows.find((row) => row.label === "feature")?.onNewChat?.();
+  assert.deepEqual(created, [{ projectId: "p1", worktree }]);
+  assert.equal(rows.find((row) => row.label.includes("工作树不可用"))?.onNewChat, undefined);
+  assert.equal(rows.find((row) => row.label === "feature")?.workspaceCard?.items[0]?.active, true);
+  assert.equal(rows.find((row) => row.label.includes("工作树不可用"))?.workspaceCard?.items[0]?.label, "失效会话");
+});
+
+test("恢复已展开项目时请求工作树，折叠项目与已请求项目不重复请求", () => {
+  const projects = [project("one"), project("two"), project("three", { sectionId: "s1" }), project("four", { pinned: true })];
+  const requested = new Set(["four"]);
+  const ids = collectWorktreeLoads(projects, new Set(["s1"]), { projects: true, pinned: true }, {
+    "project:two": false,
+  }, {}, requested);
+  assert.deepEqual(ids, ["one", "three"]);
+});
+
+test("切换不同工作树时定位各自的项目和工作区行", () => {
+  const session: WorkbenchChatSessionSummary = { id: "a", title: "a", projectId: "p1", messageCount: 1, createdAt: 0, updatedAt: 0 };
+  const tree = { id: "wt1", projectId: "p1", path: "C:/wt1", branch: "b", repositoryRoot: "C:/repo" };
+  assert.equal(resolveRevealRows({ ...session, worktree: tree }, "project").workspaceRow, "project:p1:workspace:wt1");
+  assert.equal(resolveRevealRows({ ...session, id: "b", worktree: { ...tree, id: "wt2" } }, "project").workspaceRow, "project:p1:workspace:wt2");
+  assert.equal(resolveRevealRows(session, "project").workspaceRow, "project:p1:workspace:main");
+});
+
+test("定位分页外会话，取消临时定位后恢复原分页", () => {
+  const sessions: WorkbenchChatSessionSummary[] = Array.from({ length: 8 }, (_, index) => ({ id: `s${index}`, title: `s${index}`, projectId: "p1", messageCount: 1, createdAt: 0, updatedAt: 0 }));
+  const deps = {
+    ...projectDeps, activeView: "workspace" as const, activeChatSessionId: "s7", revealSessionId: "s7", showActive: true,
+    onRowActivate: () => {}, sessionVisibleCount: () => 2,
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, items: [] }) },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+  const rows = createProjectWithChatItems([project("p1")], "project", sessions, deps);
+  assert.equal(rows[1]?.label, "主工作区");
+  assert.equal(rows[1]?.mainWorktreeLabel, undefined);
+  assert.equal(rows.some((row) => row.workspaceCard?.items.some((child) => child.id.endsWith(":s7") && child.active)), true);
+  const afterCollapse = createProjectWithChatItems([project("p1")], "project", sessions, { ...deps, revealSessionId: null });
+  assert.equal(afterCollapse.some((row) => row.workspaceCard?.items.some((child) => child.id.endsWith(":s7"))), false);
 });
 
 test("只有默认工作区时，项目列表末尾显示弱化的「创建新项目」而不是空态按钮", () => {
@@ -253,4 +337,80 @@ test("只有默认工作区时，项目列表末尾显示弱化的「创建新�
   assert.equal(projectsGroup.items.length, 1);
   assert.equal(projectsGroup.trailingAction?.label, locales.zh.createNewProject);
   assert.equal(projectsGroup.emptyAction, undefined);
+});
+
+test("点击工作区卡片主行激活工作区并展开，点折叠按钮只切换展开，空白工作树也能高亮", () => {
+  const tree = { id: "wt-feat", projectId: "p1", path: "C:/repo-feat", branch: "feat/orca", repositoryRoot: "C:/repo" };
+  const activated: Array<{ projectId: string | null; worktreeId?: string }> = [];
+  const expandedRows: string[] = [];
+  const toggledRows: string[] = [];
+  const deps = {
+    ...projectDeps,
+    activeView: "workspace" as const,
+    activeChatSessionId: null,
+    showActive: true,
+    onRowActivate: () => {},
+    onExpandProject: (rowId: string) => { expandedRows.push(rowId); },
+    onToggleProjectExpanded: (rowId: string) => { toggledRows.push(rowId); },
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, mainBranch: "main", items: [tree] }) },
+    chatProvider: {
+      getActiveWorkspaceKey: () => "project:p1:wt:wt-feat",
+      activateWorkspace: (target: { projectId: string | null; worktree?: { id: string } }) => {
+        activated.push({ projectId: target.projectId, ...(target.worktree ? { worktreeId: target.worktree.id } : {}) });
+      },
+    },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+
+  const rows = createProjectWithChatItems([project("p1")], "project", [], deps);
+  const mainCard = rows[1]!;
+  const wtCard = rows[2]!;
+  assert.equal(mainCard.workspaceCard?.active, false);
+  assert.equal(wtCard.workspaceCard?.active, true);
+
+  wtCard.onClick();
+  assert.deepEqual(activated, [{ projectId: "p1", worktreeId: "wt-feat" }]);
+  assert.deepEqual(expandedRows, ["project:p1:workspace:wt-feat"]);
+  assert.deepEqual(toggledRows, []);
+
+  wtCard.workspaceCard?.onToggleExpand?.();
+  assert.deepEqual(toggledRows, ["project:p1:workspace:wt-feat"]);
+});
+
+test("工作区卡片透出运行态与折叠待处理徽标，并按父子谱系缩进展示执行器徽标", () => {
+  const parentSession: WorkbenchChatSessionSummary = {
+    id: "s-parent", title: "主任务", projectId: "p1", messageCount: 2, createdAt: 1, updatedAt: 10,
+  };
+  const childSession: WorkbenchChatSessionSummary = {
+    id: "s-child", title: "审查改动", projectId: "p1", parentSessionId: "s-parent",
+    agentId: "cli:codex", delegationStatus: "failed", messageCount: 1, createdAt: 2, updatedAt: 20,
+  };
+  const deps = {
+    ...projectDeps,
+    activeView: "workspace" as const,
+    activeChatSessionId: "s-parent",
+    showActive: true,
+    onRowActivate: () => {},
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, mainBranch: "main", items: [] }) },
+    chatProvider: {
+      isSessionRunning: (id: string) => id === "s-child",
+      getSessionAttention: (id: string) => id === "s-child" ? "approval" : null,
+    },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+
+  const expandedRows = createProjectWithChatItems([project("p1")], "project", [parentSession, childSession], deps);
+  const card = expandedRows[1]!;
+  assert.equal(card.icon, "working");
+  assert.equal(card.attention, undefined);
+  assert.deepEqual(card.workspaceCard?.items.map((item) => [item.label, Boolean(item.nested), item.branchLabel]), [
+    ["主任务", false, undefined],
+    ["审查改动", true, "codex · 失败"],
+  ]);
+
+  const collapsedRows = createProjectWithChatItems([project("p1")], "project", [parentSession, childSession], {
+    ...deps,
+    isProjectExpanded: (rowId: string) => rowId === "project:p1",
+  });
+  const collapsedCard = collapsedRows[1]!;
+  assert.equal(collapsedCard.icon, "working");
+  assert.equal(collapsedCard.attention, "approval");
 });

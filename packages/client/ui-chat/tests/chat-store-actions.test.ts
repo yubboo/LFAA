@@ -5,6 +5,8 @@ import type { ChatStoreSnapshot } from "../client/store/chat-types";
 import type { ChatStorePort } from "../client/store/chat-store-port";
 import { ChatFileActions } from "../client/store/chat-file-actions";
 import { ChatSessionActions } from "../client/store/chat-session-actions";
+import { ChatWorkspaceTabActions, createDraftTab, createSessionTab } from "../client/store/chat-workspace-tabs";
+import { hydrateChatStore } from "../client/store/chat-store-bootstrap";
 import { ChatRunActions } from "../client/store/chat-run-actions";
 import { ChatDataActions } from "../client/store/chat-data-actions";
 import { readStoredPermissionMode, readStoredReasoningLevel, readStoredSessionId, writeStoredPermissionMode, writeStoredReasoningLevel, writeStoredSessionId } from "../client/store/chat-preferences";
@@ -118,6 +120,110 @@ function withWindowStorage<T>(run: () => T | Promise<T>): Promise<T> | T {
     throw error;
   }
 }
+
+test("切回工作树草稿后，较晚返回的主工作区会话不能覆盖标签与目录", async () => {
+  const worktree = { id: "wt-a", projectId: "p1", branch: "feature", path: "E:/wt-a", repositoryRoot: "E:/repo" };
+  const draft = createDraftTab({ projectId: "p1", worktree });
+  const session = createSessionTab("session-a");
+  const fake = createFakeStore({ chatTabs: [draft, session], activeChatTabId: draft.id, draftProjectId: "p1", draftWorktree: worktree });
+  const actions = new ChatSessionActions(fake.port);
+  fake.port.openSession = (id) => actions.openSession(id);
+  fake.port.cancelPendingSessionOpen = () => actions.cancelPendingSessionOpen();
+  let finishFetch: ((response: Response) => void) | undefined;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => new Promise<Response>((resolve) => { finishFetch = resolve; });
+  try {
+    const tabs = new ChatWorkspaceTabActions(fake.port);
+    const opening = tabs.activate(session.id);
+    await tabs.activate(draft.id);
+    finishFetch?.(new Response(JSON.stringify({ session: { id: "session-a", projectId: "p1" } }), { status: 200 }));
+    await opening;
+    assert.equal(fake.state.activeChatTabId, draft.id);
+    assert.equal(fake.state.activeSessionId, null);
+    assert.equal(fake.state.draftWorktree?.id, "wt-a");
+    assert.deepEqual(fake.calls.resumeRun, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("草稿首发创建期间切换标签，迟到响应只更新原标签与项目", async () => {
+  const tree = { id: "wt-a", projectId: "p1", branch: "feature", path: "E:/wt", repositoryRoot: "E:/repo" };
+  const first = createDraftTab({ projectId: "p1", worktree: tree });
+  const second = createDraftTab({ projectId: "p2" });
+  const fake = createFakeStore({ chatTabs: [first, second], activeChatTabId: first.id, draftProjectId: "p1", draftWorktree: tree });
+  const actions = new ChatRunActions(fake.port);
+  const originalFetch = globalThis.fetch;
+  let finishCreate: ((response: Response) => void) | undefined;
+  let posted: Record<string, unknown> = {};
+  const created = { id: "session-a", projectId: "p1", worktree: tree, messages: [] };
+  globalThis.fetch = (input, init) => {
+    const url = String(input);
+    if (url === "/api/chat/sessions") {
+      posted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Promise<Response>((resolve) => { finishCreate = resolve; });
+    }
+    if (url === "/api/agent/runs") return Promise.resolve(new Response(JSON.stringify({ runId: "run-a", sessionId: "session-a", assistantMessageId: "msg-a" })));
+    if (url === "/api/chat/sessions/session-a") return Promise.resolve(new Response(JSON.stringify({ session: created })));
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const sending = actions.sendMessage("检查项目");
+    fake.port.patchState({ activeChatTabId: second.id, activeSessionId: null, activeSession: null, draftProjectId: "p2", draftWorktree: undefined });
+    finishCreate?.(new Response(JSON.stringify({ session: created })));
+    await sending;
+    assert.equal(posted.projectId, "p1");
+    assert.equal(posted.worktreeId, "wt-a");
+    assert.equal(fake.state.activeChatTabId, second.id);
+    assert.equal(fake.state.draftProjectId, "p2");
+    assert.equal(fake.state.runningRunId, null);
+    assert.ok(fake.state.chatTabs.some((tab) => tab.id === "session:session-a"));
+  } finally {
+    actions.dispose();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("草稿改绑到另一个项目时清除旧项目的工作树", async () => {
+  const worktree = { id: "wt-a", projectId: "p1", branch: "feature", path: "E:/wt-a", repositoryRoot: "E:/repo" };
+  const fake = createFakeStore({ draftProjectId: "p1", draftWorktree: worktree });
+  const actions = new ChatSessionActions(fake.port);
+  await actions.setActiveProjectBinding("p1");
+  assert.equal(fake.state.draftWorktree?.id, "wt-a");
+  await actions.setActiveProjectBinding("p2");
+  assert.equal(fake.state.draftProjectId, "p2");
+  assert.equal(fake.state.draftWorktree, undefined);
+});
+
+test("启动恢复期间切换草稿，迟到的会话恢复结果不覆盖当前标签", async () => {
+  await withWindowStorage(async () => {
+    const session = createSessionTab("session-a");
+    const draft = createDraftTab({ projectId: "p2" });
+    const fake = createFakeStore({ chatTabs: [session, draft], activeChatTabId: session.id, activeSessionId: "session-a" });
+    let finishDetail: ((response: Response) => void) | undefined;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (input) => {
+      const url = String(input);
+      if (url === "/api/chat/sessions/session-a") return new Promise<Response>((resolve) => { finishDetail = resolve; });
+      const data = url === "/api/chat/sessions" ? { sessions: [{ id: "session-a" }] }
+        : url === "/api/llm/profiles" ? { activeProfileId: "", profiles: [] }
+          : url === "/api/memory" ? { memories: [] } : {};
+      return Promise.resolve(new Response(JSON.stringify(data), { status: 200 }));
+    };
+    try {
+      const loading = hydrateChatStore({ ...fake.port, syncBackground: () => {} });
+      fake.port.patchState({ activeChatTabId: draft.id, activeSessionId: null, draftProjectId: "p2" });
+      finishDetail?.(new Response(JSON.stringify({ session: { id: "session-a", projectId: "p1" } }), { status: 200 }));
+      await loading;
+      assert.equal(fake.state.activeChatTabId, draft.id);
+      assert.equal(fake.state.activeSessionId, null);
+      assert.equal(fake.state.draftProjectId, "p2");
+      assert.deepEqual(fake.calls.resumeRun, []);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
 
 test("偏好读写：非法值与受限环境安全回退", async () => {
   await withWindowStorage(() => {

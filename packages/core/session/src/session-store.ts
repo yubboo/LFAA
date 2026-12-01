@@ -6,6 +6,7 @@ import { collectHistoryDigest, formatHistoryDigest } from "./session-digest";
 import { readGroupConfig, readPendingQuestionValue } from "./session-normalize";
 import { normalizeTodoList } from "./todos";
 import { generateConciseSessionTitle } from "@lfaa/session-title";
+import { pickSessionDelegationFields } from "./session-delegation-fields";
 import type {
   ChatMessageRecord,
   ChatSessionRecord,
@@ -34,6 +35,7 @@ function toSummary(session: ChatSessionRecord): ChatSessionSummary {
     ...(session.bindingOverrideId ? { bindingOverrideId: session.bindingOverrideId } : {}),
     ...(session.kind ? { kind: session.kind } : {}),
     ...(session.group ? { group: session.group } : {}),
+    ...pickSessionDelegationFields(session),
     ...(session.pendingQuestion ? { pendingQuestion: session.pendingQuestion } : {}),
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
@@ -107,6 +109,7 @@ export class SessionMemoryStore {
           : {}),
         ...(parsed.kind === "group" ? { kind: "group" as const } : {}),
         ...(readGroupConfig(parsed.group) ? { group: readGroupConfig(parsed.group)! } : {}),
+        ...pickSessionDelegationFields(parsed),
         ...(pendingQuestion ? { pendingQuestion } : {}),
         ...(typeof parsed.contextSummary === "string" && parsed.contextSummary
           ? { contextSummary: parsed.contextSummary }
@@ -225,6 +228,7 @@ export class SessionMemoryStore {
       ...(input.bindingOverrideId ? { bindingOverrideId: input.bindingOverrideId } : {}),
       ...(input.kind === "group" && readGroupConfig(input.group) ? { kind: "group" as const, group: readGroupConfig(input.group)! } : {}),
       ...(input.worktree ? { worktree: input.worktree } : {}),
+      ...pickSessionDelegationFields(input),
       pinned: false,
       archived: false,
       messageCount: 0,
@@ -258,6 +262,7 @@ export class SessionMemoryStore {
       ...(patch.summary !== undefined ? { summary: patch.summary } : {}),
       ...(patch.contextSummary !== undefined ? { contextSummary: patch.contextSummary } : {}),
       ...(patch.todos !== undefined ? { todos: patch.todos } : {}),
+      ...pickSessionDelegationFields(patch),
       updatedAt: Date.now(),
     };
     if (patch.pendingQuestion === null) {

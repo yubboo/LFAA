@@ -5,11 +5,14 @@ import type { WorkbenchChatProvider } from "@lfaa/ui-layout";
 import type { WorkbenchClientService } from "@lfaa/ui-layout/client";
 import type { ChatClientStore } from "./store/chat-store";
 import type { ChatWorkspaceTab } from "./store/chat-types";
+import { createDraftSession } from "./store/chat-workspace-tabs";
 import type { ChatLocaleMessages } from "./locales";
 import { SessionRowActions } from "./session/SessionRowActions";
 import { SessionOverlays } from "./session/SessionOverlays";
 import { ProjectWorkspacePane } from "./workbench/ProjectWorkspacePane";
 import type { SessionMenuStore } from "./session/session-menu-store";
+import { resolveChatWorkspaceScope } from "./store/chat-workspace-tab-state";
+import { resolveActiveWorkspaceKey } from "./store/workspace-scope";
 
 /** 组装聊天 provider：侧栏、搜索、菜单与项目工作区共享同一个 Store 与工作台服务。 */
 export function createChatProvider({
@@ -23,15 +26,52 @@ export function createChatProvider({
   menuStore: SessionMenuStore;
   locale: ChatLocaleMessages;
 }): WorkbenchChatProvider<ReactNode> {
+  // 行对象只在对应草稿首次出现时创建；输入内容变化不应重排或重建侧栏。
+  const draftRows = new Map<string, ReturnType<typeof createDraftSession>>();
+  const draftTabs = (tabs: ChatWorkspaceTab[]) => tabs.filter((tab): tab is Extract<ChatWorkspaceTab, { kind: "draft" }> => tab.kind === "draft");
+  const sameDraftRows = (before: ChatWorkspaceTab[], after: ChatWorkspaceTab[]) => {
+    const left = draftTabs(before);
+    const right = draftTabs(after);
+    return left.length === right.length && left.every((tab, index) => {
+      const next = right[index];
+      return next && tab.id === next.id && tab.projectId === next.projectId
+        && tab.sectionId === next.sectionId && tab.worktree === next.worktree;
+    });
+  };
   return {
     getSessions: () => {
       const snapshot = store.getSnapshot();
-      // 正在收起的草稿仍留在列表里一个动画时长，行高收完后再由 store 移除。
-      const draft = snapshot.draftSession ?? snapshot.exitingDraftSession;
-      // 草稿不是历史记录：只在用户主动开了新会话后临时排在最前，切到历史会话即撤下。
-      return draft ? [{ ...draft, title: locale.newChat }, ...snapshot.sessions] : snapshot.sessions;
+      const tabs = draftTabs(snapshot.chatTabs);
+      const ids = new Set(tabs.map((tab) => tab.id));
+      for (const id of draftRows.keys()) if (!ids.has(id)) draftRows.delete(id);
+      const drafts = tabs.map((tab) => {
+        let row = draftRows.get(tab.id);
+        if (!row || row.projectId !== tab.projectId || row.sectionId !== tab.sectionId || row.worktree !== tab.worktree) {
+          const previous = { ...(row ?? createDraftSession(tab.projectId, tab.sectionId, tab.id)) };
+          delete previous.worktree;
+          row = { ...previous, title: locale.newChat,
+            projectId: tab.projectId, sectionId: tab.sectionId, ...(tab.worktree ? { worktree: tab.worktree } : {}) };
+          draftRows.set(tab.id, row);
+        }
+        return row;
+      });
+      // 仅真正移除的草稿播放退场；切换到历史会话时草稿仍可从左二返回。
+      const exiting = snapshot.exitingDraftSession;
+      if (exiting && !ids.has(exiting.id)) drafts.push({ ...exiting, title: locale.newChat });
+      return [...drafts, ...snapshot.sessions];
     },
     getActiveSessionId: () => store.getSnapshot().activeSessionId,
+    getActiveDraftId: () => {
+      const snapshot = store.getSnapshot();
+      return snapshot.chatTabs.some((tab) => tab.kind === "draft" && tab.id === snapshot.activeChatTabId)
+        ? snapshot.activeChatTabId : null;
+    },
+    getActiveWorkspaceKey: () => resolveActiveWorkspaceKey(store.getSnapshot()),
+    activateWorkspace: (target) => {
+      menuStore.closeAll();
+      workbench.navigate("workspace", target.projectId);
+      return store.activateWorkspace(target);
+    },
     getDraftProjectId: () => store.getSnapshot().draftProjectId,
     // 左二栏据此在后台仍在工作的会话上显示转圈；与当前打开了哪条会话无关。
     isSessionRunning: (sessionId: string) => store.isSessionRunning(sessionId),
@@ -43,16 +83,24 @@ export function createChatProvider({
     openSessionMessage: async (sessionId: string, messageId?: string) => {
       menuStore.closeAll();
       await store.openSession(sessionId);
-      workbench.setActiveProject(store.getSnapshot().activeSession?.projectId ?? null);
-      if (messageId) store.requestMessageJump(sessionId, messageId);
+      if (messageId && store.getSnapshot().activeSession?.id === sessionId) store.requestMessageJump(sessionId, messageId);
     },
     subscribe: (listener) => {
       // 只在侧栏/工作台摘要相关字段真正变化时通知 workbench，杜绝流式正文/思考增量触发整页四栏重渲染。
       let prev = store.getSnapshot();
       const u1 = store.subscribe(() => {
         const next = store.getSnapshot();
+        const previousScope = resolveChatWorkspaceScope(prev);
+        const nextScope = resolveChatWorkspaceScope(next);
+        // 中央标签是选择事实来源；详情未返回时不把前一会话的项目投影到左二。
+        if (nextScope && (prev.activeChatTabId !== next.activeChatTabId || previousScope?.projectId !== nextScope.projectId)) {
+          workbench.setActiveProject(nextScope.projectId);
+        }
         const sidebarChanged =
           prev.sessions !== next.sessions
+          || prev.activeChatTabId !== next.activeChatTabId
+          || prev.activeWorkspaceKey !== next.activeWorkspaceKey
+          || !sameDraftRows(prev.chatTabs, next.chatTabs)
           || prev.activeSessionId !== next.activeSessionId
           || prev.draftSession !== next.draftSession
           || prev.exitingDraftSession !== next.exitingDraftSession
@@ -71,10 +119,10 @@ export function createChatProvider({
     },
     startNewChat: (options) => {
       menuStore.closeAll();
-      const projectId = options?.projectId ?? store.getSnapshot().draftProjectId;
+      const projectId = options?.projectId !== undefined ? options.projectId : store.getSnapshot().draftProjectId;
       // 草稿行点击与顶部「新聊天」共用同一入口：先回到聊天工作区，再开新会话草稿。
       workbench.navigate("workspace", projectId);
-      store.startNewChatDraft(options);
+      store.startNewChatDraft({ ...options, projectId });
     },
     openSession: (sessionId) => {
       menuStore.closeAll();
@@ -126,14 +174,15 @@ export function createChatProvider({
     renderProjectWorkspace: ({ projectId }) => {
       const chatSnap = store.getSnapshot();
       const wbSnap = workbench.getSnapshot();
-      const boundId = projectId ?? chatSnap.activeSession?.projectId ?? chatSnap.draftProjectId ?? null;
+      const scope = resolveChatWorkspaceScope(chatSnap);
+      const boundId = projectId ?? scope?.projectId ?? null;
       const boundName = boundId ? (wbSnap.projects.find((item) => item.id === boundId)?.name ?? null) : null;
       return (
         <ProjectWorkspacePane
           store={store}
           projectId={boundId}
           projectName={boundName}
-          worktreeId={chatSnap.activeSession?.worktree?.id ?? chatSnap.draftWorktree?.id}
+          worktreeId={scope?.projectId === boundId ? scope.worktree?.id : undefined}
           isZh={locale.isZh}
           ensurePanelOpen={() => workbench.setRightPanelOpen(true, false)}
         />

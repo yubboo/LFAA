@@ -82,7 +82,14 @@ export function createWorktreeHttpHandler(service: WorktreeService) {
       }
 
       if (method === "GET" && pathname === "/api/worktrees/repository") {
-        const projectId = new URL(rawUrl, "http://localhost").searchParams.get("projectId") ?? "";
+        const search = new URL(rawUrl, "http://localhost").searchParams;
+        const projectId = search.get("projectId") ?? "";
+        // 侧栏只需可选分支；非仓库或读取失败不应让工作树列表报错。
+        if (search.get("optional") === "1") {
+          const info = await service.repositoryInfo(projectId).catch(() => null);
+          sendJson(res, 200, { branch: info?.branch && info.branch !== "HEAD" ? info.branch : null });
+          return true;
+        }
         const info = await service.repositoryInfo(projectId);
         if (!info) {
           sendJson(res, 404, { error: "找不到项目或项目不是 Git 仓库。" });
@@ -119,6 +126,7 @@ export function createWorktreeHttpHandler(service: WorktreeService) {
           projectId: typeof body.projectId === "string" ? body.projectId : "",
           branch: typeof body.branch === "string" ? body.branch : "",
           ...(typeof body.from === "string" ? { from: body.from } : {}),
+          ...(typeof body.expectedBaseCommit === "string" ? { expectedBaseCommit: body.expectedBaseCommit } : {}),
         };
         const worktree = await service.create(input);
         sendJson(res, 201, { worktree });

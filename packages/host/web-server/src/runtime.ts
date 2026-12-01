@@ -24,6 +24,8 @@ import { createTrashHandler } from "./handlers/handlers-trash";
 import { createCliAgentsHandler } from "./handlers/handlers-cli-agents";
 import { CliAgentsStore } from "./cli-agents/store";
 import { createCliAgentBackendRunner } from "./cli-agents/runner";
+import { WorkerDelegationService } from "./delegation/worker-delegation-service";
+import { createDelegationHttpHandler } from "./delegation/handlers-delegation";
 import { createBackgroundsHttpHandler } from "./handlers/handlers-backgrounds";
 import { createNotificationSoundsHttpHandler } from "./handlers/handlers-notifications";
 import { createTerminalUpgradeHandler } from "@lfaa/terminal";
@@ -99,10 +101,24 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
   // 代理人调度走 agentProfile 的绑定派发，用一次小请求出「本轮发言计划」。
   const agentService = hostContext.get("agent");
   const llmService = hostContext.get("llm");
+  const toolsService = hostContext.get("tools");
+  const worktreeService = hostContext.get("worktree");
   const cliAgentsStore = new CliAgentsStore();
   if (agentService) {
     agentService.setExternalBackendRunner(createCliAgentBackendRunner(cliAgentsStore));
   }
+  const delegationService = agentService && memoryService
+    ? new WorkerDelegationService({
+        memory: memoryService,
+        agent: agentService,
+        resolveSessionWorkspace: common.resolveSessionWorkspace,
+        ...(worktreeService ? { createWorktree: (input) => worktreeService.create(input) } : {}),
+      })
+    : null;
+  const unregisterDelegationTools = delegationService && toolsService
+    ? delegationService.registerTools(toolsService)
+    : null;
+  const delegationHandler = delegationService ? createDelegationHttpHandler(delegationService) : null;
   const cliAgents = createCliAgentsHandler(cliAgentsStore);
   const groupHandler = agentService && memoryService
     ? createGroupHttpHandler({
@@ -168,6 +184,7 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
   const gateway = createApiGateway([
     { id: "trash", handle: trash },
     { id: "cli-agents", handle: cliAgents },
+    ...(delegationHandler ? [{ id: "delegations", handle: delegationHandler }] : []),
     { id: "sections", handle: common.sections },
     { id: "workspace", handle: common.workspace },
     { id: "canvas", handle: createCanvasHandler(hostContext) },
@@ -228,6 +245,7 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
     async dispose() {
       if (disposed) return;
       disposed = true;
+      unregisterDelegationTools?.();
       await bundleFiber.dispose();
       await sandboxFiber.dispose();
     },

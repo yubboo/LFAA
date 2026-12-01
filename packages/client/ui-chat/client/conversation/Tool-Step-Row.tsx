@@ -21,6 +21,7 @@ import { BrowserSubagentCard, isBrowserSubagentStep } from "./Browser-Subagent-C
 import { FileActivityRow } from "./File-Activity-Row";
 import { ActivityPathTip } from "./Activity-Path-Tip";
 import { SubagentDispatchRow } from "./Subagent-Dispatch-Row";
+import { WorkerDelegationCard, isWorkerDelegationStep } from "./Worker-Delegation-Card";
 import type { AgentStepItem } from "../store/chat-types";
 import {
   fileActivityTools,
@@ -36,6 +37,8 @@ export interface FileActivityActions {
   onOpenTrace?: ((stepId: string) => void) | undefined;
   onOpenBrowser?: (() => void) | undefined;
   onOpenSubagent?: ((subagentId: string, role?: string) => void) | undefined;
+  /** 点击持久多 Agent Worker 卡片打开对应子会话标签。 */
+  onOpenSession?: ((sessionId: string) => void) | undefined;
   selectedFileStepId?: string | undefined;
 }
 
@@ -106,6 +109,7 @@ export const ToolStepRow = memo(function ToolStepRow({
   onOpenTrace,
   onOpenBrowser,
   onOpenSubagent,
+  onOpenSession,
   selectedFileStepId,
 }: {
   step: AgentStepItem;
@@ -123,6 +127,15 @@ export const ToolStepRow = memo(function ToolStepRow({
         live={live}
         now={now}
         onOpenBrowser={onOpenBrowser}
+      />
+    );
+  }
+  if (isWorkerDelegationStep(step)) {
+    return (
+      <WorkerDelegationCard
+        step={step}
+        isZh={locale.isZh}
+        onOpenSession={onOpenSession}
       />
     );
   }

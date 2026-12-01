@@ -204,6 +204,9 @@ export interface SessionWorktree {
 /** 会话形态：单聊（一个 agent）或群聊（多个 agent 在同一会话里依次发言）。 */
 export type SessionKind = "single" | "group";
 
+/** 持久多 Agent 委派子会话的生命周期状态（对齐 Orca Worker 与 codex-host 委派语义）。 */
+export type DelegationStatus = "queued" | "running" | "waiting_user" | "completed" | "failed" | "stopped" | "unknown";
+
 /** 群聊配置：成员、代理人（调度者）与预算护栏。 */
 export interface GroupSessionConfig {
   /** 群成员 agent id，顺序即默认发言顺序。 */
@@ -247,6 +250,14 @@ export interface ChatSessionSummary {
   kind?: SessionKind;
   /** 群聊配置；仅 kind=group 时存在。 */
   group?: GroupSessionConfig;
+  /** 独立子会话委派的父会话 ID；存在时在左二按父子谱系展示。 */
+  parentSessionId?: string;
+  /** 持久委派记录 ID（用于请求去重与结果回收）。 */
+  delegationId?: string;
+  /** 子会话委派当前状态。 */
+  delegationStatus?: DelegationStatus;
+  /** 子会话委派的简短任务摘要。 */
+  delegationTask?: string;
   /** 等待用户回答的澄清问题；回答后清除。 */
   pendingQuestion?: PendingQuestion;
   createdAt: number;
@@ -276,6 +287,11 @@ export interface CreateSessionInput {
   /** 建群：会话形态与成员配置；缺省为单聊。 */
   kind?: SessionKind;
   group?: GroupSessionConfig;
+  /** 委派子会话元数据；普通会话缺省。 */
+  parentSessionId?: string;
+  delegationId?: string;
+  delegationStatus?: DelegationStatus;
+  delegationTask?: string;
 }
 
 export interface UpdateSessionInput {
@@ -305,4 +321,6 @@ export interface UpdateSessionInput {
   todos?: TodoItem[];
   /** 写入等待回答的澄清问题；传 null 表示清除（回答后）。 */
   pendingQuestion?: PendingQuestion | null;
+  /** 更新子会话委派状态。 */
+  delegationStatus?: DelegationStatus;
 }

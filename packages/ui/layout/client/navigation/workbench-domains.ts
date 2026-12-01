@@ -187,7 +187,7 @@ export function buildChatRecentItems({
 }): RecentItem[] {
   return chatSessions
     .filter((item) => !item.archived
-      && isWithinChatWindow(item.updatedAt, now)
+      && (isWithinChatWindow(item.updatedAt, now) || item.id === activeChatSessionId || item.id === chatProvider.getActiveDraftId?.())
       && (!item.projectId || (existingProjectIds ? !existingProjectIds.has(item.projectId) : false)))
     .map((item) => ({
       id: item.id,

@@ -1,4 +1,4 @@
-/* 聊天中心引导区：鱼形图标、标题、聊天/工作分段、内嵌输入栏、统一轻量起步建议与提示。 */
+/* 聊天中心引导区：鱼形图标、标题、内嵌输入栏、统一轻量起步建议与提示。 */
 
 /* 中心引导区：顶部对齐且与正文/输入栏共用 48rem 宽度轴，切换模式与绑定项目时不跳动、不错位。 */
 .hero {
@@ -112,42 +112,6 @@
   }
 }
 
-/* 聊天 / 工作分段：两段胶囊，选中项浅浮起。 */
-.heroModes {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.12rem;
-  padding: 0.18rem;
-  border-radius: 999px;
-  background: var(--color-active);
-}
-
-.heroModeBtn {
-  min-width: 3.6rem;
-  padding: 0.3rem 0.9rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-muted);
-  font: inherit;
-  font-size: 0.86em;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.heroModeBtn:hover {
-  color: var(--color-ink);
-}
-
-.heroModeBtn[aria-pressed="true"] {
-  background: var(--color-surface);
-  box-shadow: var(--rail-active-shadow);
-  color: var(--color-ink);
-}
-
 .heroComposer {
   display: grid;
   gap: 0.55rem;
@@ -208,15 +172,6 @@
 .heroSuggestionText {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.heroHint {
-  justify-self: start;
-  margin: 0.12rem 0 0 0.62rem;
-  color: var(--color-muted);
-  font-size: 0.82em;
-  line-height: 1.5;
-  text-align: left;
 }
 
 /* 刷新恢复会话时的静态骨架：与消息线程同宽轴、同节奏，纯静态避免再引入每帧重绘。 */

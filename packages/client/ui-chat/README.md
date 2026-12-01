@@ -49,4 +49,6 @@ Composer image attachments open a preview sized to about 70% of the screen (fit 
 
 Open chat sessions appear as closable tabs in the center workspace bar; the selected conversation remains the only mounted chat view.
 
+The active tab supplies the project and worktree context to the workbench. Draft tabs retain their own context, and changing a draft's project clears a worktree belonging to a different project. The start view uses one workspace instead of a chat/work mode switch.
+
 The central tab launcher searches open chats, recent sessions, and enabled Agents, with shortcuts to the existing terminal, browser, and code review workspaces.

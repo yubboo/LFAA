@@ -67,6 +67,13 @@ test("SubagentService 支持并发派发只读调研、阻断递归并可续接�
   const idA = (JSON.parse(a.output) as { subagentId: string }).subagentId;
   const idB = (JSON.parse(b.output) as { subagentId: string }).subagentId;
 
+  // 未知或其他会话的任务不能被静默丢弃，否则父智能体会误认为已全部回收。
+  const unknown = await ctx.tools.executeTool("list_subagents", { waitForIds: [idA, "missing"] }, execCtx);
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.output, /找不到子智能体/u);
+  const otherSession = await ctx.tools.executeTool("list_subagents", { waitForIds: [idA] }, { ...execCtx, sessionId: "other" });
+  assert.equal(otherSession.ok, false);
+
   const waited = await ctx.tools.executeTool("list_subagents", { waitForIds: [idA, idB] }, execCtx);
   assert.equal(waited.ok, true);
   const list = JSON.parse(waited.output) as Array<{ id: string; status: string; output: string }>;
@@ -111,6 +118,42 @@ test("写入子任务使用父审批，拒绝时不写入文件", async (t) => {
   assert.equal(result.ok, true);
   assert.equal(approvals, 1);
   await assert.rejects(fs.stat(path.join(tempRoot, "denied.txt")), { code: "ENOENT" });
+  await fiber.dispose();
+});
+
+test("浏览器子任务的写操作遵循父运行审批", async (t) => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "lfaa-subagent-browser-approval-"));
+  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
+  const ctx = new Context();
+  let turns = 0;
+  await ctx.plugin(llmPlugin, { storeFilePath: path.join(tempRoot, "llm.json"), adapter: async (profile) => {
+    turns += 1;
+    return turns === 1
+      ? { model: profile.model, provider: profile.kind, content: "", toolCalls: [{ id: "click", name: "browser_click", argumentsJson: "{}" }], finishReason: "tool_calls" }
+      : { model: profile.model, provider: profile.kind, content: "已结束", toolCalls: [], finishReason: "stop" };
+  } });
+  await ctx.plugin(rulesPlugin, { storeFilePath: path.join(tempRoot, "rules.json") });
+  await ctx.plugin(memoryPlugin, {
+    sessionsDir: path.join(tempRoot, "sessions"), memoryFilePath: path.join(tempRoot, "memory.json"),
+    dataRoot: path.join(tempRoot, "data"), storageConfigFilePath: path.join(tempRoot, "storage.json"),
+  });
+  await ctx.plugin(toolsPlugin);
+  let clicks = 0;
+  ctx.tools.registerTool({
+    name: "browser_click", title: "点击", description: "测试用点击", permissionLevel: "write",
+    parameters: { type: "object", properties: {} },
+    execute: async () => { clicks += 1; return { ok: true, output: "已点击", summary: "已点击" }; },
+  });
+  const fiber = ctx.plugin(subagentPlugin);
+  await fiber;
+  let approvals = 0;
+  const result = await ctx.tools.executeTool("invoke_subagent", { role: "浏览器", prompt: "点击按钮", mode: "browser" }, {
+    workspaceRoots: [tempRoot], sessionId: "parent", runId: "run", signal: new AbortController().signal,
+    parentApproval: { getPermissionMode: () => "ask", requestApproval: async () => { approvals += 1; return false; } },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(approvals, 1);
+  assert.equal(clicks, 0);
   await fiber.dispose();
 });
 

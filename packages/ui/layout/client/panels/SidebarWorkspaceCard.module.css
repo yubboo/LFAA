@@ -1,0 +1,55 @@
+/* 工作树及会话收拢在同一卡片，保留窄栏下的截断空间。 */
+.card {
+  min-width: 0;
+  margin: 0.12rem 0.15rem 0.3rem;
+  padding: 0.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.card[data-active="true"] {
+  border-color: color-mix(in srgb, var(--color-accent) 32%, var(--color-line));
+  background: var(--color-active);
+}
+
+.count {
+  display: flex;
+  width: 100%;
+  min-height: 1.8rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.7rem 0 2.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.83em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.count:hover, .count:focus-visible {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.count > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count > svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.sessions {
+  min-width: 0;
+  padding-left: 1.3rem;
+}

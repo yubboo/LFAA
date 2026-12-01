@@ -1,4 +1,4 @@
-// 输入框上方触发浮层：@ 提及、# Agent 派委、/ 命令与 $ 技能。
+// 输入框上方触发浮层：@ 提及、# 会话成员、/ 命令与 $ 技能。
 import type { ComponentProps } from "react";
 import { IconTerminal2, IconUsers } from "@tabler/icons-react";
 import type { AgentDispatchOption } from "./composer-context";
@@ -59,8 +59,8 @@ export function ComposerTriggers({
         />
       )}
       {agentDispatchTrigger && (
-        <div className={styles.popover} role="listbox" aria-label={locale.isZh ? "派委 Agent" : "Delegate to Agent"}>
-          <div className={styles.groupTitle}>{locale.isZh ? "派委 Agent" : "Delegate to Agent"}</div>
+        <div className={styles.popover} role="listbox" aria-label={locale.isZh ? "选择会话成员" : "Select conversation member"}>
+          <div className={styles.groupTitle}>{locale.isZh ? "选择会话成员" : "Select conversation member"}</div>
           {agentDispatchEntries.length === 0 ? (
             <p className={styles.empty}>{locale.isZh ? "没有匹配的 Agent" : "No matching Agents"}</p>
           ) : agentDispatchEntries.map((entry, index) => (

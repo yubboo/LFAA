@@ -288,7 +288,7 @@ test("HTTP 接口：模板新建、修改、测试与删除", async () => {
     assert.ok(listed.catalog.length >= 20);
     assert.equal((await send("GET", `${base}/jobs/missing`)).status, 404);
 
-    const created = await send("POST", base, { templateId: "gh" });
+    const created = await send("POST", base, { templateId: "gh", executable: join(directory, "missing-executable") });
     assert.equal(created.status, 200);
     const afterCreate = await created.json() as { connectors: Array<{ id: string; status: string }> };
     assert.equal(afterCreate.connectors[0]?.id, "gh");

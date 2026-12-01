@@ -142,14 +142,15 @@ export function SessionMembersPicker({
         className={`${styles.trigger} ${isGroup ? styles.triggerGroup : ""} ${open ? styles.triggerOpen : ""}`}
         disabled={disabled}
         aria-expanded={open}
-        aria-label={isZh ? "选择协作 Agent" : "Select collaborating Agents"}
+        aria-label={isZh ? `会话成员：${label}` : `Session members: ${label}`}
         onClick={() => {
           if (open) closePopover();
           else openPopover();
         }}
       >
         {isGroup ? <IconUsers size={14} aria-hidden="true" /> : <IconUserPlus size={14} aria-hidden="true" />}
-        <span>{label}</span>
+        <span className={styles.triggerCaption}>{isZh ? "会话成员" : "Members"}:</span>
+        <span className={styles.triggerLabel}>{label}</span>
       </button>
 
       {(mounted || open) && typeof document !== "undefined" && createPortal(
@@ -178,7 +179,7 @@ export function SessionMembersPicker({
               <span className={styles.hint}>
                 {draftIds.length >= 2
                   ? (isZh ? `已选 ${draftIds.length} 位（群协作）` : `${draftIds.length} active (Group)`)
-                  : (isZh ? "选 2 位及以上即开启多 Agent 协作" : "Pick 2+ for multi-agent")}
+                  : (isZh ? "选 2 位及以上开启群聊" : "Pick 2+ for group chat")}
               </span>
             </div>
 
@@ -216,7 +217,7 @@ export function SessionMembersPicker({
 
             <div className={styles.footer}>
               <span className={styles.hint}>
-                {isZh ? "输入 # 名称按顺序派发" : "Type #name to set dispatch order"}
+                {isZh ? "群聊可用 # 指定发言顺序" : "Use #name to order group replies"}
               </span>
               <button
                 type="button"

@@ -64,6 +64,13 @@ test("新会话草稿行：切到历史会话后不再选中", () => {
   assert.equal(item.active, false);
 });
 
+test("多个草稿仅高亮当前活动标签", () => {
+  const calls = { startNewChat: [], openSession: [] };
+  const chatProvider = { ...provider(calls), getActiveDraftId: () => "draft:p2" };
+  assert.equal(createSessionSidebarItem(draftSession("p1"), deps(chatProvider)).active, false);
+  assert.equal(createSessionSidebarItem(draftSession("p2"), deps(chatProvider)).active, true);
+});
+
 test("新会话草稿退场：行保留到高度收完，期间不可点击", () => {
   const calls = { startNewChat: [], openSession: [] };
   const item = createSessionSidebarItem(draftSession("p1", true), deps(provider(calls), "s1"));
@@ -72,11 +79,11 @@ test("新会话草稿退场：行保留到高度收完，期间不可点击", ()
   assert.equal(item.active, false);
 });
 
-test("新会话草稿行：点击回到草稿，不请求打开不存在的会话", () => {
+test("新会话草稿行：点击按草稿 ID 恢复已有标签，不创建新草稿", () => {
   const calls = { startNewChat: [], openSession: [] };
   const item = createSessionSidebarItem(draftSession(), deps(provider(calls)), { nested: true, groupId: "project" });
   item.onClick();
 
-  assert.deepEqual(calls.startNewChat, [{ projectId: "p1", sectionId: null }]);
-  assert.deepEqual(calls.openSession, []);
+  assert.deepEqual(calls.startNewChat, []);
+  assert.deepEqual(calls.openSession, ["draft:p1"]);
 });

@@ -8,19 +8,18 @@ import type {
 import type { LocalProject, NavigationView, RecentItem, WorkspaceMode } from "./navigation";
 import type { SessionListControl } from "./session-list-paging";
 import type { SidebarItemConfig } from "../panels/SidebarSectionList";
+import { formatSessionExecutorBadge, orderSessionsWithLineage, rollupWorkspaceCardStatus } from "./workspace-card-helpers";
 
-/** 解析左二顶部「新聊天」应继承的项目：聊天模式一律不绑项目，工作模式按上下文 + 草稿绑定兜底。 */
+/** 解析左二顶部「新聊天」应继承的项目上下文。 */
 export function resolveNewChatProject(input: {
   activeProjectId: string | null;
   activeChatSessionId: string | null;
   chatSessions: WorkbenchChatSessionSummary[];
   draftProjectId?: string | null | undefined;
   projects: LocalProject[];
-  /** 当前工作区模式：聊天模式的新会话固定落「最近」。 */
+  /** 兼容旧调用者；旧视觉模式不影响项目归属。 */
   mode?: WorkspaceMode | undefined;
 }): LocalProject | null {
-  // 聊天模式是规划陪聊，不绑定项目；只有工作模式才继承当前项目上下文。
-  if (input.mode === "chatgpt") return null;
   const activeSessionProjectId = input.activeChatSessionId
     ? input.chatSessions.find((session) => session.id === input.activeChatSessionId)?.projectId ?? null
     : null;
@@ -61,6 +60,12 @@ export interface ProjectItemDeps {
   pinProjectLabel: string;
   /** 已置顶时图钉按钮的提示文案。 */
   unpinProjectLabel: string;
+  mainWorkspaceLabel?: string;
+  mainWorktreeLabel?: string;
+  workspaceSessionCountLabel?: string;
+  worktreeUnavailableLabel?: string;
+  worktreesLoadFailedLabel?: string;
+  newChatLabel?: string;
   /** 项目行下子会话的显示条数；省略时不截断。 */
   sessionVisibleCount?: ((rowId: string, total: number) => number) | undefined;
   /** 项目行末尾的展开/收起控件；会话数不超过一批时返回 null。 */
@@ -71,6 +76,8 @@ export interface ProjectItemDeps {
 export interface SessionItemDeps {
   activeView: NavigationView;
   activeChatSessionId: string | null;
+  /** 刚切到的目标行应在分页中可见；不改变持久化分页偏好。 */
+  revealSessionId?: string | null | undefined;
   /** 当前分组是否显示选中态：同一会话会出现在多个分组，只有用户点击的那个分组高亮。 */
   showActive: boolean;
   onRowActivate: (groupKey: string) => void;
@@ -210,11 +217,12 @@ export function createSessionSidebarItem(
       // 草稿行是新会话入口：出现时展开、退出时收起，历史会话行不参与这套动画。
       animate: true,
       ...(sessionObj.draftExiting ? { exiting: true } : {}),
-      active: deps.showActive && deps.activeView === "workspace" && deps.activeChatSessionId === null,
+      active: deps.showActive && deps.activeView === "workspace"
+        && (deps.chatProvider?.getActiveDraftId ? deps.chatProvider.getActiveDraftId() === sessionObj.id : deps.activeChatSessionId === null),
       onClick: () => {
         if (opts?.groupId) deps.onRowActivate(opts.groupId);
         deps.chatProvider?.closeSessionMenus?.();
-        void deps.chatProvider?.startNewChat?.({ projectId: sessionObj.projectId, sectionId: sessionObj.sectionId ?? null });
+        void deps.chatProvider?.openSession(sessionObj.id);
       },
     };
   }
@@ -280,17 +288,114 @@ export function createProjectWithChatItems(
   return projectList.flatMap((project) => {
     const rowId = `${groupKey}:${project.id}`;
     const isExpanded = deps.isProjectExpanded(rowId);
+    const treeState = deps.projectProvider?.getWorktrees?.(project.id);
+    if (isExpanded && treeState?.status === "ready") {
+      const projectSessions = chatSessions.filter((session) => !session.archived && session.projectId === project.id);
+      const trees = treeState.items.filter((tree) => tree.projectId === project.id);
+      const knownTrees = new Set(trees.map((tree) => tree.id));
+      const groups = [
+        { id: "main", label: treeState.mainBranch?.trim() || deps.mainWorkspaceLabel || "主工作区", sessions: projectSessions.filter((session) => !session.worktree), worktree: undefined },
+        ...trees.map((worktree) => ({ id: worktree.id, label: worktree.branch, sessions: projectSessions.filter((session) => session.worktree?.id === worktree.id), worktree })),
+      ];
+      const grouped = groups.map((group): SidebarItemConfig => {
+        const workspaceRowId = `${rowId}:workspace:${group.id}`;
+        const open = deps.isProjectExpanded(workspaceRowId);
+        const visibleCount = deps.sessionVisibleCount?.(workspaceRowId, group.sessions.length);
+        const revealIndex = group.sessions.findIndex((session) => session.id === deps.revealSessionId);
+        const visible = visibleCount === undefined ? group.sessions : group.sessions.slice(0, Math.max(0, visibleCount, revealIndex + 1));
+        const control = open ? deps.sessionListControl?.(workspaceRowId, group.sessions.length) ?? null : null;
+        const unavailable = group.worktree?.exists === false;
+        const workspaceKey = group.worktree ? `project:${project.id}:wt:${group.worktree.id}` : `project:${project.id}:main`;
+        const activeWorkspaceKey = deps.chatProvider?.getActiveWorkspaceKey?.() ?? null;
+        const cardActive = deps.showActive && deps.activeView === "workspace" && (
+          activeWorkspaceKey
+            ? activeWorkspaceKey === workspaceKey
+            : group.sessions.some((session) => session.id === deps.activeChatSessionId)
+        );
+        const cardStatus = rollupWorkspaceCardStatus(group.sessions, deps.chatProvider);
+        const collapsedAttention = !open ? cardStatus.attention : null;
+        return {
+            id: workspaceRowId,
+            label: unavailable ? `${group.label} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : group.label,
+            icon: cardStatus.working ? "working" : "codeReview",
+            ...(collapsedAttention ? {
+              attention: collapsedAttention,
+              attentionLabel: (deps.attentionLabels ?? DEFAULT_ATTENTION_LABELS)[collapsedAttention],
+            } : {}),
+            expanded: open,
+            ...(!group.worktree && treeState.mainBranch?.trim() ? { mainWorktreeLabel: deps.mainWorktreeLabel ?? "主工作树" } : {}),
+            workspaceCard: {
+              countLabel: (deps.workspaceSessionCountLabel ?? "{count} 个会话").replace("{count}", String(group.sessions.length)),
+              active: cardActive,
+              onToggleExpand: () => deps.onToggleProjectExpanded(workspaceRowId),
+              items: [
+                ...(open ? orderSessionsWithLineage(visible).map(({ session, isChild }) => {
+                  const item = createSessionSidebarItem(session, deps, {
+                    idPrefix: `${workspaceRowId}:`,
+                    groupId: groupKey,
+                    ...(isChild ? { nested: true } : {}),
+                  });
+                  // 工作树已由卡片标题说明，改由该徽标位展示外部执行器或委派异常状态。
+                  const executorBadge = formatSessionExecutorBadge(session);
+                  if (executorBadge) {
+                    item.branchLabel = executorBadge;
+                    item.branchTitle = session.agentId ?? executorBadge;
+                  } else {
+                    delete item.branchLabel;
+                    delete item.branchTitle;
+                  }
+                  return item;
+                }) : []),
+                ...(control ? [createSessionWindowItem(`${workspaceRowId}:session-window`, control)] : []),
+              ],
+            },
+            ...(group.worktree ? { title: group.worktree.path } : {}),
+            ...(group.worktree && deps.projectProvider?.renderWorktreeRowActions ? {
+              actions: deps.projectProvider.renderWorktreeRowActions({ project, worktree: group.worktree }),
+            } : {}),
+            onClick: () => {
+              if (!unavailable && deps.chatProvider?.activateWorkspace) {
+                deps.onRowActivate(groupKey);
+                deps.onExpandProject(workspaceRowId);
+                void deps.chatProvider.activateWorkspace({
+                  projectId: project.id,
+                  ...(group.worktree ? { worktree: group.worktree } : {}),
+                });
+                return;
+              }
+              deps.onToggleProjectExpanded(workspaceRowId);
+            },
+            ...(!unavailable && deps.chatProvider ? {
+              newChatLabel: `${deps.newChatLabel ?? "新聊天"}: ${group.label}`,
+              onNewChat: () => void deps.chatProvider?.startNewChat({ projectId: project.id, ...(group.worktree ? { worktree: group.worktree } : {}) }),
+            } : {}),
+        };
+      });
+      // 已移除或暂时不在索引中的工作树会话仍保留入口，由 Host 校验实际目录。
+      const unlisted = projectSessions.filter((session) => session.worktree && !knownTrees.has(session.worktree.id));
+      return [
+        createProjectSidebarItem(project, groupKey, deps),
+        ...grouped,
+        ...unlisted.map((session) => createSessionSidebarItem(session, deps, { idPrefix: `${rowId}:unlisted:`, groupId: groupKey, nested: true, hideIcon: true })),
+      ];
+    }
     const childSessions = isExpanded
       ? chatSessions.filter((s) => !s.archived && s.projectId === project.id)
       : [];
     // 子会话超过一批时只渲染窗口内的行，末尾追加「展开其余 / 收起」控件。
     const visibleCount = deps.sessionVisibleCount?.(rowId, childSessions.length);
+    const revealIndex = childSessions.findIndex((session) => session.id === deps.revealSessionId);
     const visibleSessions = visibleCount === undefined
       ? childSessions
-      : childSessions.slice(0, Math.max(0, visibleCount));
+      : childSessions.slice(0, Math.max(0, visibleCount, revealIndex + 1));
     const control = isExpanded ? deps.sessionListControl?.(rowId, childSessions.length) ?? null : null;
     return [
       createProjectSidebarItem(project, groupKey, deps),
+      ...(isExpanded && treeState?.status === "error" ? [{
+        id: `${rowId}:worktrees-error`, label: deps.worktreesLoadFailedLabel ?? "工作树加载失败，点击重试",
+        icon: "project" as const, nested: true, hideIcon: true,
+        onClick: () => void deps.projectProvider?.loadWorktrees?.(project.id),
+      }] : []),
       ...visibleSessions.map((sessionObj) =>
         createSessionSidebarItem(sessionObj, deps, {
           idPrefix: `${groupKey}:${project.id}:`,
@@ -331,7 +436,9 @@ export function createRecentSidebarItems(recents: RecentItem[], deps: RecentItem
     const actions = sessionObj ? deps.chatProvider?.renderSessionRowActions?.(sessionObj) : undefined;
     const working = sessionObj ? deps.chatProvider?.isSessionRunning?.(sessionObj.id) ?? false : false;
     const isActive = isDraft
-      ? deps.activeView === "workspace" && (deps.activeChatSessionId ?? null) === null
+      ? deps.activeView === "workspace" && (deps.chatProvider?.getActiveDraftId
+        ? deps.chatProvider.getActiveDraftId() === sessionObj?.id
+        : (deps.activeChatSessionId ?? null) === null)
       : item.active ?? (deps.activeView === item.view && (item.projectId ?? null) === deps.activeProjectId);
     const attention = isActive ? null : (sessionObj ? deps.chatProvider?.getSessionAttention?.(sessionObj.id) ?? null : null);
     // 与项目/置顶行同一套状态：进行中隐藏未读点，需要确认/回答时用徽标替代完成点。

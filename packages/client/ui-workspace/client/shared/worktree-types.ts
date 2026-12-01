@@ -16,6 +16,16 @@ export interface ProjectWorktreeItem {
   sessionCount: number;
 }
 
+/** 工作树创建表单使用的本地分支与当前检出信息。 */
+export interface ProjectRepositoryInfo {
+  repositoryRoot: string;
+  targetDirectory: string;
+  branch: string;
+  headCommit: string;
+  branches: Array<{ name: string; commit: string }>;
+  dirtyCount: number;
+}
+
 /** 只读合并预演结果。 */
 export interface ProjectWorktreeMergePreview {
   worktreeId: string;

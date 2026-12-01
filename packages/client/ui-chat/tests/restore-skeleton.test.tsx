@@ -20,10 +20,8 @@ function renderList(options: { restoring?: boolean; messages?: ChatMessageItem[]
     lastMessage: undefined,
     clarification: undefined,
     starterSuggestions: null,
-    workspaceMode: "chatgpt",
     restoring: options.restoring ?? false,
     heroComposer: createElement("div", null, "composer"),
-    onWorkspaceModeChange: noop,
     selectedFile: undefined,
     pendingApproval: null,
     memoriesCount: 0,
@@ -57,7 +55,7 @@ test("恢复已记住的会话时渲染骨架而不是空态引导", () => {
 
 test("没有待恢复会话时仍立即显示空态引导", () => {
   const html = renderList({ restoring: false });
-  assert.match(html, /我们要聊些什么/u);
+  assert.match(html, /你想让我们构建什么/u);
   assert.doesNotMatch(html, /restoreSkeleton/u);
 });
 

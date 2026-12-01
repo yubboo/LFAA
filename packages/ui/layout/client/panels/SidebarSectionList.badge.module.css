@@ -14,3 +14,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 主工作树图标紧随真实分支名称，保留独立的辅助说明。 */
+.mainWorktree {
+  display: inline-flex;
+  margin-left: 0.4rem;
+  color: var(--color-muted);
+  vertical-align: middle;
+}
+
+.mainWorktree > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}

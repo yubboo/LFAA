@@ -1,5 +1,5 @@
 // 复用同一套左二菜单栏骨架，根据 WorkbenchDomainConfig 切换头部形态与业务菜单内容。
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type {
   WorkbenchChatProvider,
   WorkbenchChatSessionSummary,
@@ -9,11 +9,10 @@ import type {
   WorkbenchViewContribution,
 } from "../../contract/index";
 import type { LocaleMessages } from "../locales";
-import type { LocalProject, NavigationView, RecentItem, WorkspaceMode } from "./navigation";
+import type { LocalProject, NavigationView, RecentItem } from "./navigation";
 import type { WorkbenchDomainConfig } from "./workbench-domains";
 import type { LibraryTabKey } from "../workbench-service";
 import { DomainSidebarMenu } from "./DomainSidebarMenu";
-import { ModeMenu } from "./ModeMenu";
 import { NavigationIcon } from "./NavigationIcon";
 import { NavigationGroups } from "./NavigationGroups";
 import { SettingsMenu } from "../panels/SettingsMenu";
@@ -34,7 +33,6 @@ export function NavigationSidebar({
   newChatSelected,
   activeProjectId,
   activeChatSessionId,
-  mode,
   projects,
   sections,
   recents,
@@ -46,7 +44,6 @@ export function NavigationSidebar({
   activityOpen,
   compact = false,
   onCloseDrawer,
-  onModeChange,
   onNewChat,
   onNewRecentChat,
   onNewChatInProject,
@@ -76,7 +73,6 @@ export function NavigationSidebar({
   newChatSelected: boolean;
   activeProjectId: string | null;
   activeChatSessionId?: string | null | undefined;
-  mode: WorkspaceMode;
   projects: LocalProject[];
   sections: WorkbenchSectionItem[];
   recents: RecentItem[];
@@ -90,7 +86,6 @@ export function NavigationSidebar({
   /** 左二当前内容：会话列表或项目工作区文件树。 */
   sidebarMode: "chats" | "project";
   onCloseDrawer?: () => void;
-  onModeChange: (mode: WorkspaceMode) => void;
   onNewChat: () => void;
   onNewRecentChat?: (() => void) | undefined;
   onNewChatInProject: (project: LocalProject) => void;
@@ -113,17 +108,12 @@ export function NavigationSidebar({
 }) {
   const activityHint = formatShortcutKeys(readShortcutKeysFor("global.activity", defaultShortcutKeys("global.activity")));
   const searchHint = formatShortcutKeys(readShortcutKeysFor("global.search", defaultShortcutKeys("global.search")));
-  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const modeTriggerRef = useRef<HTMLButtonElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const activityTriggerRef = useRef<HTMLButtonElement>(null);
   const activityPanelRef = useRef<HTMLDivElement>(null);
   const wasSearchOpen = useRef(false);
   const wasActivityOpen = useRef(false);
-
-  // 关闭函数保持稳定：模式卡片在打开期间重渲染时不会反复重挂监听。
-  const closeModeMenu = useCallback(() => setModeMenuOpen(false), []);
 
   useEffect(() => {
     if (!activityOpen) return;
@@ -152,15 +142,14 @@ export function NavigationSidebar({
   const workspaceProjectId = activeProjectId
     ?? chatSessions?.find((session) => session.id === activeChatSessionId)?.projectId
     ?? null;
-  // 记录工作区模式与左二视图变化方向：首次挂载不做入场动画，切换时做轻量水平淡入滑移，告别生硬闪切。
-  const sidebarViewKey = domain.id === "workspace" ? `${mode}:${mode === "chatgpt" ? "chats" : sidebarMode}` : domain.id;
+  // 左二列表与文件树切换时保留轻量过渡。
+  const sidebarViewKey = domain.id === "workspace" ? sidebarMode : domain.id;
   const prevViewKeyRef = useRef(sidebarViewKey);
   const viewAnimDirRef = useRef<"none" | "forward" | "backward">("none");
   if (prevViewKeyRef.current !== sidebarViewKey) {
     const prevKey = prevViewKeyRef.current;
     prevViewKeyRef.current = sidebarViewKey;
-    const forward = (prevKey.startsWith("chatgpt:") && sidebarViewKey.startsWith("codex:"))
-      || (prevKey === "codex:chats" && sidebarViewKey === "codex:project");
+    const forward = prevKey === "chats" && sidebarViewKey === "project";
     viewAnimDirRef.current = forward ? "forward" : "backward";
   }
   const viewAnimDir = viewAnimDirRef.current;
@@ -197,39 +186,13 @@ export function NavigationSidebar({
             <span>{header.title}</span>
           </div>
         ) : (
-          // 工作区头部改为悬浮工具栏：左侧「模式菜单 / 新聊天 / 收起侧栏」，右侧放「活动 / 搜索」。
+          // 工作区头部在会话列表和项目文件树之间切换。
           <CapsuleBar className={styles.toolbar}>
             <div className={styles.toolbarGroup}>
-              <div className={styles.modeRoot}>
-                <ToolbarTip label={`${locale.agentName} · ${locale.workspaceMode}`}>
-                  <button
-                    ref={modeTriggerRef}
-                    className={`${styles.headerButton} ${styles.toolbarButton} ${modeMenuOpen ? styles.headerButtonActive : ""}`}
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={modeMenuOpen}
-                    aria-controls="lfaa-mode-menu"
-                    aria-label={locale.workspaceMode}
-                    onClick={() => setModeMenuOpen((open) => !open)}
-                  >
-                    <NavigationIcon name="menu" />
-                  </button>
-                </ToolbarTip>
-                <ModeMenu
-                  open={modeMenuOpen}
-                  anchorRef={modeTriggerRef}
-                  locale={locale}
-                  mode={mode}
-                  onClose={closeModeMenu}
-                  onModeChange={onModeChange}
-                />
-              </div>
-              <span className={styles.modeActionSlot} data-visible={mode !== "chatgpt" ? "true" : "false"} aria-hidden={mode === "chatgpt"}>
                 <ToolbarTip label={locale.projectWorkspace}>
                   <button
                     className={`${styles.headerButton} ${styles.toolbarButton} ${sidebarMode === "project" ? styles.headerButtonActive : ""}`}
                     type="button"
-                    tabIndex={mode === "chatgpt" ? -1 : 0}
                     aria-label={locale.projectWorkspace}
                     aria-pressed={sidebarMode === "project"}
                     onClick={() => onChangeSidebarMode("project")}
@@ -237,7 +200,6 @@ export function NavigationSidebar({
                     <NavigationIcon name="project" />
                   </button>
                 </ToolbarTip>
-              </span>
               <ToolbarTip label={locale.chatList}>
                 <button
                   className={`${styles.headerButton} ${styles.toolbarButton} ${sidebarMode === "chats" ? styles.headerButtonActive : ""}`}
@@ -313,8 +275,8 @@ export function NavigationSidebar({
           />
         ) : (
           <div key={sidebarViewKey} className={styles.sidebarViewTransition} data-dir={viewAnimDir}>
-            {sidebarMode === "project" && mode !== "chatgpt" ? (
-              // 项目工作区：文件树由聊天插件经契约注入，左二只负责切换与容器；聊天模式不展示项目树。
+            {sidebarMode === "project" ? (
+              // 项目工作区文件树由聊天插件经契约注入。
               <div className={styles.projectWorkspace}>
                 {chatProvider?.renderProjectWorkspace
                   ? chatProvider.renderProjectWorkspace({ projectId: workspaceProjectId, compact })
@@ -334,7 +296,6 @@ export function NavigationSidebar({
                 chatProvider={chatProvider}
                 projectProvider={projectProvider}
                 sectionProvider={sectionProvider}
-                workspaceMode={mode}
                 onNewChat={onNewChat}
                 onNewRecentChat={onNewRecentChat}
                 onNewChatInProject={onNewChatInProject}

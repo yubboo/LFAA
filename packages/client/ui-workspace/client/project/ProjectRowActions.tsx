@@ -1,12 +1,12 @@
-// 渲染左二项目行右侧的两个快捷操作图标（··· 详情/操作菜单 与 ✎ 项目内新建聊天）。
+// 渲染左二项目行右侧的快捷操作图标（··· 详情/操作菜单、新建工作树 与 ✎ 项目内新建聊天）。
 import { useSyncExternalStore } from "react";
-import { IconDots, IconEdit } from "@tabler/icons-react";
+import { IconDots, IconEdit, IconGitBranch } from "@tabler/icons-react";
 import type { WorkbenchProjectItem } from "@lfaa/ui-layout";
 import type { WorkspaceLocaleMessages } from "../locales";
 import type { ProjectMenuStore } from "../store/project-menu-store";
 import styles from "./ProjectRowActions.module.css";
 
-/** 为项目列表行提供独立的操作菜单与绑定项目的新聊天入口。 */
+/** 为项目列表行提供独立的操作菜单、快捷新建工作树与绑定项目的新聊天入口。 */
 export function ProjectRowActions({
   locale,
   project,
@@ -24,6 +24,7 @@ export function ProjectRowActions({
     () => menuStore.getSnapshot().actionMenu?.projectId === project.id,
     () => false,
   );
+  const canCreateWorktree = project.kind !== "canvas" && Boolean(project.rootPath);
 
   return (
     <>
@@ -42,6 +43,21 @@ export function ProjectRowActions({
       >
         <IconDots aria-hidden="true" />
       </button>
+      {canCreateWorktree && (
+        <button
+          type="button"
+          className={styles.actionBtn}
+          aria-label={`${locale.newWorktreeChat}: ${project.name}`}
+          data-project-new-worktree={project.id}
+          title={locale.newWorktreeChat}
+          onClick={(event) => {
+            event.stopPropagation();
+            menuStore.openWorktree(project.id);
+          }}
+        >
+          <IconGitBranch aria-hidden="true" />
+        </button>
+      )}
       <button
         type="button"
         className={styles.actionBtn}

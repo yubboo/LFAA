@@ -48,6 +48,24 @@ export async function runGit(cwd: string, args: string[], options: GitOptions = 
   return { stdout: String(stdout ?? ""), stderr: String(stderr ?? "") };
 }
 
+/** 读取可作为工作树起点的本地分支及当前提交，不访问远端。 */
+export async function readGitReferences(cwd: string): Promise<{
+  branch: string;
+  headCommit: string;
+  branches: Array<{ name: string; commit: string }>;
+}> {
+  const [current, head, refs] = await Promise.all([
+    runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]),
+    runGit(cwd, ["rev-parse", "--verify", "HEAD^{commit}"]),
+    runGit(cwd, ["for-each-ref", "--format=%(refname:short)%09%(objectname)", "refs/heads/"]),
+  ]);
+  const branches = refs.stdout.split(/\r?\n/u).flatMap((line) => {
+    const [name, commit] = line.split("\t");
+    return name && commit ? [{ name, commit }] : [];
+  });
+  return { branch: current.stdout.trim(), headCommit: head.stdout.trim(), branches };
+}
+
 /** 枚举仓库里配置过的 filter 驱动键，创建前逐个清空，避免检出时执行自定义命令。 */
 export async function listFilterConfigKeys(cwd: string): Promise<string[]> {
   try {

@@ -107,7 +107,8 @@ export async function startGroupTurnStream(options: {
     ...msgs,
     { id: `local-group-user-${Date.now()}`, role: "user", content: userMessage, createdAt: Date.now() },
   ]);
-  port.patchState({ runningRunId: started.turnId });
+  // 启动请求返回时用户可能已经切到其他标签，后台回合不能覆盖当前会话的运行状态。
+  if (port.getState().activeSessionId === sessionId) port.patchState({ runningRunId: started.turnId });
   port.markSessionRunning(sessionId, true);
 
   const runIdToMsgId = new Map<string, string>();

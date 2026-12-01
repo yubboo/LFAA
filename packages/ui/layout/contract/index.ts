@@ -145,6 +145,13 @@ export interface WorkbenchChatSessionSummary {
   draft?: boolean;
   /** 草稿正在收起：保留约一个动画时长后由聊天侧移除，让行高平滑退场。 */
   draftExiting?: boolean;
+  /** 独立子会话委派的父会话 ID；同一工作区卡片内紧跟父会话下方缩进展示。 */
+  parentSessionId?: string;
+  /** 持久委派记录 ID 与状态。 */
+  delegationId?: string;
+  delegationStatus?: "queued" | "running" | "waiting_user" | "completed" | "failed" | "stopped" | "unknown";
+  /** 单聊或子会话绑定的执行器 ID（如 cli:codex）。 */
+  agentId?: string;
   messageCount: number;
   createdAt: number;
   updatedAt: number;
@@ -170,12 +177,20 @@ export interface WorkbenchSessionWorktree {
   path: string;
   branch: string;
   repositoryRoot: string;
+  /** Host 检查的目录存在状态；旧会话快照可能缺省。 */
+  exists?: boolean;
 }
 
 /** 规定工作台访问会话列表与会话动作的插件契约。 */
 export interface WorkbenchChatProvider<TContent = unknown> {
   getSessions: () => WorkbenchChatSessionSummary[];
   getActiveSessionId: () => string | null;
+  /** 当前活动的草稿标签 ID；没有活动草稿时返回 null。 */
+  getActiveDraftId?: () => string | null;
+  /** 当前激活的工作区键（project:<id>:main / project:<id>:wt:<wtId> / standalone），供左二卡片高亮。 */
+  getActiveWorkspaceKey?: () => string | null;
+  /** 切换当前激活的工作区并恢复其标签组（对标 Orca 工作区卡片点击）。 */
+  activateWorkspace?: (target: { projectId: string | null; worktree?: WorkbenchSessionWorktree }) => void | Promise<void>;
   /** 当前新会话草稿已绑定的项目 id，供顶部「新聊天」在刷新或草稿改绑后继续沿用。 */
   getDraftProjectId?: () => string | null;
   /** 该会话是否有 Agent 正在工作；切到别的会话后仍为真，供左二栏显示工作转圈。 */
@@ -217,6 +232,9 @@ export interface WorkbenchChatProvider<TContent = unknown> {
 // 项目提供方插件契约，使侧栏与 Shell 无需直接依赖具体项目 UI、弹窗或存储包。
 export interface WorkbenchProjectProvider<TContent = unknown> {
   getProjects: () => WorkbenchProjectItem[];
+  /** 项目工作树由 Host 提供；加载失败时不将已有会话当作工作树列表。 */
+  getWorktrees?: (projectId: string) => { status: "loading" | "ready" | "error"; items: WorkbenchSessionWorktree[]; mainBranch?: string };
+  loadWorktrees?: (projectId: string) => void | Promise<void>;
   /** 打开项目详情视图；双击项目行或菜单入口使用。 */
   openProject?: (projectId: string) => void;
   hasLoaded?: () => boolean;
@@ -247,6 +265,11 @@ export interface WorkbenchProjectProvider<TContent = unknown> {
   renderProjectRowActions?: (params: {
     project: WorkbenchProjectItem;
     onNewChatInProject: (project: WorkbenchProjectItem) => void;
+  }) => TContent;
+  /** 为左二 linked worktree 卡片渲染行内管理操作（复制合并命令、移除工作树等）。 */
+  renderWorktreeRowActions?: (params: {
+    project: WorkbenchProjectItem;
+    worktree: WorkbenchSessionWorktree;
   }) => TContent;
   renderProjectOverlays?: (params: {
     sections: WorkbenchSectionItem[];

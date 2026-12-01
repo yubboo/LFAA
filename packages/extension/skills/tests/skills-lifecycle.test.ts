@@ -178,10 +178,10 @@ test("全部 11 组新增内置技能均可被发现、描述解析完整且支�
   });
 
   const allBuiltins = (await ctx.skills.listSkills({ includeDisabled: true })).filter((s) => s.source === "builtin");
-  assert.equal(allBuiltins.length, 40, `期望 40 个内置技能（已移除空壳与重复），实际 ${allBuiltins.length}`);
+  assert.equal(allBuiltins.length, 41, `期望 41 个内置技能（已移除空壳与重复），实际 ${allBuiltins.length}`);
 
   const enabledBuiltins = (await ctx.skills.listSkills({ includeDisabled: false })).filter((s) => s.source === "builtin");
-  assert.equal(enabledBuiltins.length, 26, `期望默认启用 26 个核心内置技能，实际 ${enabledBuiltins.length}`);
+  assert.equal(enabledBuiltins.length, 27, `期望默认启用 27 个核心内置技能，实际 ${enabledBuiltins.length}`);
 
   const requiredEnabledIds = [
     "builtin:lfaa-skill-creator",
@@ -202,6 +202,7 @@ test("全部 11 组新增内置技能均可被发现、描述解析完整且支�
     "builtin:ui-taste",
     "builtin:ios-design",
     "builtin:code-review",
+    "builtin:ui-measure",
   ];
   const enabledById = new Map(enabledBuiltins.map((s) => [s.id, s]));
   for (const id of requiredEnabledIds) {

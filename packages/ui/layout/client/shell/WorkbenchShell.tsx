@@ -11,7 +11,7 @@ import { usePaneAnimHost } from "./use-pane-anim";
 import { useShellShortcuts } from "./useShellShortcuts";
 import { buildSidebarWidthVars } from "./sidebar-resize";
 import { useViewportMode } from "./useViewportMode";
-import { bindProjectContextOnSelect, useWorkspaceModeSync } from "./use-workspace-mode-sync";
+import { bindProjectContextOnSelect } from "./use-workspace-mode-sync";
 import { usePointerIdleGuard } from "./use-pointer-idle-guard";
 import { resolveNewChatProject } from "../navigation/navigation-items";
 import { resolveWorkbenchDomain } from "../navigation/workbench-domains";
@@ -40,11 +40,8 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
     projects,
     rightPanelMaximized,
     rightWorkbenchWide,
-    workspaceMode,
     shortcuts,
   } = snapshot;
-  // 「聊天 / 工作」由 workbench 服务持有：中心区分段、左二头部与插件都读同一份状态。
-  const mode = workspaceMode;
   const [newChatSelected, setNewChatSelected] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -111,8 +108,6 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
   }, [isCompact, service]);
 
   usePointerIdleGuard();
-
-  const handleModeChange = useWorkspaceModeSync(service, mode, activeProjectId);
 
   const closeCompactDrawers = useCallback(() => {
     if (!isCompact) return;
@@ -181,7 +176,7 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
     if (isCompact) service.setLeftSidebarOpen(false, false);
   }, [chatProvider, isCompact, service]);
 
-  // 单击左二项目行：展开/收起 + 高亮；没有打开中的会话时，自动切到工作模式并把新聊天草稿改绑到该项目。
+  // 单击左二项目行：高亮项目，未打开会话时同步草稿绑定。
   const selectProjectContext = useCallback((project: LocalProject) => {
     bindProjectContextOnSelect(service, project.id);
   }, [service]);
@@ -194,7 +189,7 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
       activeChatSessionId: snap.activeChatSessionId,
       chatSessions: snap.chatSessions,
       draftProjectId: snap.chatProvider?.getDraftProjectId?.() ?? null,
-      projects: snap.projects, mode: snap.workspaceMode,
+      projects: snap.projects,
     });
     startChatSession({
       projectId: target?.id ?? null,
@@ -315,7 +310,6 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
         pinnedApps={pinnedApps}
         isMobile={device === "mobile"}
         isCompact={isCompact}
-        mode={mode}
         newChatSelected={effectiveNewChatSelected}
         searchOpen={searchOpen}
         activityOpen={activityOpen}
@@ -327,7 +321,6 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
         onOpenSettings={openSettings}
         onBackdropClick={closeCompactDrawers}
         onCloseDrawer={() => service.setLeftSidebarOpen(false, !isCompact)}
-        onModeChange={handleModeChange}
         onNewChat={startNewChat}
         onNewRecentChat={startNewRecentChat}
         onNewChatInProject={startNewChatInProject}
@@ -351,7 +344,6 @@ export function WorkbenchShell({ service }: { service: WorkbenchClientService })
         snapshot={snapshot}
         locale={locale}
         view={backgroundView}
-        mode={mode}
         workspaceNotice={workspaceNotice}
         isCompact={isCompact}
         isRightMaximized={isRightMaximized}

@@ -199,6 +199,34 @@ test("侧栏渲染待确认与待回答徽标", () => {
   assert.match(markup, /data-attention="question"/u);
 });
 
+test("工作区卡片包含真实会话数量和可折叠会话", () => {
+  const markup = renderToStaticMarkup(createElement(SidebarSectionList, {
+    ariaLabel: "导航",
+    groups: [{ id: "projects", title: "项目", items: [{
+      id: "workspace", label: "main", icon: "codeReview", expanded: true, mainWorktreeLabel: "主工作树", onClick: () => {},
+      workspaceCard: { countLabel: "1 个会话", items: [{ id: "session", label: "代码检查", icon: "working", onClick: () => {} }] },
+    }] }],
+  }));
+  assert.match(markup, /data-workspace-card="workspace"/u);
+  assert.match(markup, /1 个会话/u);
+  assert.match(markup, /role="img" aria-label="主工作树"/u);
+  assert.match(markup, /代码检查/u);
+  assert.match(markup, /data-state="working"/u);
+});
+
+test("收起工作区时保留数量而不显示会话", () => {
+  const markup = renderToStaticMarkup(createElement(SidebarSectionList, {
+    ariaLabel: "导航",
+    groups: [{ id: "projects", title: "项目", items: [{
+      id: "workspace", label: "main", icon: "codeReview", expanded: false, onClick: () => {},
+      workspaceCard: { countLabel: "1 个会话", items: [{ id: "session", label: "代码检查", icon: "newChat", onClick: () => {} }] },
+    }] }],
+  }));
+  assert.match(markup, /1 个会话/u);
+  assert.match(markup, /aria-expanded="false"/u);
+  assert.doesNotMatch(markup, /代码检查/u);
+});
+
 test("侧栏渲染把 working 图标输出为带旋转样式的 svg", () => {
   const markup = renderToStaticMarkup(createElement(SidebarSectionList, {
     ariaLabel: "导航",

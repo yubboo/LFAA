@@ -13,6 +13,7 @@ import { provideComposerCommand } from "../composer/composer-commands";
 import {
   buildBrandModels,
   buildLevelOptions,
+  buildModelSections,
   describeModelCapability,
   filterConfiguredProfiles,
   resolveActiveModelCap,
@@ -34,6 +35,7 @@ export function ModelReasoningPicker({
   isZh,
   profiles,
   activeProfileId,
+  cliOverride = false,
   reasoningLevel,
   compact = false,
   onSelectProfile,
@@ -45,6 +47,8 @@ export function ModelReasoningPicker({
   isZh: boolean;
   profiles: PublicLlmProfileItem[];
   activeProfileId: string;
+  /** 单聊显式选择 CLI 会覆盖会话成员的执行来源；群聊不走此路由。 */
+  cliOverride?: boolean;
   reasoningLevel: ReasoningLevelOption;
   /** 聊天模式把触发胶囊压成纯图标，弹层内容与选择行为完全不变。 */
   compact?: boolean;
@@ -76,7 +80,8 @@ export function ModelReasoningPicker({
     [profiles],
   );
   const cliAgents = useEnabledChatCliAgents();
-  const activeCliAgent = activeProfileId.startsWith("cli:")
+  const selectedCli = activeProfileId.startsWith("cli:");
+  const activeCliAgent = selectedCli
     ? cliAgents.find((item) => `cli:${item.id}` === activeProfileId) ?? null
     : null;
 
@@ -101,24 +106,7 @@ export function ModelReasoningPicker({
   const activeModelCap = resolveActiveModelCap(brandModels, activeModelId);
 
   // 模型按用途分组：语言 / 视觉（图像与视频）/ 语音，避免所有模型挤在一个长列表里。
-  const modelSections = useMemo(() => {
-    type Item = (typeof brandModels)[number];
-    const groups = new Map<string, { label: string; items: Item[] }>();
-    for (const item of brandModels) {
-      const kind = item.modelKind ?? "chat";
-      const key = kind === "image" || kind === "video" ? "vision" : kind === "audio" ? "speech" : "chat";
-      const label = key === "vision"
-        ? (isZh ? "视觉模型" : "Vision models")
-        : key === "speech" ? (isZh ? "语音模型" : "Speech models") : (isZh ? "语言模型" : "Language models");
-      const group = groups.get(key) ?? { label, items: [] };
-      group.items.push(item);
-      groups.set(key, group);
-    }
-    return ["chat", "vision", "speech"].flatMap((key) => {
-      const group = groups.get(key);
-      return group ? [{ key, label: group.label, items: group.items }] : [];
-    });
-  }, [brandModels, isZh]);
+  const modelSections = useMemo(() => buildModelSections(brandModels, isZh), [brandModels, isZh]);
 
   // 只有模型支持多档强度才生成滑块选项。方舟的 minimal 若可关闭思考则显示「关闭」。
   const levelOptions = useMemo(
@@ -138,7 +126,7 @@ export function ModelReasoningPicker({
     });
   }, [activeModelCap.reasoningMode, activeProfile]);
 
-  if (!activeProfile && !activeCliAgent) {
+  if (!activeProfile && !selectedCli) {
     return (
       <div className={styles.anchor}>
         <ConfigureModelTrigger isZh={isZh} compact={compact} onOpenSettings={onOpenSettings} />
@@ -152,9 +140,11 @@ export function ModelReasoningPicker({
       <ModelReasoningTrigger
         isZh={isZh}
         isOpen={panelMode !== "closed"}
-        activeModelId={activeCliAgent ? activeCliAgent.name : activeModelId}
-        activeLevelLabel={activeCliAgent ? "CLI" : activeLevelLabel}
-        reasoningMode={activeCliAgent ? "none" : activeModelCap.reasoningMode}
+        activeModelId={selectedCli ? (activeCliAgent?.name ?? activeProfileId.slice(4)) : activeModelId}
+        activeLevelLabel={selectedCli ? "" : activeLevelLabel}
+        reasoningMode={selectedCli ? "none" : activeModelCap.reasoningMode}
+        cliOverride={cliOverride && selectedCli}
+        cliSelected={selectedCli}
         compact={compact}
         onToggle={() => setPanelMode((prev) => (prev === "closed" ? "models" : "closed"))}
       />
@@ -162,7 +152,7 @@ export function ModelReasoningPicker({
       {/* 选模视图展示当前档案的模型，品牌切换在独立视图内处理。 */}
       <PopoverCard
         open={panelMode === "models"}
-        label={isZh ? "选择模型" : "Select Model"}
+        label={isZh ? "选择执行配置" : "Execution settings"}
         placement="top-end"
         className={styles.pickerPopover ?? ""}
         anchorRef={anchorRef}
@@ -170,8 +160,8 @@ export function ModelReasoningPicker({
       >
         <div className={styles.modelPopoverCard}>
           <div className={styles.modelHeaderRow}>
-            <span className={styles.modelHeader}>{activeCliAgent ? activeCliAgent.name : (activeProfile?.name ?? "")}</span>
-            {activeProfile && !activeCliAgent && (
+            <span className={styles.modelHeader}>{selectedCli ? (activeCliAgent?.name ?? activeProfileId.slice(4)) : (activeProfile?.name ?? "")}</span>
+            {activeProfile && !selectedCli && (
               <button
                 type="button"
                 className={`${styles.iconActionBtn} ${
@@ -247,7 +237,7 @@ export function ModelReasoningPicker({
                   <ModelOptionRow
                     key={item.id}
                     item={item}
-                    selected={!activeCliAgent && item.id === activeModelId}
+                    selected={!selectedCli && item.id === activeModelId}
                     arkPlan={arkPlan}
                     arkLabels={arkLabels}
                     onSelect={() => {
@@ -345,7 +335,7 @@ export function ModelReasoningPicker({
               <ProfileSlotRow
                 key={p.id}
                 profile={p}
-                current={!activeCliAgent && p.id === activeProfile?.id}
+                current={!selectedCli && p.id === activeProfile?.id}
                 onSelect={() => {
                   onSelectProfile(p.id);
                   setPanelMode("models");

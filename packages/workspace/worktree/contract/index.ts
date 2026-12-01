@@ -19,6 +19,18 @@ export interface CreateWorktreeInput {
   projectId: string;
   branch: string;
   from?: string;
+  /** 如用户已看到起点提交，变更时拒绝创建，避免悄悄使用新基线。 */
+  expectedBaseCommit?: string;
+}
+
+/** 创建前展示仓库当前提交和本地分支；目录在创建时才分配唯一名称。 */
+export interface WorktreeRepositoryInfo {
+  repositoryRoot: string;
+  targetDirectory: string;
+  branch: string;
+  headCommit: string;
+  branches: Array<{ name: string; commit: string }>;
+  dirtyCount: number;
 }
 
 /** 工作树对外状态：记录 + 实时目录/变更/绑定会话数量。 */

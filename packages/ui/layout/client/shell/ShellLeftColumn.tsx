@@ -3,7 +3,7 @@ import { useMemo, type KeyboardEvent, type PointerEvent } from "react";
 import { CollapsePane } from "@lfaa/ui-primitives/client";
 import type { WorkbenchSectionItem } from "../../contract/index";
 import type { LocaleMessages } from "../locales";
-import type { LocalProject, NavigationTarget, NavigationView, RecentItem, WorkspaceMode } from "../navigation/navigation";
+import type { LocalProject, NavigationTarget, NavigationView, RecentItem } from "../navigation/navigation";
 import type { ResizeSide } from "./useSidebarResize";
 import type { SidebarMode } from "./ui-preferences";
 import { buildChatRecentItems, buildNavigationTargets, type WorkbenchDomainConfig } from "../navigation/workbench-domains";
@@ -22,7 +22,6 @@ export function ShellLeftColumn({
   pinnedApps,
   isMobile,
   isCompact,
-  mode,
   newChatSelected,
   searchOpen,
   activityOpen,
@@ -34,7 +33,6 @@ export function ShellLeftColumn({
   onOpenSettings,
   onBackdropClick,
   onCloseDrawer,
-  onModeChange,
   onNewChat,
   onNewRecentChat,
   onNewChatInProject,
@@ -60,7 +58,6 @@ export function ShellLeftColumn({
   pinnedApps: NavigationView[];
   isMobile: boolean;
   isCompact: boolean;
-  mode: WorkspaceMode;
   newChatSelected: boolean;
   searchOpen: boolean;
   activityOpen: boolean;
@@ -72,7 +69,6 @@ export function ShellLeftColumn({
   onOpenSettings: () => void;
   onBackdropClick: () => void;
   onCloseDrawer: () => void;
-  onModeChange: (mode: WorkspaceMode) => void;
   onNewChat: () => void;
   onNewRecentChat: () => void;
   onNewChatInProject: (project: LocalProject) => void;
@@ -174,7 +170,6 @@ export function ShellLeftColumn({
           newChatSelected={newChatSelected}
           activeProjectId={activeProjectId}
           activeChatSessionId={activeChatSessionId}
-          mode={mode}
           projects={projects}
           sections={sections}
           recents={recents}
@@ -186,7 +181,6 @@ export function ShellLeftColumn({
           activityOpen={activityOpen}
           compact={isCompact}
           onCloseDrawer={onCloseDrawer}
-          onModeChange={onModeChange}
           onNewChat={onNewChat}
           onNewChatInProject={onNewChatInProject}
           onNewRecentChat={onNewRecentChat}

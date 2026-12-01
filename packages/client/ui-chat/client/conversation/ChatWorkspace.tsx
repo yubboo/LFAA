@@ -1,6 +1,5 @@
 // 渲染中央聊天工作区：空会话引导、流式回复、Agent 思考/行动/检查轨迹卡片与底部输入栏。
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { WorkspaceMode } from "@lfaa/ui-layout/client";
 import type { WorkbenchProjectItem, WorkbenchProjectProvider } from "@lfaa/ui-layout";
 import type { ChatClientStore } from "../store/chat-store";
 import { useChatSelector } from "../store/use-chat-selector";
@@ -11,6 +10,7 @@ import { useChatGutterReclaim } from "./useChatLayoutInsets";
 import { useChatScroll } from "./useChatScroll";
 import { ChatAnchorBar, buildTurnAnchors } from "./ChatAnchorBar";
 import { ChatEmptyState } from "./ChatEmptyState";
+import { WorkspaceToolPane } from "./Workspace-Tool-Pane";
 import { ChatTopBar } from "./ChatTopBar";
 import { CHAT_WORKSPACE_PANEL_ID, chatWorkspaceTabDomId } from "./ChatSessionTabs";
 import { resolveSessionTeam, useTeamMemberOptions } from "../composer/SessionMembersPicker";
@@ -37,8 +37,6 @@ export function ChatWorkspace({
   store,
   projects,
   projectProvider,
-  workspaceMode,
-  onWorkspaceModeChange,
   onProjectContextChange,
   onOpenSettings,
   onOpenTurnChanges,
@@ -49,9 +47,6 @@ export function ChatWorkspace({
   store: ChatClientStore;
   projects: WorkbenchProjectItem[];
   projectProvider?: WorkbenchProjectProvider<ReactNode> | null | undefined;
-  /** 中心区「聊天 / 工作」：空会话时由中心区分段切换，决定输入栏信息密度。 */
-  workspaceMode: WorkspaceMode;
-  onWorkspaceModeChange: (mode: WorkspaceMode) => void;
   /** 在输入框切换或解绑项目时回写工作台项目上下文，供左二高亮与顶部「新聊天」沿用。 */
   onProjectContextChange?: ((projectId: string | null) => void) | undefined;
   onOpenSettings: () => void;
@@ -79,10 +74,10 @@ export function ChatWorkspace({
   // 新会话没有可看的轨迹：清空消息时回到「对话」，避免停在无入口的空轨迹页。
   useEffect(() => { if (messages.length === 0) setView("chat"); }, [messages.length]);
 
-  const activeProjectId = activeSession ? activeSession.projectId : state.draftProjectId;
+  const activeProjectId = state.workspaceProjectId;
   const activeProject = activeProjectId ? projects.find((item) => item.id === activeProjectId) ?? null : null;
   // 已绑定或草稿绑定的工作树；发送前由草稿状态展示，发送后以服务端会话为准。
-  const activeWorktree = activeSession?.worktree ?? state.draftWorktree ?? null;
+  const activeWorktree = state.workspaceWorktree ?? null;
   const clearWorktree = () => {
     if (activeSession) void store.updateSessionMeta(activeSession.id, { worktreeId: null });
     else store.clearDraftWorktree();
@@ -163,18 +158,11 @@ export function ChatWorkspace({
   });
 
   const draftDirty = Boolean(composer.draft.trim() || composer.attachments.length);
+  const sessionReady = !state.activeSessionId || Boolean(activeSession);
   useEffect(() => {
+    if (!sessionReady) return;
     store.markActiveComposerDraft(draftDirty);
-  }, [draftDirty, state.activeChatTabId, store]);
-
-  // 项目列表加载完后若记忆的草稿项目已不存在，自动清理，避免残留失效绑定。
-  useEffect(() => {
-    if (activeSession || !state.draftProjectId || !projectProvider?.hasLoaded?.()) return;
-    if (!activeProject) {
-      void store.setActiveProjectBinding(null);
-      onProjectContextChange?.(null);
-    }
-  }, [activeProject, activeSession, onProjectContextChange, projectProvider, state.draftProjectId, store]);
+  }, [draftDirty, sessionReady, state.activeChatTabId, store]);
 
   // 等待项目绑定写回，避免用户立即发送时沿用旧目录，并同步左二项目上下文。
   const changeProjectBinding = async (projectId: string | null) => {
@@ -205,11 +193,12 @@ export function ChatWorkspace({
 
   // 刷新后已记住会话但详情尚未回来：先按会话骨架渲染，避免闪一下新会话空态再跳到历史对话。
   // 只有确定没有活动会话（全是新会话）时才展示中心引导区，输入栏位置不会来回跳。
-  const restoringSession = !state.loaded && Boolean(state.activeSessionId);
+  const restoringSession = !sessionReady;
   // 空会话时输入栏并入中心引导区，有消息后回到底部停靠位；停靠时统一用「占位行 + 工具行」的宽卡片。
   const composerInHero = messages.length === 0 && !restoringSession && currentView === "chat";
   // 提示条只在有内容时才把输入盒子撑起来：空会话没有提示时不留一条空白行。
-  const dockHasNotices = Boolean(state.errorMessage || state.streamStatusNotice || state.handoffs.length > 0);
+  const missingProject = Boolean(activeProjectId && projectProvider?.hasLoaded?.() && !activeProject);
+  const dockHasNotices = Boolean(missingProject || state.errorMessage || state.streamStatusNotice || state.handoffs.length > 0);
   const composerNode = (
     <ChatComposer
       locale={locale}
@@ -219,7 +208,7 @@ export function ChatWorkspace({
       agentOptions={agentOptions}
       sessionTeam={team}
       projects={projects}
-      workspaceMode={workspaceMode}
+      workspaceMode="codex"
       docked={composerInHero === false}
       canCreateProject={Boolean(projectProvider)}
       activeProjectId={activeProjectId}
@@ -250,7 +239,8 @@ export function ChatWorkspace({
     />
   );
 
-  if (!state.hasOpenChat) return <ChatEmptyState id={CHAT_WORKSPACE_PANEL_ID} label={locale.newChat} projectId={state.draftProjectId} store={store} workspaceLabel={locale.workspaceTitle} />;
+  if (!state.hasOpenChat) return <ChatEmptyState id={CHAT_WORKSPACE_PANEL_ID} label={locale.newChat} projectId={state.workspaceProjectId ?? state.draftProjectId} worktree={state.workspaceWorktree} store={store} workspaceLabel={locale.workspaceTitle} />;
+  if (state.activeToolTab) return <WorkspaceToolPane id={CHAT_WORKSPACE_PANEL_ID} tab={state.activeToolTab} store={store} contextSessionId={state.activeSession?.id} isZh={locale.isZh} />;
 
   return (
     <section ref={rootRef} id={CHAT_WORKSPACE_PANEL_ID} role="tabpanel" aria-labelledby={activeTabLabelId} className={styles.root} aria-label={locale.workspaceTitle}>
@@ -279,8 +269,6 @@ export function ChatWorkspace({
           clarification={clarification}
           starterSuggestions={starterSuggestions}
           heroProject={buildHeroProject(activeProject, projects, Boolean(projectProvider), changeProjectBinding, () => setCreateDialogOpen(true))}
-          workspaceMode={workspaceMode}
-          onWorkspaceModeChange={onWorkspaceModeChange}
           restoring={restoringSession}
           heroComposer={composerInHero ? composerNode : null}
           selectedFile={selectedFile}
@@ -299,6 +287,7 @@ export function ChatWorkspace({
           onOpenTurnChanges={onOpenTurnChanges}
           onOpenBrowser={onOpenBrowser}
           onOpenSubagent={handleOpenSubagent}
+          onOpenSession={(sessionId) => void store.openSessionTab(sessionId)}
           onEditContent={messageActions.onEditContent}
           onOpenTrace={handleOpenTrace}
           onBranchToNewChat={messageActions.onBranchToNewChat}
@@ -342,6 +331,14 @@ export function ChatWorkspace({
         onToggleGoalAuto={(next) => store.setGoalAutoContinue(next)}
         notices={(
           <>
+            {missingProject && (
+              <ChatErrorBanner
+                message={locale.isZh ? "绑定的项目不存在，请重新选择项目。" : "The bound project is unavailable. Choose a project again."}
+                isZh={locale.isZh}
+                showIsolate={false}
+                onIsolate={() => {}}
+              />
+            )}
             {state.errorMessage && (
               <ChatErrorBanner
                 message={state.errorMessage}

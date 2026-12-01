@@ -1,14 +1,22 @@
 // 聊天区状态切片：只挑中央会话区真正用到的字段，会话列表、提醒、规则等变化不再带动整块聊天区重渲染。
 // 单独成文件是为了让 ChatWorkspace 只保留装配逻辑，切片字段与订阅口径在一处维护。
 import type { ChatStoreSnapshot, ChatWorkspaceTab } from "../store/chat-types";
+import { resolveChatWorkspaceScope } from "../store/chat-workspace-tab-state";
 
 /** 中央聊天区的订阅切片；`activeSession` 仍会随流式增量变化，正文必须重绘。 */
 export function selectWorkspaceSlice(s: ChatStoreSnapshot) {
+  const scope = resolveChatWorkspaceScope(s);
+  const activeTab = s.chatTabs.find((tab) => tab.id === s.activeChatTabId);
+  const sessionId = activeTab?.kind === "session" ? activeTab.sessionId : null;
+  const session = sessionId && s.activeSession?.id === sessionId ? s.activeSession : null;
   return {
-    activeSession: s.activeSession,
-    activeSessionId: s.activeSessionId,
+    activeSession: session,
+    activeSessionId: sessionId,
     activeChatTabId: s.activeChatTabId,
+    workspaceProjectId: scope?.projectId ?? null,
+    workspaceWorktree: scope?.worktree,
     hasOpenChat: s.chatTabs.some((tab) => tab.id === s.activeChatTabId),
+    activeToolTab: activeTab?.kind === "tool" ? activeTab : null,
     activeDraftId: s.chatTabs.find((tab): tab is Extract<ChatWorkspaceTab, { kind: "draft" }> => tab.id === s.activeChatTabId && tab.kind === "draft")?.draftId ?? null,
     loaded: s.loaded,
     draftProjectId: s.draftProjectId,
@@ -16,7 +24,7 @@ export function selectWorkspaceSlice(s: ChatStoreSnapshot) {
     draftTeam: s.draftTeam,
     // 快照里 submittingMessage 声明为可选；切片收窄成布尔，供只接受 boolean 的输入栏切片复用。
     submittingMessage: s.submittingMessage === true,
-    runningRunId: s.runningRunId,
+    runningRunId: session ? s.runningRunId : null,
     filePreviewTabs: s.filePreviewTabs,
     activeFilePreviewId: s.activeFilePreviewId,
     profiles: s.profiles,

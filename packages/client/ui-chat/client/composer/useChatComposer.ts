@@ -10,7 +10,7 @@ import {
   takeUndoBatch,
   type AttachmentInsertBatch,
 } from "./composer-attachment-undo";
-import { composerDraftScope } from "./composer-draft-memory";
+import { composerDraftScope, readComposerDraftSync, writeComposerDraft } from "./composer-draft-memory";
 import { useComposerDraftMemory } from "./useComposerDraftMemory";
 import { useMediaOptions } from "./useMediaOptions";
 import { submitMediaGeneration } from "./media-submit";
@@ -325,6 +325,7 @@ export function useChatComposer({
     if (!finalMessage) return;
     const prevDraft = draft;
     const prevAttachments = attachments;
+    const sentScope = composerDraftScope({ sessionId: state.activeSessionId, projectId, draftId: state.activeDraftId });
     if (!customText) {
       setDraft("");
       resetAttachments();
@@ -361,11 +362,29 @@ export function useChatComposer({
         await store.sendMessage(finalMessage, selectedSkillIds, referenceSources, imageAttachmentIds);
       }
     } catch (err) {
+      const originSessionId = err instanceof Error && "originSessionId" in err && typeof err.originSessionId === "string"
+        ? err.originSessionId : null;
+      const targetScope = originSessionId ? composerDraftScope({ sessionId: originSessionId }) : sentScope;
+      const current = store.getSnapshot();
+      const activeTab = current.chatTabs.find((tab) => tab.id === current.activeChatTabId);
+      const currentScope = composerDraftScope({
+        sessionId: current.activeSessionId,
+        projectId: current.activeSession?.projectId ?? current.draftProjectId,
+        draftId: activeTab?.kind === "draft" ? activeTab.draftId : null,
+      });
       if (!customText) {
-        setDraft(prevDraft);
-        applyAttachments(prevAttachments);
+        if (currentScope === targetScope) {
+          setDraft((value) => value ? `${prevDraft}\n${value}` : prevDraft);
+          applyAttachments(prevAttachments);
+        } else {
+          const saved = readComposerDraftSync(targetScope);
+          void writeComposerDraft(targetScope, {
+            text: saved?.text ? `${prevDraft}\n${saved.text}` : prevDraft,
+            attachments: [...prevAttachments, ...(saved?.attachments ?? [])],
+          });
+        }
       }
-      if (err instanceof Error && !store.getSnapshot().errorMessage) {
+      if (err instanceof Error && currentScope === targetScope && !current.errorMessage) {
         setContextNotice(err.message);
       }
     }

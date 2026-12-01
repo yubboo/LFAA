@@ -172,6 +172,7 @@ export function ProjectOverlays({
 
       {worktreeProject && (
         <WorktreeDialog
+          key={worktreeProject.id}
           locale={locale}
           project={worktreeProject}
           store={projectStore}

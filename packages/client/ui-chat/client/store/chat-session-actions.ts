@@ -10,6 +10,7 @@ import {
 import { beginDraftExit, cancelDraftExitTimer } from "./draft-session-exit";
 import type { ChatSessionMetaPatch, ChatStorePort } from "./chat-store-port";
 import { createDraftSession, createDraftTab } from "./chat-workspace-tabs";
+import { workspaceKeyFor } from "./workspace-scope";
 
 /** 清除会话摘要上的待回答字段；没有时原样返回，避免无谓的状态变更。 */
 function clearPendingQuestion<T extends ChatSessionItem>(session: T): T {
@@ -24,6 +25,11 @@ export class ChatSessionActions {
 
   constructor(private readonly port: ChatStorePort) {}
 
+  /** 丢弃尚未返回的会话详情响应，不取消后台运行。 */
+  cancelPendingSessionOpen(): void {
+    this.openSessionSeq += 1;
+  }
+
   startNewChatDraft(options: {
     projectId?: string | null;
     sectionId?: string | null;
@@ -33,7 +39,9 @@ export class ChatSessionActions {
     const nextProjectId = options.projectId ?? null;
     const nextSectionId = options.sectionId ?? null;
     const tab = createDraftTab({ projectId: nextProjectId, sectionId: nextSectionId, worktree: options.worktree });
-    const chatTabs = [...(this.port.getState().chatTabs ?? []), tab];
+    const prev = this.port.getState();
+    const chatTabs = [...(prev.chatTabs ?? []), tab];
+    const workspaceKey = workspaceKeyFor(nextProjectId, options.worktree?.id);
     this.port.trackLeavingActiveRun(null);
     this.port.detachActiveStream?.();
     writeStoredSessionId(null);
@@ -47,6 +55,9 @@ export class ChatSessionActions {
       activeSession: null,
       chatTabs,
       activeChatTabId: tab.id,
+      activeWorkspaceKey: workspaceKey,
+      activeWorkspaceWorktree: options.worktree,
+      activeTabIdByWorkspace: { ...(prev.activeTabIdByWorkspace ?? {}), [workspaceKey]: tab.id },
       activeGoal: null,
       draftSession: createDraftSession(nextProjectId, nextSectionId, tab.id),
       exitingDraftSession: null,
@@ -286,6 +297,8 @@ export class ChatSessionActions {
       const draftSession = state.draftSession;
       this.port.patchState({
         draftProjectId: projectId,
+        // 工作树属于特定项目，改绑到其他项目时不能继续沿用旧工作树。
+        ...(state.draftWorktree && state.draftWorktree.projectId !== projectId ? { draftWorktree: undefined } : {}),
         // 草稿行跟着项目上下文走；没有草稿行（用户只是选了项目）时保持不出现。
         ...(draftSession
           ? { draftSession: { ...draftSession, projectId } }

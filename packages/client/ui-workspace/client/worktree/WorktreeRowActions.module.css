@@ -1,0 +1,31 @@
+/* 左二工作树卡片行内动作按钮样式，与项目行动作按钮尺寸一致并消费主题变量。 */
+.actionBtn {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.actionBtn:hover,
+.actionBtn:focus-visible {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.actionBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.actionBtn svg {
+  width: 0.92rem;
+  height: 0.92rem;
+}

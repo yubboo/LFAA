@@ -1,65 +1,6 @@
 /* 新建工作树会话弹窗：复用主题语义变量，深浅色共用同一套结构。 */
-.backdrop {
-  position: fixed;
-  z-index: 115;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--color-scrim);
-  backdrop-filter: blur(5px);
-}
-
-.dialog {
-  position: relative;
-  width: min(31rem, 100%);
-  padding: 1.25rem;
-  border: 1px solid var(--glass-border, var(--color-line));
-  border-radius: 1.1rem;
-  background: var(--glass-popover-bg, var(--color-popover));
-  background-image: var(--glass-sheen, none);
-  box-shadow: var(--glass-specular-shadow, none), var(--color-menu-shadow);
-  color: var(--color-ink);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.header h2 {
-  margin: 0;
-  font-size: 1.1em;
-  font-weight: 650;
-}
-
-.close {
-  display: grid;
-  width: 1.9rem;
-  height: 1.9rem;
-  place-items: center;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-}
-
-.close:hover {
-  background: var(--color-menu-hover);
-  color: var(--color-ink);
-}
-
-.project {
-  margin: 0.25rem 0 0.9rem;
-  color: var(--color-muted);
-  font-size: 0.86em;
-}
-
 .baseInfo {
-  margin: -0.4rem 0 0.75rem;
+  margin: 0 0 0.75rem;
   color: var(--color-muted);
   font-size: 0.82em;
 }
@@ -108,14 +49,6 @@
   border-color: var(--color-accent);
 }
 
-.hint {
-  display: block;
-  margin-bottom: 0.75rem;
-  color: var(--color-muted);
-  font-size: 0.75em;
-  line-height: 1.5;
-}
-
 .preview {
   display: flex;
   gap: 0.55rem;
@@ -125,6 +58,10 @@
   border-radius: 0.75rem;
   background: var(--color-surface);
   color: var(--color-muted);
+}
+
+.preview > div {
+  min-width: 0;
 }
 
 .preview svg {
@@ -145,6 +82,7 @@
   color: var(--color-muted);
   font-size: 0.74em;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .error {
@@ -188,4 +126,11 @@
 .cancel:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+@media (max-width: 767px) {
+  .cancel,
+  .submit {
+    min-height: 2.75rem;
+  }
 }

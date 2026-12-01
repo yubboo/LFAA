@@ -280,7 +280,8 @@ export async function beginAgentRun(
             emit({ type: "step_update", runId, step: gitStep });
           }
         };
-        const isExternalCliRun = Boolean(deps.externalBackendRunner && input.profileId?.startsWith("cli:"));
+        const isExternalCliRun = Boolean(input.profileId?.startsWith("cli:"));
+        if (isExternalCliRun && !deps.externalBackendRunner) throw new Error("外部 CLI 执行器不可用，无法启动该会话。");
         const requestApproval = createRunApprovalBridge({ runId, controller, record, emit });
         const result = isExternalCliRun && deps.externalBackendRunner
           ? {
@@ -342,6 +343,8 @@ export async function beginAgentRun(
           },
         );
 
+        // 外部执行器可在收到取消信号后正常返回，不能因此把已中止的运行记为完成。
+        controller.signal.throwIfAborted();
         // 同步关闭仍存活的子任务，在保存父消息之前记录真实停止状态；先停止流式补写避免覆盖定稿。
         controller.abort();
         streamingClosed = true;

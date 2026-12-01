@@ -1,5 +1,5 @@
 // 聊天 Store 内部端口：核心壳向各动作模块暴露的最小状态与跨模块操作，避免模块互相直接依赖实现。
-import type { AgentPermissionMode, AgentStepItem, ChatSessionDetail, ChatStoreSnapshot } from "./chat-types";
+import type { AgentPermissionMode, AgentStepItem, ChatSessionDetail, ChatSessionWorktree, ChatStoreSnapshot } from "./chat-types";
 
 export interface ChatSessionMetaPatch {
   title?: string;
@@ -29,10 +29,12 @@ export interface ChatStorePort {
   notifyRunFinished(sessionId: string): void;
   resumeRun(sessionId: string): Promise<void>;
   openSession(sessionId: string): Promise<void>;
+  /** 切回草稿或收起活动标签时，阻止较早的会话请求覆盖当前选择。 */
+  cancelPendingSessionOpen?(): void;
   updateSessionMeta(sessionId: string, patch: ChatSessionMetaPatch): Promise<ChatSessionDetail | null>;
   /** 重新读取会话目标；目标工具完成后由运行事件触发，不阻塞聊天流。 */
   refreshGoal(sessionId: string): Promise<void>;
-  startNewChatDraft(options?: { projectId?: string | null; sectionId?: string | null }): void;
+  startNewChatDraft(options?: { projectId?: string | null; sectionId?: string | null; worktree?: ChatSessionWorktree }): void;
   sendMessage(text: string, skillIds?: string[]): Promise<void>;
   /** 根据本轮 Agent 工具/子智能体步骤自动联动右侧工作台（尊重跟随开关与本轮手动折叠）。 */
   applyAgentStepWorkbenchAction?(sessionId: string, messageId: string, step: AgentStepItem, previousStep?: AgentStepItem): void;

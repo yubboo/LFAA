@@ -38,6 +38,7 @@ export const ChatMessageRow = memo(function ChatMessageRow({
   onOpenTurnChanges,
   onOpenBrowser,
   onOpenSubagent,
+  onOpenSession,
   onEditContent,
   onOpenTrace,
   onBranchToNewChat,
@@ -64,6 +65,7 @@ export const ChatMessageRow = memo(function ChatMessageRow({
   onOpenTurnChanges?: ((messageId: string) => void) | undefined;
   onOpenBrowser?: (() => void) | undefined;
   onOpenSubagent?: ((subagentId: string, role?: string) => void) | undefined;
+  onOpenSession?: ((sessionId: string) => void) | undefined;
   onEditContent: (content: string) => void;
   onOpenTrace: (messageId: string, stepId: string) => void;
   onBranchToNewChat: (message: ChatMessageItem) => void;
@@ -165,6 +167,7 @@ export const ChatMessageRow = memo(function ChatMessageRow({
             onOpenTrace={handleOpenTrace}
             onOpenBrowser={onOpenBrowser}
             onOpenSubagent={onOpenSubagent}
+            onOpenSession={onOpenSession}
             selectedFileStepId={selectedFileStepId}
             bodyClassName={assistantBodyClass ?? ""}
           />

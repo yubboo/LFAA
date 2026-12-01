@@ -295,12 +295,14 @@ export function useComposerTriggers({
     focusTextareaAt(nextPos);
   };
 
-  /** 选择 #Agent：按选择顺序更新会话成员，并保留可路由的 # token。 */
+  /** 选择 #Agent：CLI 执行器直接插入可委派的 # token 走持久 delegate_worker；普通角色保留原团队追加行为。 */
   const handleSelectAgentDispatchOption = (option: AgentDispatchOption) => {
     if (agentDispatchDisabled) return;
-    void onAddAgentToTeam(option.id).catch((error: unknown) => {
-      setContextNotice(error instanceof Error ? error.message : String(error));
-    });
+    if (!option.id.startsWith("cli:")) {
+      void onAddAgentToTeam(option.id).catch((error: unknown) => {
+        setContextNotice(error instanceof Error ? error.message : String(error));
+      });
+    }
 
     let nextPos = draft.length;
     if (agentDispatchTrigger) {

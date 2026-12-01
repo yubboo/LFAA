@@ -23,11 +23,11 @@ test("右栏顶栏外观交给共享胶囊，外层只留高度与外边距", as
 
 test("右栏顶栏由 WorkbenchTopBar 套用 CapsuleBar，主壳体只装配属性", async () => {
   const topBar = await readFile(resolve(packageRoot, "client/workbench/WorkbenchTopBar.tsx"), "utf8");
-  assert.match(topBar, /import \{ CapsuleBar \} from "@lfaa\/ui-primitives\/client"/u);
+  assert.match(topBar, /import \{[^}]*\bCapsuleBar\b[^}]*\} from "@lfaa\/ui-primitives\/client"/u);
   // 标签区与动作组都在胶囊内部。
   assert.match(topBar, /<header className=\{styles\.topHeader\}>\s*<CapsuleBar className=\{styles\.headerCapsule\}>[\s\S]*?<WorkbenchTabs \{\.\.\.tabProps\} \/>[\s\S]*?<RightWorkbenchActions \{\.\.\.actionProps\} \/>[\s\S]*?<\/CapsuleBar>\s*<\/header>/u);
 
   const pane = await readFile(resolve(packageRoot, "client/workbench/RightWorkbenchPane.tsx"), "utf8");
   assert.match(pane, /import \{ WorkbenchTopBar \} from "\.\/WorkbenchTopBar"/u);
-  assert.match(pane, /<WorkbenchTopBar\s+tabProps=\{\{\s*\.\.\.buildPaneTabProps\([\s\S]*?extensionTabs:\s*extension\.tabs[\s\S]*?actionProps=\{buildPaneActionProps\(/u);
+  assert.match(pane, /<WorkbenchTopBar\b[\s\S]*?tabProps=\{\{\s*\.\.\.buildPaneTabProps\([\s\S]*?extensionTabs:\s*extension\.tabs[\s\S]*?actionProps=\{buildPaneActionProps\(/u);
 });

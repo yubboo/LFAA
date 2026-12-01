@@ -65,9 +65,9 @@ test("列出与创建：参数透传并返回 JSON", async () => {
   assert.deepEqual(JSON.parse(listed.read().body), { worktrees: [] });
 
   const created = makeResponse();
-  await handler(makeRequest("POST", "/api/worktrees", { projectId: "p1", branch: "feature/x", from: "HEAD" }), created.res);
+  await handler(makeRequest("POST", "/api/worktrees", { projectId: "p1", branch: "feature/x", from: "HEAD", expectedBaseCommit: "abc" }), created.res);
   assert.equal(created.read().status, 201);
-  assert.deepEqual(received, { projectId: "p1", branch: "feature/x", from: "HEAD" });
+  assert.deepEqual(received, { projectId: "p1", branch: "feature/x", from: "HEAD", expectedBaseCommit: "abc" });
 });
 
 test("删除支持 force，未知路由交给后续处理器，服务错误映射为 400", async () => {
@@ -101,4 +101,26 @@ test("删除支持 force，未知路由交给后续处理器，服务错误映�
   const missing = makeResponse();
   await handler(makeRequest("GET", "/api/worktrees/w1/inspect"), missing.res);
   assert.equal(missing.read().status, 404);
+});
+
+test("可选仓库分支兼容非 Git 和读取失败，原仓库接口仍返回错误", async () => {
+  const handler = createWorktreeHttpHandler(makeService({
+    repositoryInfo: async (projectId: string) => {
+      if (projectId === "bad") throw new Error("not a repository");
+      if (projectId === "missing") return null;
+      return { branch: projectId === "detached" ? "HEAD" : "release/stable" };
+    },
+  }));
+  for (const [projectId, branch] of [["valid", "release/stable"], ["detached", null], ["missing", null], ["bad", null]] as const) {
+    const response = makeResponse();
+    await handler(makeRequest("GET", `/api/worktrees/repository?optional=1&projectId=${projectId}`), response.res);
+    assert.equal(response.read().status, 200);
+    assert.deepEqual(JSON.parse(response.read().body), { branch });
+  }
+  const missing = makeResponse();
+  await handler(makeRequest("GET", "/api/worktrees/repository?projectId=missing"), missing.res);
+  assert.equal(missing.read().status, 404);
+  const failed = makeResponse();
+  await handler(makeRequest("GET", "/api/worktrees/repository?projectId=bad"), failed.res);
+  assert.equal(failed.read().status, 400);
 });

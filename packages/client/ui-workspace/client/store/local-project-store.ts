@@ -1,7 +1,7 @@
 // 通过同源 /api/workspace/* RPC 与 Host WorkspaceService 同步真实本地项目和目录信息，并缓存快照实现首屏秒开与静默刷新。
 import type { WorkbenchProjectItem } from "@lfaa/ui-layout";
 import { readStoredJson, writeStoredJson } from "@lfaa/ui-layout/client";
-import type { ProjectWorktreeItem, ProjectWorktreeMergePreview } from "../shared/worktree-types";
+import type { ProjectRepositoryInfo, ProjectWorktreeItem, ProjectWorktreeMergePreview } from "../shared/worktree-types";
 import type {
   CreateProjectInput,
   DraftProjectBriefResult,
@@ -288,17 +288,28 @@ export class LocalProjectStore {
   }
 
   /** 读取主工作区信息：创建弹窗提示“基于哪个分支 / 有多少未提交改动”。 */
-  async getWorktreeRepository(projectId: string): Promise<{ repositoryRoot: string; branch: string; dirtyCount: number }> {
+  async getWorktreeRepository(projectId: string): Promise<ProjectRepositoryInfo> {
     const response = await fetch(`/api/worktrees/repository?projectId=${encodeURIComponent(projectId)}`);
-    const data = await readJsonSafe<{ repositoryRoot?: string; branch?: string; dirtyCount?: number; error?: string }>(response);
+    const data = await readJsonSafe<Partial<ProjectRepositoryInfo> & { error?: string }>(response);
     if (!response.ok || !data) {
       throw new Error(data?.error ?? `读取仓库信息失败（HTTP ${response.status}）。`);
     }
     return {
       repositoryRoot: data.repositoryRoot ?? "",
+      targetDirectory: data.targetDirectory ?? "",
       branch: data.branch ?? "HEAD",
+      headCommit: data.headCommit ?? "",
+      branches: Array.isArray(data.branches) ? data.branches : [],
       dirtyCount: typeof data.dirtyCount === "number" ? data.dirtyCount : 0,
     };
+  }
+
+  /** 侧栏读取主检出分支；非 Git 项目或无法读取时由 Host 返回 null。 */
+  async getMainBranch(projectId: string): Promise<string | null> {
+    const response = await fetch(`/api/worktrees/repository?projectId=${encodeURIComponent(projectId)}&optional=1`);
+    const data = await readJsonSafe<{ branch?: string | null }>(response);
+    if (!response.ok || !data) throw new Error(`读取主工作区分支失败（HTTP ${response.status}）。`);
+    return typeof data.branch === "string" && data.branch ? data.branch : null;
   }
 
   async listWorktrees(projectId: string): Promise<ProjectWorktreeItem[]> {
@@ -310,16 +321,17 @@ export class LocalProjectStore {
     return Array.isArray(data.worktrees) ? data.worktrees : [];
   }
 
-  async createWorktree(projectId: string, branch: string, from?: string): Promise<ProjectWorktreeItem> {
+  async createWorktree(projectId: string, branch: string, from?: string, expectedBaseCommit?: string): Promise<ProjectWorktreeItem> {
     const response = await fetch("/api/worktrees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId, branch, ...(from?.trim() ? { from: from.trim() } : {}) }),
+      body: JSON.stringify({ projectId, branch, ...(from?.trim() ? { from: from.trim() } : {}), ...(expectedBaseCommit ? { expectedBaseCommit } : {}) }),
     });
     const data = await readJsonSafe<{ worktree?: ProjectWorktreeItem }>(response);
     if (!response.ok || !data?.worktree) {
       throw new Error(data?.error ?? `创建工作树失败（HTTP ${response.status}）。`);
     }
+    this.emit();
     return data.worktree;
   }
 
@@ -331,6 +343,7 @@ export class LocalProjectStore {
       const data = await readJsonSafe<{ error?: string }>(response);
       throw new Error(data?.error ?? `删除工作树失败（HTTP ${response.status}）。`);
     }
+    this.emit();
     return true;
   }
 
@@ -341,6 +354,7 @@ export class LocalProjectStore {
     if (!response.ok || !data) {
       throw new Error(data?.error ?? `删除工作树失败（HTTP ${response.status}）。`);
     }
+    if (data.removed) this.emit();
     return {
       removed: data.removed === true,
       branchDeleted: data.branchDeleted === true,
@@ -355,6 +369,7 @@ export class LocalProjectStore {
     if (!response.ok || !data) {
       throw new Error(data?.error ?? `清理工作树失败（HTTP ${response.status}）。`);
     }
+    if (data.removed) this.emit();
     return typeof data.removed === "number" ? data.removed : 0;
   }
 

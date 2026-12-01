@@ -1,8 +1,7 @@
-// 聊天消息区：空会话引导（鱼形图标 / 可点项目变量的标题 / 聊天·工作分段 / 内嵌输入栏 / 统一轻量起步建议）与隔离记忆化的消息线程。
+// 聊天消息区：空会话引导、项目标题、内嵌输入栏、起步建议与隔离记忆化的消息线程。
 import type { ReactNode, RefObject } from "react";
 import { useMemo, useRef, useState, useLayoutEffect } from "react";
 import { IconFish } from "@tabler/icons-react";
-import type { WorkspaceMode } from "@lfaa/ui-layout/client";
 import type { ChatMessageItem, FilePreviewTab, PendingApprovalBanner } from "../store/chat-types";
 import type { ChatLocaleMessages } from "../locales";
 import type { MediaResultContextValue } from "@lfaa/client-ui-tool-media/client";
@@ -64,10 +63,8 @@ export function ChatMessageList({
   clarification,
   starterSuggestions,
   heroProject,
-  workspaceMode,
   restoring,
   heroComposer,
-  onWorkspaceModeChange,
   selectedFile,
   pendingApproval,
   memoriesCount,
@@ -81,6 +78,7 @@ export function ChatMessageList({
   onOpenTurnChanges,
   onOpenBrowser,
   onOpenSubagent,
+  onOpenSession,
   onEditContent,
   onOpenTrace,
   onBranchToNewChat,
@@ -99,13 +97,10 @@ export function ChatMessageList({
   starterSuggestions: string[] | null;
   /** 项目内新会话的标题变量与项目选择器；未绑定项目时为 null。 */
   heroProject?: HeroProjectPicker | null | undefined;
-  /** 中心区的「聊天 / 工作」形态：标题、提示与输入栏密度都按它切换。 */
-  workspaceMode: WorkspaceMode;
   /** 刷新后正在恢复已记住的会话：先渲染消息骨架，不能先把空态引导闪出来。 */
   restoring?: boolean;
   /** 空会话时内嵌到中心区的输入栏；有消息时输入栏留在底部，这里为 null。 */
   heroComposer?: ReactNode;
-  onWorkspaceModeChange: (mode: WorkspaceMode) => void;
   selectedFile: FilePreviewTab | undefined;
   pendingApproval: PendingApprovalBanner | null;
   memoriesCount: number;
@@ -120,6 +115,7 @@ export function ChatMessageList({
   onOpenTurnChanges?: ((messageId: string) => void) | undefined;
   onOpenBrowser?: (() => void) | undefined;
   onOpenSubagent?: ((subagentId: string, role?: string) => void) | undefined;
+  onOpenSession?: ((sessionId: string) => void) | undefined;
   onEditContent: (content: string) => void;
   onOpenTrace: (messageId: string, stepId: string) => void;
   onBranchToNewChat: (message: ChatMessageItem) => void;
@@ -163,9 +159,6 @@ export function ChatMessageList({
   if (messages.length === 0) {
     // 刷新恢复会话时先给会话骨架：空态引导在详情回来前闪一下再跳走，是最刺眼的那一下。
     if (restoring) return <ConversationSkeleton isZh={locale.isZh} />;
-    // 已进入项目就是工作形态：标题、提示与输入栏按工作渲染，并隐藏「聊天 / 工作」切换。
-    const projectBound = Boolean(heroProject);
-    const isWorkMode = workspaceMode === "codex" || projectBound;
     const fallbackSuggestions = [locale.heroSuggestionPlan, locale.heroSuggestionCheck, locale.heroSuggestionWrite];
     // 项目起步建议与通用引导统一为同一种轻量无边框图标行，保持界面视觉语言一致。
     const activeSuggestions = starterSuggestions && starterSuggestions.length > 0
@@ -176,28 +169,7 @@ export function ChatMessageList({
         <span className={heroStyles.heroIcon} aria-hidden="true">
           <IconFish size={30} stroke={1.3} />
         </span>
-        <HeroProjectTitle locale={locale} isWorkMode={isWorkMode} project={heroProject} />
-        {/* 项目内已经是工作形态：不再提供「聊天 / 工作」切换；只有非项目的中心引导区才显示。 */}
-        {!projectBound && (
-          <div className={heroStyles.heroModes} role="group" aria-label={locale.isZh ? "模式" : "Mode"}>
-            <button
-              type="button"
-              className={heroStyles.heroModeBtn}
-              aria-pressed={!isWorkMode}
-              onClick={() => onWorkspaceModeChange("chatgpt")}
-            >
-              {locale.heroModeChat}
-            </button>
-            <button
-              type="button"
-              className={heroStyles.heroModeBtn}
-              aria-pressed={isWorkMode}
-              onClick={() => onWorkspaceModeChange("codex")}
-            >
-              {locale.heroModeWork}
-            </button>
-          </div>
-        )}
+        <HeroProjectTitle locale={locale} isWorkMode project={heroProject} />
         {heroComposer && (
           <div className={heroStyles.heroComposer}>
             {heroComposer}
@@ -206,7 +178,6 @@ export function ChatMessageList({
         {showHomeSuggestions && (
           <ChatSuggestions suggestions={activeSuggestions} onPick={onSubmitQuestion} />
         )}
-        <p className={heroStyles.heroHint}>{isWorkMode ? locale.heroHintWork : locale.heroHintChat}</p>
       </div>
     );
   }
@@ -234,6 +205,7 @@ export function ChatMessageList({
       onOpenTurnChanges={onOpenTurnChanges}
       onOpenBrowser={onOpenBrowser}
       onOpenSubagent={onOpenSubagent}
+      onOpenSession={onOpenSession}
       onEditContent={onEditContent}
       onOpenTrace={onOpenTrace}
       onBranchToNewChat={onBranchToNewChat}

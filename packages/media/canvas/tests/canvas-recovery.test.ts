@@ -5,18 +5,25 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { setTimeout as wait } from "node:timers/promises";
 import type { CanvasRun } from "../contract/index";
 import { CanvasRunner } from "../src/canvas-runner";
 import { CanvasStore } from "../src/canvas-store";
 
-test("重新装配只查询已有视频任务，避免再次向厂商投递，并保留另一镜头的结果", async () => {
+test("重新装配只查询已有视频任务，避免再次向厂商投递，并保留另一镜头的结果", { timeout: 15000 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "lfaa-canvas-run-"));
   const store = new CanvasStore(root);
   const dir = store.boardDir("test-project", randomUUID());
   const base = { createdAt: new Date().toISOString(), inputs: {}, prompt: "Orbit slowly", settings: {}, kind: "video" } as const;
   const first: CanvasRun = { ...base, id: randomUUID(), nodeId: randomUUID(), status: "succeeded", assetId: randomUUID() };
   const second: CanvasRun = { ...base, id: randomUUID(), nodeId: randomUUID(), status: "running", taskId: "existing", profileId: "profile", model: "wan3.0-video" };
+  let finishFailedWrite = () => {};
+  const failedWrite = new Promise<void>((resolve) => { finishFailedWrite = resolve; });
+  const saveRun = store.saveRun.bind(store);
+  // 等待失败状态真正落盘，而非假定并发负载下固定时间内磁盘写入完成。
+  store.saveRun = async (path, run) => {
+    await saveRun(path, run);
+    if (run.id === second.id && run.status === "failed") finishFailedWrite();
+  };
   let submitted = 0;
   let queries = 0;
   const runner = new CanvasRunner(store, {
@@ -34,7 +41,7 @@ test("重新装配只查询已有视频任务，避免再次向厂商投递，�
       runner.advance(dir, run);
       runner.advance(dir, run);
     }
-    for (let retry = 0; retry < 30 && (await store.run(dir, second.id))?.status === "running"; retry++) await wait(20);
+    await failedWrite;
     assert.equal(submitted, 0);
     assert.equal(queries, 1);
     assert.equal((await store.run(dir, first.id))?.assetId, first.assetId);

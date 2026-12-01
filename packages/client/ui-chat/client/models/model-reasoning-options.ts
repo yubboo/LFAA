@@ -218,3 +218,22 @@ export function resolveResetReasoning(
     ? activeModelCap.defaultReasoningLevel
     : (levelOptions[0]?.id ?? "high");
 }
+
+/** 按用途组织模型列表，保留原顺序并生成对应语言的分组名称。 */
+export function buildModelSections<T extends { modelKind?: string | undefined }>(models: T[], isZh: boolean) {
+  const groups = new Map<string, { label: string; items: T[] }>();
+  for (const item of models) {
+    const kind = item.modelKind ?? "chat";
+    const key = kind === "image" || kind === "video" ? "vision" : kind === "audio" ? "speech" : "chat";
+    const label = key === "vision"
+      ? (isZh ? "视觉模型" : "Vision models")
+      : key === "speech" ? (isZh ? "语音模型" : "Speech models") : (isZh ? "语言模型" : "Language models");
+    const group = groups.get(key) ?? { label, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+  return ["chat", "vision", "speech"].flatMap((key) => {
+    const group = groups.get(key);
+    return group ? [{ key, label: group.label, items: group.items }] : [];
+  });
+}

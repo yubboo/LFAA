@@ -249,6 +249,7 @@ export function ComposerBottomBar({
           isZh={locale.isZh}
           profiles={state.profiles}
           activeProfileId={state.activeProfileId}
+          cliOverride={sessionTeam.agentIds.length < 2 && state.activeProfileId.startsWith("cli:")}
           reasoningLevel={state.reasoningLevel}
           compact={!isWorkMode}
           onSelectProfile={(profileId) => void store.setActiveProfile(profileId)}

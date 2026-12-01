@@ -99,9 +99,7 @@ export default function CanvasWorkspace({
   const preference = "lfaa-canvas-board:" + effectiveProjectId;
   const path = boardId ? base + "/" + boardId : "";
 
-  useEffect(() => {
-    if (screen === "editor" && effectiveProjectId) syncCanvasProjectContext(workbench, effectiveProjectId);
-  }, [screen, effectiveProjectId, workbench]);
+  // 右侧画布被动挂载时不反向覆盖中央活动工作区与草稿绑定；仅用户在大厅主动进入画布项目时同步。
 
   // 在「我的项目」大厅拉取画布项目摘要与画布分类文件夹，严格过滤普通代码项目。
   useEffect(() => {

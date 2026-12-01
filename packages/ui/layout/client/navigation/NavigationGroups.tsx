@@ -8,12 +8,10 @@ import type {
   WorkbenchSectionProvider,
 } from "../../contract/index";
 import type { LocaleMessages } from "../locales";
-import type { LocalProject, NavigationView, RecentItem, WorkspaceMode } from "./navigation";
+import type { LocalProject, NavigationView, RecentItem } from "./navigation";
 import type { ProjectSortMode } from "../shell/ui-preferences";
-import { readChatGroupExpandedPref, writeChatGroupExpandedPref } from "../shell/ui-preferences";
 import { GroupHeaderTools } from "./GroupHeaderTools";
 import { buildProjectGroups, buildRecentGroup } from "./navigation-groups-config";
-import { buildChatTimeGroups } from "./chat-time-groups";
 import {
   createRecentSidebarItems,
   groupNavigationProjects,
@@ -25,7 +23,23 @@ import { NavigationNewChatButton } from "./NavigationNewChatButton";
 import { SidebarSectionList, type SidebarGroupConfig } from "../panels/SidebarSectionList";
 import { useNavigationPrefs } from "./use-navigation-prefs";
 import { useSessionWindow } from "./use-session-window";
+import { useSidebarReveal } from "./use-sidebar-reveal";
 import styles from "./NavigationGroups.module.css";
+
+/** 按已展开分组挑出尚未请求的项目；不在渲染期间发起加载。 */
+export function collectWorktreeLoads(
+  projects: LocalProject[], sectionIds: ReadonlySet<string>,
+  expanded: { pinned: boolean; projects: boolean }, projectExpanded: Record<string, boolean>,
+  sectionExpanded: Record<string, boolean>, requested: ReadonlySet<string>,
+): string[] {
+  return projects.filter((project) => {
+    const sectionId = project.sectionId && sectionIds.has(project.sectionId) ? project.sectionId : null;
+    const inProjects = !sectionId && expanded.projects && (projectExpanded[`project:${project.id}`] ?? true);
+    const inSection = sectionId && (sectionExpanded[sectionId] ?? true) && (projectExpanded[`sec-${sectionId}:${project.id}`] ?? true);
+    const inPinned = project.pinned && expanded.pinned && (projectExpanded[`pinned:${project.id}`] ?? true);
+    return Boolean(inProjects || inSection || inPinned) && !requested.has(project.id);
+  }).map((project) => project.id);
+}
 
 /** 组合置顶、项目和最近会话分组，由共享列表处理折叠和行展示。 */
 export function NavigationGroups({
@@ -41,7 +55,6 @@ export function NavigationGroups({
   chatProvider,
   projectProvider,
   sectionProvider,
-  workspaceMode,
   onNewChat,
   onNewRecentChat,
   onNewChatInProject,
@@ -66,8 +79,6 @@ export function NavigationGroups({
   chatProvider?: WorkbenchChatProvider<ReactNode> | null | undefined;
   projectProvider?: WorkbenchProjectProvider<ReactNode> | null | undefined;
   sectionProvider?: WorkbenchSectionProvider<ReactNode> | null | undefined;
-  /** 聊天模式只列时间分组；工作模式保持置顶 / 项目 / 最近。 */
-  workspaceMode: WorkspaceMode;
   onNewChat: () => void;
   /** 从「最近」标题右侧发起的独立新会话（强制不绑定任何项目）。 */
   onNewRecentChat?: (() => void) | undefined;
@@ -89,24 +100,6 @@ export function NavigationGroups({
   });
   const [openToolMenu, setOpenToolMenu] = useState<"projects" | "recent" | null>(null);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
-  // 聊天模式的分组折叠状态与工作模式互不影响，默认全部展开；收起/展开会持久化，刷新后保持。
-  const [chatGroupExpanded, setChatGroupExpanded] = useState<Record<string, boolean>>(() => {
-    const saved = readChatGroupExpandedPref();
-    return {
-      "chat-today": saved.today ?? true,
-      "chat-yesterday": saved.yesterday ?? true,
-      "chat-last7": saved.last7 ?? true,
-    };
-  });
-  const toggleChatGroup = (groupId: string) => {
-    const next = { ...chatGroupExpanded, [groupId]: !(chatGroupExpanded[groupId] ?? true) };
-    setChatGroupExpanded(next);
-    writeChatGroupExpandedPref({
-      today: next["chat-today"] ?? true,
-      yesterday: next["chat-yesterday"] ?? true,
-      last7: next["chat-last7"] ?? true,
-    });
-  };
   const rootRef = useRef<HTMLDivElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const recentFilterTriggerRef = useRef<HTMLButtonElement>(null);
@@ -165,12 +158,20 @@ export function NavigationGroups({
     sectionIds,
     { pinnedSession: activeSessionPinned },
   );
+  const reveal = useSidebarReveal({
+    activeTargetId: activeChatSessionId ?? chatProvider?.getActiveDraftId?.() ?? null,
+    sessions: chatSessions, activeGroup: resolvedActiveGroupKey,
+    expanded, projects: projectExpanded, sections: sectionExpanded,
+    toggleBuiltin, toggleSection: toggleCustomSection, toggleProject: toggleProjectExpanded,
+  });
+  const { revealed, expanded: effectiveExpanded, sections: effectiveSections, projects: effectiveProjects } = reveal;
 
   // 侧栏行构建器所需的当前渲染状态与事件入口；`showActive` 决定该分组是否显示选中态。
   const createItemDeps = (showActive: boolean): ProjectItemDeps & SessionItemDeps => ({
     activeProjectId,
     activeView,
     activeChatSessionId,
+    revealSessionId: revealed?.id,
     showActive,
     onRowActivate: setActiveGroupKey,
     chatProvider,
@@ -179,8 +180,8 @@ export function NavigationGroups({
     onNewChatInProject,
     onSelectChatSession,
     attentionLabels: { approval: locale.awaitingApproval, question: locale.awaitingAnswer },
-    isProjectExpanded: (rowId) => projectExpanded[rowId] ?? true,
-    onToggleProjectExpanded: toggleProjectExpanded,
+    isProjectExpanded: (rowId) => effectiveProjects[rowId] ?? true,
+    onToggleProjectExpanded: reveal.toggleProject,
     onExpandProject: expandProject,
     onToggleProjectPin: (projectId) => {
       void projectProvider?.togglePinProject?.(projectId);
@@ -189,7 +190,27 @@ export function NavigationGroups({
     sessionListControl: sessionWindow.projectControl,
     pinProjectLabel: locale.pinProject,
     unpinProjectLabel: locale.unpinProject,
+    mainWorkspaceLabel: locale.mainWorkspace,
+    mainWorktreeLabel: locale.mainWorktree,
+    workspaceSessionCountLabel: locale.workspaceSessionCount,
+    worktreeUnavailableLabel: locale.worktreeUnavailable,
+    worktreesLoadFailedLabel: locale.worktreesLoadFailed,
+    newChatLabel: locale.newChat,
   });
+
+  // 默认展开的项目也需要加载真实工作树；重复项目副本只请求一次。
+  const requestedTreesRef = useRef<{ provider: typeof projectProvider; ids: Set<string> }>({ provider: projectProvider, ids: new Set() });
+  useEffect(() => {
+    if (!projectProvider?.getWorktrees || !projectProvider.loadWorktrees) return;
+    if (requestedTreesRef.current.provider !== projectProvider) {
+      requestedTreesRef.current = { provider: projectProvider, ids: new Set() };
+    }
+    const ids = collectWorktreeLoads(projects, sectionIds, effectiveExpanded, effectiveProjects, effectiveSections, requestedTreesRef.current.ids);
+    for (const id of ids) {
+      requestedTreesRef.current.ids.add(id);
+      void projectProvider.loadWorktrees(id);
+    }
+  }, [effectiveExpanded, effectiveProjects, effectiveSections, projectProvider, projects, sectionIds]);
 
   useEffect(() => {
     if (!openToolMenu) return;
@@ -274,8 +295,8 @@ export function NavigationGroups({
     sections,
     sectionProjects: projectGroups.inSection,
     chatSessions,
-    expanded,
-    sectionExpanded,
+    expanded: effectiveExpanded,
+    sectionExpanded: effectiveSections,
     resolvedActiveGroupKey,
     createItemDeps,
     projectTools,
@@ -283,8 +304,8 @@ export function NavigationGroups({
     canCreateProject: Boolean(renderCreateDialog),
     projectCount: sortedProjects.filter((project) => !project.isDefault).length,
     onCreateProject: () => setProjectDialogOpen(true),
-    onToggleSection: toggleCustomSection,
-    onToggleBuiltin: toggleBuiltin,
+    onToggleSection: reveal.toggleSection,
+    onToggleBuiltin: reveal.toggleBuiltin,
     onDropProjectToSection: handleDropToCustomSection,
     onDropProjectToPinned: handleDropToPinned,
     onDropProjectToProjects: handleDropToProjects,
@@ -301,41 +322,18 @@ export function NavigationGroups({
     onOpenProject,
     onNavigate,
   });
-  // 聊天模式：置顶 / 项目 / 最近 换成按时间分组的纯会话列表；工作模式保持原有分组。
-  const chatGroups = workspaceMode === "chatgpt"
-    ? buildChatTimeGroups({
-      sessions: chatSessions,
-      locale,
-      ...(onSelectChatSession ? { onSelectSession: onSelectChatSession } : {}),
-      expanded: (groupId) => chatGroupExpanded[groupId] ?? true,
-      onToggle: toggleChatGroup,
-      deps: {
-        projects,
-        chatSessions,
-        activeView,
-        activeProjectId,
-        activeChatSessionId,
-        chatProvider,
-        attentionLabels: { approval: locale.awaitingApproval, question: locale.awaitingAnswer },
-        onOpenProject,
-        onNavigate,
-      },
-    })
-    : [];
-  const groups: SidebarGroupConfig[] = workspaceMode === "chatgpt"
-    ? chatGroups
-    : [
+  const groups: SidebarGroupConfig[] = [
       ...projectGroupsConfig,
       buildRecentGroup({
         locale,
         items: recentItems,
-        expanded: expanded.recent,
-        onToggle: () => toggleBuiltin("recent"),
+      expanded: effectiveExpanded.recent,
+      onToggle: () => reveal.toggleBuiltin("recent"),
         tools: recentTools,
-        visibleCount: sessionWindow.recentVisibleCount(recentItems.length),
+      visibleCount: Math.max(sessionWindow.recentVisibleCount(recentItems.length), recentItems.findIndex((item) => item.id === revealed?.id) + 1),
         control: sessionWindow.recentControl(recentItems.length),
       }),
-    ];
+  ];
 
   return (
     <div

@@ -228,8 +228,8 @@ export class SubagentCoordinator {
         enableMemoryContext: kind !== "browser" && record.allowsTool?.("list_library_assets") !== false,
         maxSteps,
         getPermissionMode: () => {
-          if (record.item.mode === "browser") return "full";
-          return record.item.mode === "write" ? (record.parentApproval?.getPermissionMode() ?? "ask") : "ask";
+          // 浏览器工具也可能产生写入或执行动作，不能跳过父运行的审批模式。
+          return record.item.mode === "read" ? "ask" : (record.parentApproval?.getPermissionMode() ?? "ask");
         },
         signal: controller.signal,
         emit: (evt) => {
@@ -402,9 +402,11 @@ export class SubagentCoordinator {
   }
 
   async waitFor(ids: string[], sessionId: string): Promise<SubagentSummaryItem[]> {
-    const targets = ids
-      .map((id) => this.records.get(id))
-      .filter((r): r is SubagentRecord => Boolean(r && r.item.sessionId === sessionId));
+    const targets = ids.map((id) => {
+      const record = this.records.get(id);
+      if (!record || record.item.sessionId !== sessionId) throw new Error(`当前会话找不到子智能体：${id}`);
+      return record;
+    });
     await Promise.all(targets.map((r) => r.runningPromise));
     return targets.map((r) => r.item);
   }

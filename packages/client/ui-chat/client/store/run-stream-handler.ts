@@ -30,7 +30,16 @@ export function createRunStreamHandlers({
   onSettled,
 }: RunStreamContext): AgentStreamClientHandlers {
   const revealedBrowserPreviews = new Set<string>();
+  const syncedDelegationSteps = new Set<string>();
   const applyWorkbenchStep = (step: AgentStepItem, previousStep?: AgentStepItem) => {
+    if ((step.toolName === "delegate_worker" || step.toolName === "stop_worker") && (step.status === "running" || step.status === "done")) {
+      const syncKey = `${step.id}:${step.status}`;
+      if (!syncedDelegationSteps.has(syncKey)) {
+        syncedDelegationSteps.add(syncKey);
+        port.scheduleBackgroundRunPoll();
+        void port.refreshMeta();
+      }
+    }
     if (step.toolName === "browser_present" && step.status === "done") {
       if (port.getState().activeSessionId !== sessionId || revealedBrowserPreviews.has(step.id)) return;
       revealedBrowserPreviews.add(step.id);

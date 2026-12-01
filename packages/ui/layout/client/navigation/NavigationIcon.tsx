@@ -22,6 +22,7 @@ import {
   IconFolder,
   IconGitBranch,
   IconHelpCircle,
+  IconHome,
   IconHomeFilled,
   IconKeyboard,
   IconLayoutGrid,
@@ -49,7 +50,7 @@ type IconComponent = typeof IconHomeFilled;
 
 /** 限制工作台导航可以引用的图标名，确保名称能映射到共享图标集合。 */
 export type NavigationIconName =
-  | "home" | "images" | "scheduled" | "library" | "plugins" | "more" | "sites"
+  | "home" | "homeOutline" | "images" | "scheduled" | "library" | "plugins" | "more" | "sites"
   | "companion" | "bell" | "muted" | "search" | "newChat" | "project" | "filter" | "plus"
   | "pin" | "map" | "gpt" | "codeReview" | "openai" | "canva" | "data"
   | "chevronDown" | "chevronRight" | "arrowLeft" | "close" | "settings" | "palette" | "keyboard"
@@ -58,6 +59,7 @@ export type NavigationIconName =
 
 const icons: Record<NavigationIconName, IconComponent> = {
   home: IconHomeFilled,
+  homeOutline: IconHome,
   images: IconPhoto,
   scheduled: IconClock,
   library: IconBooks,

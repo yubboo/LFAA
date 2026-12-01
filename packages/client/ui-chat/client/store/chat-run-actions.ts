@@ -11,6 +11,7 @@ import {
   writeStoredSessionId,
 } from "./chat-preferences";
 import type { AgentPermissionMode, ChatSessionDetail } from "./chat-types";
+import { createSessionTab } from "./chat-workspace-tabs";
 import { enqueueMessage, moveQueuedAt, removeQueuedAt, updateQueuedAt } from "./chat-queue";
 import type { ChatStorePort } from "./chat-store-port";
 import type { MediaGenerationInput, MediaSource } from "@lfaa/client-ui-tool-media/client";
@@ -19,7 +20,7 @@ import { extractGroupMentions, startGroupTurnStream, type GroupTurnStreamHandle 
 
 export class ChatRunActions {
   private streamClient: AgentStreamClient | null = null;
-  private groupStream: GroupTurnStreamHandle | null = null;
+  private readonly groupStreams = new Map<string, GroupTurnStreamHandle>();
   private readonly settledTimers = new Set<ReturnType<typeof setTimeout>>();
   private permissionUpdate = Promise.resolve();
 
@@ -152,16 +153,17 @@ export class ChatRunActions {
     const trimmed = text.trim();
     const state = this.port.getState();
     if (!trimmed || state.runningRunId || state.submittingMessage) return;
+    const origin = { sessionId: state.activeSession?.id ?? null };
     this.port.patchState({ submittingMessage: true });
     try {
-      await this.startMessage(trimmed, skillIds, referenceSources, attachmentIds);
+      await this.startMessage(trimmed, skillIds, referenceSources, attachmentIds, undefined, state, origin);
     } catch (error) {
       // 工作区占用（409）等启动失败在这里落到全局提示，输入框负责恢复草稿。
       const code = (error as { code?: string }).code;
-      this.port.patchState({
-        errorMessage: error instanceof Error ? error.message : String(error),
-        workspaceConflict: code === "workspace_busy",
-      });
+      if (this.port.getState().activeChatTabId === state.activeChatTabId || this.isActiveSession(origin.sessionId)) {
+        this.port.patchState({ errorMessage: error instanceof Error ? error.message : String(error), workspaceConflict: code === "workspace_busy" });
+      }
+      if (error instanceof Error && origin.sessionId) Object.assign(error, { originSessionId: origin.sessionId });
       throw error;
     } finally {
       this.port.patchState({ submittingMessage: false });
@@ -169,19 +171,19 @@ export class ChatRunActions {
   }
 
   /** 确保存在打开的会话：新会话草稿首次发送时自动创建，供普通消息与媒体直连共用。 */
-  private async ensureActiveSession(): Promise<ChatSessionDetail> {
-    const session = this.port.getState().activeSession;
+  private async ensureActiveSession(source = this.port.getState()): Promise<ChatSessionDetail> {
+    const session = source.activeSession;
     if (session) return session;
-    const draftSession = this.port.getState().draftSession;
-    const draftTeam = this.port.getState().draftTeam;
+    const draftSession = source.draftSession;
+    const draftTeam = source.draftTeam;
     const isDraftGroup = Boolean(draftTeam && draftTeam.agentIds.length >= 2);
     const created = await fetchJson<{ session: ChatSessionDetail }>("/api/chat/sessions", {
       method: "POST",
       body: JSON.stringify({
-        projectId: this.port.getState().draftProjectId,
-        sectionId: this.port.getState().draftSectionId,
-        sessionPreset: this.port.getState().draftSessionPreset,
-        ...(this.port.getState().draftWorktree ? { worktreeId: this.port.getState().draftWorktree?.id } : {}),
+        projectId: source.draftProjectId,
+        sectionId: source.draftSectionId,
+        sessionPreset: source.draftSessionPreset,
+        ...(source.draftWorktree ? { worktreeId: source.draftWorktree.id } : {}),
         ...(isDraftGroup && draftTeam
           ? {
               kind: "group",
@@ -196,66 +198,67 @@ export class ChatRunActions {
             : {}),
       }),
     });
-    // 新会话首次落库后立即持久化活动会话 ID，避免 Vite HMR 或 F5 刷新后被踢回空白「新聊天」。
-    writeStoredSessionId(created.session.id);
-    writeStoredDraftActive(false);
-    writeStoredDraftProjectId(created.session.projectId);
-    writeStoredDraftSectionId(created.session.sectionId);
-    const exitingDraft = beginDraftExit(this.port, draftSession);
+    const current = this.port.getState();
+    const originTab = current.chatTabs.find((tab) => tab.id === source.activeChatTabId && tab.kind === "draft");
+    const sessionTab = { ...createSessionTab(created.session.id), hasDraft: originTab?.hasDraft ?? false };
+    const chatTabs = originTab ? current.chatTabs.map((tab) => tab.id === originTab.id ? sessionTab : tab) : current.chatTabs;
+    const stillActive = Boolean(originTab && current.activeChatTabId === originTab.id);
+    if (stillActive) {
+      writeStoredSessionId(created.session.id);
+      writeStoredDraftActive(false);
+      writeStoredDraftProjectId(created.session.projectId);
+      writeStoredDraftSectionId(created.session.sectionId);
+    }
+    const exitingDraft = stillActive ? beginDraftExit(this.port, draftSession) : null;
     this.port.patchState({
-      activeSessionId: created.session.id,
-      activeSession: created.session,
-      // 草稿首次落库后由真实会话行接管；退场行先收起，输入区草稿记忆随发送清空。
-      draftSession: null,
+      chatTabs,
+      ...(stillActive ? { activeChatTabId: sessionTab.id, activeSessionId: created.session.id, activeSession: created.session,
+        draftSession: null, draftSessionPreset: undefined, draftWorktree: undefined, draftTeam: undefined } : {}),
       ...(exitingDraft ? { exitingDraftSession: exitingDraft } : {}),
-      draftSessionPreset: undefined,
-      draftWorktree: undefined,
-      draftTeam: undefined,
-      sessions: [created.session, ...this.port.getState().sessions],
+      sessions: [created.session, ...current.sessions.filter((item) => item.id !== created.session.id)],
     });
     return created.session;
   }
 
-  private async startMessage(trimmed: string, skillIds?: string[], referenceSources?: MediaSource[], attachmentIds?: string[], continuation?: { assistantMessageId: string }): Promise<void> {
+  private async startMessage(trimmed: string, skillIds?: string[], referenceSources?: MediaSource[], attachmentIds?: string[], continuation?: { assistantMessageId: string }, source = this.port.getState(), origin?: { sessionId: string | null }): Promise<void> {
     this.port.patchState({ errorMessage: "", pendingApproval: null, workspaceConflict: false });
 
-    const session = await this.ensureActiveSession();
+    const session = await this.ensureActiveSession(source);
+    if (origin) origin.sessionId = session.id;
     // 用户已经用新消息回应，之前那条会话的「待回答」徽标立即撤下。
     this.port.markAttentionResolved(session.id);
 
     // 同一主聊天会话有 ≥2 位协作 Agent 时，自动走多 Agent 流式编排通道，界面与单聊完全统一。
     if (!continuation && session.kind === "group" && session.group && session.group.agentIds.length >= 2) {
-      this.groupStream?.dispose();
       const mentions = extractGroupMentions(trimmed, session.group.agentIds);
-      const runState = this.port.getState();
       const handle = await startGroupTurnStream({
         port: this.port,
         sessionId: session.id,
         userMessage: trimmed,
         mentions,
-        permissionMode: runState.permissionMode,
-        reasoningEffort: runState.reasoningLevel,
+        permissionMode: source.permissionMode,
+        reasoningEffort: source.reasoningLevel,
         onClosed: () => {
-          if (this.groupStream === handle) this.groupStream = null;
+          if (this.groupStreams.get(session.id) === handle) this.groupStreams.delete(session.id);
         },
       });
-      this.groupStream = handle;
+      this.groupStreams.set(session.id, handle);
       return;
     }
 
-    const startingMode = this.port.getState().permissionMode;
-    const selectedProfileId = this.port.getState().activeProfileId;
+    const startingMode = source.permissionMode;
+    const selectedProfileId = source.activeProfileId;
     // 单聊绑定的外部 CLI 不受默认 LLM 覆盖；用户显式选择另一个 CLI 时仍按本轮选择执行。
     const activeProfileId = session.agentId?.startsWith("cli:") && !selectedProfileId.startsWith("cli:")
       ? undefined
       : selectedProfileId;
     const runOptions = {
       ...(activeProfileId ? { profileId: activeProfileId } : {}),
-      reasoningEffort: this.port.getState().reasoningLevel,
+      reasoningEffort: source.reasoningLevel,
       permissionMode: startingMode,
       // 追问建议跟本轮回复一起生成，避免回复后再发一次请求造成迟到挂载与滚动跳动。
       withSuggestions: true,
-      repeatToolThresholds: this.port.getState().generalSettings.repeatToolThresholds,
+      repeatToolThresholds: source.generalSettings.repeatToolThresholds,
       ...(skillIds && skillIds.length > 0 ? { skillIds } : {}),
       ...(referenceSources?.length ? { referenceSources } : {}),
       ...(attachmentIds?.length ? { attachmentIds } : {}),
@@ -270,23 +273,21 @@ export class ChatRunActions {
       },
     );
 
-    this.port.patchState({ runningRunId: started.runId });
     this.port.markSessionRunning(session.id, true);
-    if (this.port.getState().permissionMode !== startingMode) {
+    if (this.isActiveSession(session.id)) this.port.patchState({ runningRunId: started.runId });
+    if (this.isActiveSession(session.id) && this.port.getState().permissionMode !== startingMode) {
       try {
         await this.updateRunPermission(started.runId, this.port.getState().permissionMode);
       } catch (error) {
         this.port.patchState({ errorMessage: error instanceof Error ? error.message : String(error) });
       }
     }
-    const detail = await fetchJson<{ session: ChatSessionDetail }>(`/api/chat/sessions/${encodeURIComponent(session.id)}`);
-    this.port.patchState({
-      activeSession: detail.session,
+    const detail = await fetchJson<{ session: ChatSessionDetail }>(`/api/chat/sessions/${encodeURIComponent(session.id)}`).catch(() => null);
+    if (detail) this.port.patchState({
+      ...(this.isActiveSession(session.id) ? { activeSession: detail.session, runningRunId: started.runId } : {}),
       sessions: this.port.getState().sessions.map((s) => (s.id === detail.session.id ? detail.session : s)),
-      runningRunId: started.runId,
     });
-
-    this.subscribeRunEvents(started.runId, session.id, started.assistantMessageId);
+    if (this.isActiveSession(session.id)) this.subscribeRunEvents(started.runId, session.id, started.assistantMessageId);
   }
 
   // 将 Host 的增量、工具和审批事件归并到当前会话，终止后回收运行状态；回调实现在 run-stream-handler.ts。
@@ -364,7 +365,7 @@ export class ChatRunActions {
   async abortActiveRun(): Promise<void> {
     const runId = this.port.getState().runningRunId;
     if (!runId) return;
-    if (this.groupStream && this.groupStream.turnId === runId) {
+    if ([...this.groupStreams.values()].some((stream) => stream.turnId === runId)) {
       await fetchJson(`/api/group/turns/${encodeURIComponent(runId)}/abort`, { method: "POST" });
       return;
     }
@@ -373,6 +374,11 @@ export class ChatRunActions {
 
   /** 恢复会话中仍在运行的 Host 任务：登记运行并重新订阅事件流。 */
   async resumeRun(sessionId: string): Promise<void> {
+    const group = this.groupStreams.get(sessionId);
+    if (group && this.isActiveSession(sessionId)) {
+      this.port.patchState({ runningRunId: group.turnId });
+      return;
+    }
     const active = await fetchJson<{
       run: { runId: string; assistantMessageId: string; status: string } | null;
     }>(`/api/agent/sessions/${encodeURIComponent(sessionId)}/active-run`).catch(() => null);
@@ -397,13 +403,20 @@ export class ChatRunActions {
   detachActiveStream(): void {
     this.streamClient?.dispose();
     this.streamClient = null;
-    this.groupStream?.dispose();
-    this.groupStream = null;
     for (const timer of this.settledTimers) clearTimeout(timer);
     this.settledTimers.clear();
   }
 
   dispose(): void {
     this.detachActiveStream();
+    for (const stream of this.groupStreams.values()) stream.dispose();
+    this.groupStreams.clear();
+  }
+
+  /** 详情返回期间标签可能已切走，只有仍选中同一会话才允许写入活动区。 */
+  private isActiveSession(sessionId: string | null): boolean {
+    const state = this.port.getState();
+    return Boolean(sessionId && state.activeSessionId === sessionId
+      && (state.chatTabs.length === 0 || state.activeChatTabId === `session:${sessionId}`));
   }
 }

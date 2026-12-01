@@ -16,7 +16,7 @@ export function ConfigureModelTrigger({
   compact?: boolean;
   onOpenSettings: () => void;
 }) {
-  const configureLabel = isZh ? "未配置模型 · 去配置卡片" : "Configure Model";
+  const configureLabel = isZh ? "执行配置：未配置模型" : "Execution: configure model";
   const reasoningHint = shortcutHint("composer.reasoning");
   return (
     <HoverTip label={configureLabel} shortcut={reasoningHint}>
@@ -42,6 +42,8 @@ export function ModelReasoningTrigger({
   activeModelId,
   activeLevelLabel,
   reasoningMode,
+  cliOverride = false,
+  cliSelected = false,
   compact = false,
   onToggle,
 }: {
@@ -50,23 +52,25 @@ export function ModelReasoningTrigger({
   activeModelId: string;
   activeLevelLabel: string;
   reasoningMode: ModelCapabilityItem["reasoningMode"];
+  cliOverride?: boolean;
+  cliSelected?: boolean;
   /** 聊天模式只留芯片图标：模型 ID 与强度收进 aria-description 与悬浮提示。 */
   compact?: boolean;
   onToggle: () => void;
 }) {
   return (
-    <HoverTip label={isZh ? "选择模型与推理强度" : "Model and reasoning"} shortcut={shortcutHint("composer.reasoning")} disabled={isOpen}>
+    <HoverTip label={isZh ? "选择执行配置" : "Execution settings"} shortcut={shortcutHint("composer.reasoning")} disabled={isOpen}>
       <button
         type="button"
         className={styles.triggerPill}
         data-compact={compact || undefined}
-        aria-label={isZh ? "选择模型" : "Select model"}
+        aria-label={cliOverride ? (isZh ? `本轮 CLI：${activeModelId}` : `This turn CLI: ${activeModelId}`) : (isZh ? "执行配置" : "Execution settings")}
         aria-description={[activeModelId, activeLevelLabel].filter(Boolean).join(" · ")}
         aria-expanded={isOpen}
         onClick={onToggle}
       >
         <IconCpu size={14} className={styles.modelIcon} aria-hidden="true" />
-        {!compact && <span className={styles.modelLabel}>{activeModelId}</span>}
+        {!compact && <span className={styles.modelLabel}>{cliOverride ? (isZh ? "本轮 CLI：" : "This turn CLI: ") : cliSelected ? (isZh ? "执行配置 CLI：" : "Execution CLI: ") : (isZh ? "模型配置：" : "Model setting: ")}{activeModelId}</span>}
         {!compact && reasoningMode === "effort" && activeLevelLabel && (
           <span className={styles.reasoningLabel}>{activeLevelLabel}</span>
         )}

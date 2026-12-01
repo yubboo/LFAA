@@ -41,13 +41,13 @@ function render(steps: AgentStepItem[]) {
   }));
 }
 
-test("同轮包含命令与清单时，摘要并列两项真实动作并显示清单进度", () => {
+test("同轮包含命令与清单时，折叠摘要并列两项真实动作", () => {
   const html = render([
     step({ id: "cmd", toolName: "run_command", status: "done", timestamp: 3 }),
     step({ id: "todo", toolName: "todo_write", todos: TODOS, timestamp: 4 }),
   ]);
-  assert.match(html, /已运行命令/u);
-  assert.match(html, /已更新任务清单（完成 1 \/ 共 2）/u);
+  assert.match(html, /运行了命令/u);
+  assert.match(html, /更新了任务清单/u);
   assert.doesNotMatch(html, /项操作/u);
 });
 

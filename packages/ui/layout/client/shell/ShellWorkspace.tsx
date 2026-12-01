@@ -1,7 +1,6 @@
 // 渲染四栏 Shell 中央工作区：顶部栏、插件视图、项目视图、欢迎页与功能占位页。
 import { WORKBENCH_REGIONS } from "../../contract/index";
 import type { LocaleMessages } from "../locales";
-import type { WorkspaceMode } from "../navigation/navigation";
 import { resolveViewLabel } from "../navigation/workbench-domains";
 import type { WorkbenchSnapshot } from "../workbench-service";
 import { WorkspaceBar } from "./WorkspaceBar";
@@ -13,7 +12,6 @@ export function ShellWorkspace({
   snapshot,
   locale,
   view,
-  mode,
   workspaceNotice,
   isCompact,
   isRightMaximized,
@@ -29,7 +27,6 @@ export function ShellWorkspace({
   locale: LocaleMessages;
   /** 中央列要呈现的视图；设置弹窗打开时仍传入背景视图，使工作区停在原页面。 */
   view?: string;
-  mode: WorkspaceMode;
   workspaceNotice: string;
   isCompact: boolean;
   isRightMaximized: boolean;
@@ -99,7 +96,6 @@ export function ShellWorkspace({
           <section className={styles.page} aria-busy="true" />
         ) : shownView === "workspace" ? (
           <section className={styles.welcome} aria-labelledby="workspace-title">
-            <p className={styles.welcomeLabel}>{mode === "chatgpt" ? locale.chatModeTitle : locale.codexModeTitle}</p>
             <h1 id="workspace-title">{locale.headline}</h1>
             <p className={styles.introduction} role={workspaceNotice ? "status" : undefined}>{workspaceNotice || locale.introduction}</p>
           </section>

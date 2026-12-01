@@ -1,6 +1,6 @@
 // 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { IconAlertCircle, IconLoader2, IconX } from "@tabler/icons-react";
+import { IconAlertCircle, IconBrandChrome, IconGitPullRequest, IconLoader2, IconTerminal2, IconX } from "@tabler/icons-react";
 import { ConfirmDialog } from "@lfaa/ui-primitives/client";
 import { ChatNewTabMenu } from "./ChatNewTabMenu";
 import type { ChatClientStore } from "../store/chat-store";
@@ -8,6 +8,7 @@ import type { ChatStoreSnapshot, ChatWorkspaceTab } from "../store/chat-types";
 import { useChatSelector } from "../store/use-chat-selector";
 import { timelineMessages } from "../locales";
 import { clearComposerDraft, composerDraftScope } from "../composer/composer-draft-memory";
+import { filterTabsForWorkspace, resolveActiveWorkspaceKey } from "../store/workspace-scope";
 import styles from "./ChatSessionTabs.module.css";
 
 export const CHAT_WORKSPACE_PANEL_ID = "lfaa-chat-workspace-panel";
@@ -17,8 +18,9 @@ export function chatWorkspaceTabDomId(tabId: string): string {
 }
 
 function selectSessionTabs(snapshot: ChatStoreSnapshot) {
+  const workspaceKey = resolveActiveWorkspaceKey(snapshot);
   return {
-    tabs: snapshot.chatTabs,
+    tabs: filterTabsForWorkspace(snapshot.chatTabs, workspaceKey, snapshot.sessions, snapshot.activeSession),
     activeTabId: snapshot.activeChatTabId,
     sessions: snapshot.sessions,
     runningSessionIds: snapshot.runningSessionIds,
@@ -39,9 +41,16 @@ function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>, index: number, co
 }
 
 function tabScope(tab: ChatWorkspaceTab): string {
+  if (tab.kind === "tool") return "";
   return tab.kind === "session"
     ? composerDraftScope({ sessionId: tab.sessionId })
     : composerDraftScope({ draftId: tab.draftId, projectId: tab.projectId });
+}
+
+function toolTabTitle(contentType: "terminal" | "diff" | "browser", isZh: boolean): string {
+  if (contentType === "terminal") return isZh ? "终端" : "Terminal";
+  if (contentType === "diff") return isZh ? "代码审查" : "Diff";
+  return isZh ? "浏览器" : "Browser";
 }
 
 /** 标签组件独立订阅会话元信息，流式正文更新不会重建整个聊天工作区。 */
@@ -101,7 +110,8 @@ export function ChatSessionTabs({
       setClosingTab(tab);
       return;
     }
-    void clearComposerDraft(tabScope(tab));
+    const scope = tabScope(tab);
+    if (scope) void clearComposerDraft(scope);
     store.closeChatTab(tab.id);
   };
 
@@ -119,12 +129,17 @@ export function ChatSessionTabs({
           {state.tabs.map((tab, index) => {
             const selected = tab.id === state.activeTabId;
             const session = tab.kind === "session" ? state.sessions.find((item) => item.id === tab.sessionId) : null;
-            const title = session?.title || newChatLabel;
+            const title = tab.kind === "tool"
+              ? toolTabTitle(tab.contentType, isZh)
+              : (session?.title || newChatLabel);
             const running = tab.kind === "session" && state.runningSessionIds.includes(tab.sessionId);
             const attention = tab.kind === "session"
               && state.showAttention
               && !session?.muted
               && state.attention.some((item) => item.sessionId === tab.sessionId);
+            const ToolIcon = tab.kind === "tool"
+              ? (tab.contentType === "terminal" ? IconTerminal2 : tab.contentType === "diff" ? IconGitPullRequest : IconBrandChrome)
+              : null;
             return (
               <div key={tab.id} className={styles.group} data-selected={selected}>
                 <button
@@ -139,8 +154,15 @@ export function ChatSessionTabs({
                   tabIndex={selected ? 0 : -1}
                   title={title}
                   onClick={() => void store.activateChatTab(tab.id)}
+                  onAuxClick={(event) => {
+                    if (event.button === 1) {
+                      event.preventDefault();
+                      closeTab(tab);
+                    }
+                  }}
                   onKeyDown={(event) => moveTabFocus(event, index, state.tabs.length, tabStrip.current)}
                 >
+                  {ToolIcon && <ToolIcon size={14} aria-hidden="true" />}
                   {running && <IconLoader2 className={styles.running} size={14} aria-hidden="true" />}
                   {!running && attention && <IconAlertCircle className={styles.attention} size={14} aria-hidden="true" />}
                   <span className={styles.title}>{title}</span>

@@ -32,7 +32,7 @@ export interface ShotTask {
   width?: number;
   height?: number;
   theme?: "light" | "dark";
-  fixture?: "canvas" | "canvas-empty" | "file-activity";
+  fixture?: "canvas" | "canvas-empty" | "file-activity" | "workspace";
   steps?: ShotStep[];
   /** 需要看到滚动条的任务：用不带 --hide-scrollbars 的浏览器实例出图。 */
   scrollbars?: boolean;
@@ -70,6 +70,27 @@ function settingsTask(name: string, description: string, steps: ShotStep[] = [],
 }
 
 export const TASKS: ShotTask[] = [
+  { name: "unified-workspace-dark", group: "app", description: "项目、工作树与会话联动（深色）", theme: "dark", fixture: "workspace" },
+  { name: "unified-workspace-light", group: "app", description: "项目、工作树与会话联动（浅色）", theme: "light", fixture: "workspace" },
+  { name: "unified-workspace-narrow", group: "app", description: "项目、工作树与会话联动（窄屏）", theme: "dark", fixture: "workspace", width: 1024, height: 768 },
+  { name: "unified-workspace-mobile", group: "app", description: "统一工作空间（手机）", theme: "light", fixture: "workspace", width: 390, height: 844 },
+  { name: "unified-worktree-dialog-dark", group: "app", description: "新建工作树弹窗（深色）", theme: "dark", fixture: "workspace", steps: [
+    { hover: "text=示例项目" }, { click: '[data-project-more="shot-workspace-project"]' },
+    { click: '[role="menuitem"]:has-text("新建工作树会话")' }, { wait: 500 },
+  ] },
+  { name: "unified-worktree-dialog-light", group: "app", description: "新建工作树弹窗（浅色）", theme: "light", fixture: "workspace", steps: [
+    { hover: "text=示例项目" }, { click: '[data-project-more="shot-workspace-project"]' },
+    { click: '[role="menuitem"]:has-text("新建工作树会话")' }, { wait: 500 },
+  ] },
+  { name: "unified-worktree-dialog-narrow", group: "app", description: "新建工作树弹窗（窄屏）", theme: "dark", fixture: "workspace", width: 1024, height: 768, steps: [
+    { hover: "text=示例项目" }, { click: '[data-project-more="shot-workspace-project"]' },
+    { click: '[role="menuitem"]:has-text("新建工作树会话")' }, { wait: 500 },
+  ] },
+  { name: "unified-worktree-dialog-mobile", group: "app", description: "新建工作树弹窗（手机）", theme: "light", fixture: "workspace", width: 390, height: 844, steps: [
+    { click: 'button[aria-label="展开左二会话项目菜单栏"]' }, { wait: 600 }, { hover: "text=示例项目" },
+    { click: '[data-project-more="shot-workspace-project"]' },
+    { click: '[role="menuitem"]:has-text("新建工作树会话")' }, { wait: 500 },
+  ] },
   { name: "infinite-canvas-empty-dark", group: "app", description: "空画布引导和模板叠层（深色）", theme: "dark", fixture: "canvas-empty",
     steps: [...OPEN_CANVAS, { hover: 'button[aria-expanded]:has-text("模型提示词")' }] },
   { name: "infinite-canvas-empty-light", group: "app", description: "空画布引导和模板叠层（浅色）", theme: "light", fixture: "canvas-empty", steps: OPEN_CANVAS },
@@ -236,14 +257,14 @@ export const TASKS: ShotTask[] = [
     group: "app",
     description: "深色下展开输入框内的 Agent 选择器",
     theme: "dark",
-    steps: [{ clickText: "新聊天" }, { wait: 1200 }, { click: 'button[aria-label="选择协作 Agent"]' }, { wait: 350 }],
+    steps: [{ clickText: "新聊天" }, { wait: 1200 }, { click: 'button[aria-label^="会话成员："]' }, { wait: 350 }],
   },
   {
     name: "app-agent-picker-light",
     group: "app",
     description: "浅色下展开输入框内的 Agent 选择器",
     theme: "light",
-    steps: [{ clickText: "新聊天" }, { wait: 1200 }, { click: 'button[aria-label="选择协作 Agent"]' }, { wait: 350 }],
+    steps: [{ clickText: "新聊天" }, { wait: 1200 }, { click: 'button[aria-label^="会话成员："]' }, { wait: 350 }],
   },
   {
     name: "app-agent-picker-narrow",
@@ -252,7 +273,7 @@ export const TASKS: ShotTask[] = [
     theme: "dark",
     width: 390,
     height: 844,
-    steps: [{ wait: 1200 }, { click: 'button[aria-label="选择协作 Agent"]' }, { wait: 350 }],
+    steps: [{ wait: 1200 }, { click: 'button[aria-label^="会话成员："]' }, { wait: 350 }],
   },
   {
     name: "app-agent-dispatch-dark",
@@ -340,66 +361,38 @@ export const TASKS: ShotTask[] = [
     height: 800,
     steps: [{ click: 'button[aria-label="更多"]' }, { wait: 400 }],
   },
-  // 模式卡片：与账号卡片同一套宽度/密度，展开后不越出左二栏。
-  {
-    name: "app-mode-menu-dark",
-    group: "app",
-    description: "深色下展开模式卡片（卡片落在左二栏内）",
-    theme: "dark",
-    steps: [{ click: 'button[aria-label="工作区模式"]' }, { wait: 500 }],
-  },
-  {
-    name: "app-mode-menu-light",
-    group: "app",
-    description: "浅色下展开模式卡片（卡片落在左二栏内）",
-    theme: "light",
-    steps: [{ click: 'button[aria-label="工作区模式"]' }, { wait: 500 }],
-  },
-  {
-    name: "app-mode-menu-narrow",
-    group: "app",
-    description: "1024 窄窗展开模式卡片（窄栏下只留模式名与选中勾）",
-    theme: "dark",
-    width: 1024,
-    height: 800,
-    steps: [{ click: 'button[aria-label="工作区模式"]' }, { wait: 500 }],
-  },
-  // 中心区「工作」形态：分段切到工作后，输入栏应带项目、权限与会话模式全套入口。
+  // 中心区统一工作空间：输入栏保留项目、权限和执行配置入口。
   {
     name: "app-center-work",
     group: "app",
-    description: "中心区「工作」形态（项目 / 权限 / 会话模式全量输入栏）",
+    description: "统一工作空间输入栏（项目与权限）",
     theme: "dark",
-    steps: [{ clickText: "工作" }, { wait: 800 }],
+    steps: [{ wait: 800 }],
   },
-  // 项目内空会话的范围提示条：只在「工作」模式出现，聊天模式不该有。
+  // 项目内空会话保留项目范围提示条。
   {
     name: "app-center-work-project",
     group: "app",
-    description: "项目内「工作」模式：输入栏上方的项目范围提示条（深色）",
+    description: "项目内输入栏与项目范围提示条（深色）",
     theme: "dark",
     steps: [
       { hover: "text=app1" },
       { wait: 500 },
       { click: 'button[aria-label^="在该项目里开新聊天"]' },
       { wait: 1100 },
-      { clickText: "工作" },
-      { wait: 800 },
     ],
   },
-  // 收窄右栏后中间栏只剩约 400px：项目/位置并入输入卡片头行，模式与模型收成图标且工具栏不溢出。
+  // 收窄右栏后检查项目与模型入口不溢出。
   {
     name: "app-center-work-narrow",
     group: "app",
-    description: "窄中间栏「工作」输入栏（图标化模式/模型，位置/项目在卡片头行）",
+    description: "窄中间栏输入栏（项目与模型入口）",
     theme: "dark",
     steps: [
       { hover: "text=app1" },
       { wait: 500 },
       { click: 'button[aria-label^="在该项目里开新聊天"]' },
       { wait: 1100 },
-      { clickText: "工作" },
-      { wait: 800 },
       { drag: '[data-resize-side="right"]', toX: 760 },
       { wait: 800 },
     ],
@@ -407,15 +400,13 @@ export const TASKS: ShotTask[] = [
   {
     name: "app-center-work-narrow-light",
     group: "app",
-    description: "窄中间栏「工作」输入栏（浅色）",
+    description: "窄中间栏输入栏（浅色）",
     theme: "light",
     steps: [
       { hover: "text=app1" },
       { wait: 500 },
       { click: 'button[aria-label^="在该项目里开新聊天"]' },
       { wait: 1100 },
-      { clickText: "工作" },
-      { wait: 800 },
       { drag: '[data-resize-side="right"]', toX: 760 },
       { wait: 800 },
     ],
@@ -423,21 +414,19 @@ export const TASKS: ShotTask[] = [
   {
     name: "app-center-work-project-light",
     group: "app",
-    description: "项目内「工作」模式：输入栏上方的项目范围提示条（浅色）",
+    description: "项目内输入栏与项目范围提示条（浅色）",
     theme: "light",
     steps: [
       { hover: "text=app1" },
       { wait: 500 },
       { click: 'button[aria-label^="在该项目里开新聊天"]' },
       { wait: 1100 },
-      { clickText: "工作" },
-      { wait: 800 },
     ],
   },
   {
     name: "app-center-chat-project",
     group: "app",
-    description: "项目内「聊天」模式：不应出现项目范围提示条",
+    description: "项目内新会话（浅色）",
     theme: "light",
     steps: [
       { hover: "text=app1" },

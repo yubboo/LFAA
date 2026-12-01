@@ -28,4 +28,6 @@ This package lives in `packages/workspace/worktree`.
 
 ## Dev Note
 
-None.
+Repository information includes the current commit, local branch tips and target parent directory. When a client supplies an expected base commit, creation rejects a changed ref rather than silently using a different baseline. Uncommitted changes stay in the original checkout.
+
+The optional repository query supports the sidebar by returning a null branch when it cannot be determined; the default query retains its existing error responses.

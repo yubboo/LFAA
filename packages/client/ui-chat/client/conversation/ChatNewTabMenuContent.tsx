@@ -15,19 +15,36 @@ import type { ChatSearchResult, ChatStoreSnapshot, ChatWorkspaceTab } from "../s
 import { useChatSelector } from "../store/use-chat-selector";
 import { useTeamMemberOptions } from "../composer/SessionMembersPicker";
 import { timelineMessages } from "../locales";
+import {
+  filterTabsForWorkspace,
+  parseWorkspaceKey,
+  resolveActiveWorkspaceKey,
+  resolveActiveWorkspaceWorktree,
+  sessionWorkspaceKey,
+} from "../store/workspace-scope";
 import styles from "./ChatNewTabMenuContent.module.css";
 
 function selectLauncherState(snapshot: ChatStoreSnapshot) {
+  const workspaceKey = resolveActiveWorkspaceKey(snapshot);
+  const parsed = parseWorkspaceKey(workspaceKey);
+  const activeWorktree = resolveActiveWorkspaceWorktree(snapshot);
   return {
-    tabs: snapshot.chatTabs,
+    workspaceKey,
+    tabs: filterTabsForWorkspace(snapshot.chatTabs, workspaceKey, snapshot.sessions, snapshot.activeSession),
     activeTabId: snapshot.activeChatTabId,
     sessions: snapshot.sessions,
-    activeProjectId: snapshot.activeSession?.projectId ?? snapshot.draftProjectId,
+    activeProjectId: parsed.projectId ?? snapshot.activeSession?.projectId ?? snapshot.draftProjectId,
     activeSectionId: snapshot.activeSession?.sectionId ?? snapshot.draftSectionId,
+    activeWorktree,
   };
 }
 
-function tabTitle(tab: ChatWorkspaceTab, sessions: ChatStoreSnapshot["sessions"], newChatLabel: string): string {
+function tabTitle(tab: ChatWorkspaceTab, sessions: ChatStoreSnapshot["sessions"], newChatLabel: string, isZh: boolean): string {
+  if (tab.kind === "tool") {
+    return tab.contentType === "terminal" ? (isZh ? "终端" : "Terminal")
+      : tab.contentType === "diff" ? (isZh ? "代码审查" : "Diff")
+        : (isZh ? "浏览器" : "Browser");
+  }
   if (tab.kind === "draft") return newChatLabel;
   return sessions.find((session) => session.id === tab.sessionId)?.title || newChatLabel;
 }
@@ -58,12 +75,16 @@ export function ChatNewTabMenuContent({
   const normalized = query.trim().toLocaleLowerCase();
   const visibleAgents = agents.filter((agent) => agent.name.toLocaleLowerCase().includes(normalized));
   const openSessionIds = new Set(state.tabs.flatMap((tab) => tab.kind === "session" ? [tab.sessionId] : []));
-  const openTabs = state.tabs.filter((tab) => tabTitle(tab, state.sessions, newChatLabel).toLocaleLowerCase().includes(normalized));
+  const openTabs = state.tabs.filter((tab) => tabTitle(tab, state.sessions, newChatLabel, isZh).toLocaleLowerCase().includes(normalized));
   const recentSessions = normalized
     ? buildSearchItems(searchResults, openSessionIds)
     : [...state.sessions]
       .filter((session) => !session.archived && !openSessionIds.has(session.id))
-      .sort((left, right) => right.updatedAt - left.updatedAt)
+      .sort((left, right) => {
+        const leftSame = sessionWorkspaceKey(left) === state.workspaceKey ? 1 : 0;
+        const rightSame = sessionWorkspaceKey(right) === state.workspaceKey ? 1 : 0;
+        return rightSame - leftSame || right.updatedAt - left.updatedAt;
+      })
       .slice(0, 5)
       .map((session) => ({ sessionId: session.id, title: session.title, snippet: "" }));
 
@@ -90,7 +111,11 @@ export function ChatNewTabMenuContent({
   }, [normalized, query, store]);
 
   const createChat = (agentId?: string) => {
-    store.startNewChatDraft({ projectId: state.activeProjectId, sectionId: state.activeSectionId });
+    store.startNewChatDraft({
+      projectId: state.activeProjectId,
+      sectionId: state.activeSectionId,
+      ...(state.activeWorktree ? { worktree: state.activeWorktree } : {}),
+    });
     if (agentId) void store.setSessionTeam({ agentIds: [agentId], memberRoles: {} });
     close();
   };
@@ -107,7 +132,16 @@ export function ChatNewTabMenuContent({
   };
 
   const openPanel = (kind: "terminal" | "browser" | "review") => {
-    onOpenWorkbenchPanel(kind);
+    const contentType = kind === "review" ? "diff" : kind;
+    if (typeof store.openWorkspaceToolTab === "function") {
+      store.openWorkspaceToolTab({
+        contentType,
+        projectId: state.activeProjectId,
+        ...(state.activeWorktree ? { worktree: state.activeWorktree } : {}),
+      });
+    } else {
+      onOpenWorkbenchPanel(kind);
+    }
     close();
   };
 
@@ -147,7 +181,7 @@ export function ChatNewTabMenuContent({
             {openTabs.map((tab) => (
               <button key={tab.id} type="button" className={styles.result} data-active={tab.id === state.activeTabId} onClick={() => openTab(tab)}>
                 <IconRobot size={16} aria-hidden="true" />
-                <span className={styles.resultTitle}>{tabTitle(tab, state.sessions, newChatLabel)}</span>
+                <span className={styles.resultTitle}>{tabTitle(tab, state.sessions, newChatLabel, isZh)}</span>
                 {tab.id === state.activeTabId && <span className={styles.activeMark}>{labels.activeTab}</span>}
               </button>
             ))}

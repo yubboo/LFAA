@@ -11,7 +11,8 @@ async function withStore<T>(run: (store: LongTermMemoryStore, dir: string) => Pr
   try {
     return await run(new LongTermMemoryStore(path.join(dir, "long-term-memory.json")), dir);
   } finally {
-    await fs.rm(dir, { recursive: true, force: true });
+    // Windows 上目录项可能短暂未释放，清理允许 Node 的有界重试。
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 

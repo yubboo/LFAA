@@ -82,6 +82,7 @@ export const AssistantTimeline = memo(function AssistantTimeline({
   onOpenTrace,
   onOpenBrowser,
   onOpenSubagent,
+  onOpenSession,
   selectedFileStepId,
   bodyClassName,
 }: {
@@ -144,8 +145,8 @@ export const AssistantTimeline = memo(function AssistantTimeline({
   const hasDisclosure = isStreaming || hasProcess;
   const labels = timelineMessages[locale.isZh ? "zh" : "en"];
   const fileActions = useMemo<FileActivityActions>(
-    () => ({ onOpenFile, onOpenTrace, onOpenBrowser, onOpenSubagent, selectedFileStepId }),
-    [onOpenBrowser, onOpenFile, onOpenSubagent, onOpenTrace, selectedFileStepId],
+    () => ({ onOpenFile, onOpenTrace, onOpenBrowser, onOpenSubagent, onOpenSession, selectedFileStepId }),
+    [onOpenBrowser, onOpenFile, onOpenSession, onOpenSubagent, onOpenTrace, selectedFileStepId],
   );
 
   // 每阶段严格按「思维链 → 本轮正文 → 工具总菜单」三段组织：思考与工具各自独立折叠，正文始终留在主视流。

@@ -80,7 +80,6 @@ test("视图全部卸下后中央列回退欢迎页而不是崩溃", () => {
     const markup = renderToStaticMarkup(createElement(ShellWorkspace, {
       snapshot,
       locale: locales.zh,
-      mode: "chatgpt",
       workspaceNotice: "",
       isCompact: false,
       isRightMaximized: false,

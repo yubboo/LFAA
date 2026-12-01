@@ -8,10 +8,15 @@ import styles from "./SidebarSectionList.module.css";
 import statusStyles from "./SidebarStatus.module.css";
 import badgeStyles from "./SidebarSectionList.badge.module.css";
 import presenceStyles from "./SidebarSectionList.presence.module.css";
+import { SidebarWorkspaceCard } from "./SidebarWorkspaceCard";
 
 /** 定义侧栏列表行的名称、状态、动作和可选子层级。 */
 export interface SidebarItemConfig {
   id: string;
+  /** 工作区卡片内的会话及其真实数量；折叠动作与主行激活可分离。 */
+  workspaceCard?: { countLabel: string; items: SidebarItemConfig[]; active?: boolean; onToggleExpand?: () => void };
+  /** 确认是 Git 主检出时，在名称旁标记主工作树。 */
+  mainWorktreeLabel?: string;
   label: string;
   icon: NavigationIconName;
   nested?: boolean;
@@ -37,6 +42,9 @@ export interface SidebarItemConfig {
   control?: boolean;
   /** 点击图钉取消置顶；不传时图钉只作状态标记。 */
   onTogglePin?: () => void;
+  /** 工作区行的快捷新会话动作。 */
+  onNewChat?: () => void;
+  newChatLabel?: string;
   trailingHint?: string;
   /** 绑定工作树时在标题旁显示分支标签；不占会话时间提示的位置。 */
   branchLabel?: string;
@@ -124,19 +132,20 @@ function RowIcon({ item }: { item: SidebarItemConfig }) {
  * 行标签支持统一气泡提示（labelTip），有提示时不再挂原生 title，避免两套悬浮层并存。
  */
 function SidebarRow({ item }: { item: SidebarItemConfig }) {
+  const labelContent = <>{item.label}{item.mainWorktreeLabel && <span className={badgeStyles.mainWorktree} role="img" aria-label={item.mainWorktreeLabel} title={item.mainWorktreeLabel}><NavigationIcon name="homeOutline" /></span>}</>;
   const label = item.labelTip ? (
     <ToolbarTip label={item.labelTip}>
-      <span className={styles.label}>{item.label}</span>
+      <span className={styles.label}>{labelContent}</span>
     </ToolbarTip>
   ) : (
-    <span className={styles.label}>{item.label}</span>
+    <span className={styles.label}>{labelContent}</span>
   );
   const nativeTitle = item.labelTip || item.onMouseEnter ? undefined : (item.title ?? item.label);
   const presenceClass = item.animate
     ? `${presenceStyles.draftRow} ${item.exiting ? presenceStyles.draftRowExit : presenceStyles.draftRowEnter}`
     : "";
 
-  if (item.actions || item.onTogglePin) {
+  if (item.actions || item.onTogglePin || item.onNewChat || item.trailingHint) {
     return (
       <div
         className={`${styles.itemRow} ${item.nested ? styles.itemNested : ""} ${item.active ? styles.itemActive : ""} ${presenceClass}`}
@@ -187,6 +196,11 @@ function SidebarRow({ item }: { item: SidebarItemConfig }) {
         )}
         <div className={styles.rowActions}>
           {item.actions}
+          {item.onNewChat && (
+            <button type="button" className={styles.pinButton} aria-label={item.newChatLabel} title={item.newChatLabel} onClick={item.onNewChat}>
+              <NavigationIcon name="plus" />
+            </button>
+          )}
         </div>
         {item.onTogglePin ? (
           <button
@@ -331,7 +345,9 @@ export function SidebarSectionList({
                   ))}
                   {group.items.length > 0 ? (
                     group.items.map((item) => (
-                      <SidebarRow key={item.id} item={item} />
+                      item.workspaceCard
+                        ? <SidebarWorkspaceCard key={item.id} item={item} renderRow={(row) => <SidebarRow key={row.id} item={row} />} />
+                        : <SidebarRow key={item.id} item={item} />
                     ))
                   ) : group.emptyAction ? (
                     <button
