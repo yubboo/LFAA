@@ -1,9 +1,11 @@
 // 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { IconAlertCircle, IconBrandChrome, IconGitPullRequest, IconLayoutColumns, IconLoader2, IconTerminal2, IconX } from "@tabler/icons-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { IconAlertCircle, IconBrandChrome, IconChevronLeft, IconChevronRight, IconGitPullRequest, IconLoader2, IconPin, IconTerminal2, IconX } from "@tabler/icons-react";
 import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import { ConfirmDialog } from "@lfaa/ui-primitives/client";
 import { ChatNewTabMenu } from "./ChatNewTabMenu";
+import { ChatTabContextMenu } from "./ChatTabContextMenu";
+import { draftTabTitle, moveTabFocus, readChatTabPrefs, toolTabTitle, writeChatTabPref, type ChatTabPref, type TabAccentColor } from "./chat-tab-prefs";
 import type { ChatClientStore } from "../store/chat-store";
 import type { ChatStoreSnapshot, ChatWorkspaceTab } from "../store/chat-types";
 import { useChatSelector } from "../store/use-chat-selector";
@@ -23,7 +25,6 @@ function selectSessionTabs(snapshot: ChatStoreSnapshot) {
   const workspaceKey = resolveActiveWorkspaceKey(snapshot);
   return {
     workspaceKey,
-    splitTool: snapshot.splitToolByWorkspace?.[workspaceKey] ?? null,
     tabs: filterTabsForWorkspace(snapshot.chatTabs, workspaceKey, snapshot.sessions, snapshot.activeSession),
     activeTabId: snapshot.activeChatTabId,
     sessions: snapshot.sessions,
@@ -34,28 +35,11 @@ function selectSessionTabs(snapshot: ChatStoreSnapshot) {
   };
 }
 
-/** 通过显式焦点移动支持手动激活：方向键只移动焦点，Enter/Space 才加载会话。 */
-function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number, strip: HTMLDivElement | null): void {
-  const nextIndex = event.key === "Home" ? 0
-    : event.key === "End" ? count - 1
-      : event.key === "ArrowRight" ? (index + 1) % count
-        : event.key === "ArrowLeft" ? (index + count - 1) % count : -1;
-  if (nextIndex < 0) return;
-  event.preventDefault();
-  strip?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
-}
-
 function tabScope(tab: ChatWorkspaceTab): string {
   if (tab.kind === "tool") return "";
   return tab.kind === "session"
     ? composerDraftScope({ sessionId: tab.sessionId })
     : composerDraftScope({ draftId: tab.draftId, projectId: tab.projectId });
-}
-
-function toolTabTitle(contentType: "terminal" | "diff" | "browser", isZh: boolean): string {
-  if (contentType === "terminal") return isZh ? "终端" : "Terminal";
-  if (contentType === "diff") return isZh ? "代码审查" : "Diff";
-  return isZh ? "浏览器" : "Browser";
 }
 
 /** 标签组件独立订阅会话元信息，流式正文更新不会重建整个聊天工作区。 */
@@ -84,6 +68,9 @@ export function ChatSessionTabs({
   const [terminalError, setTerminalError] = useState("");
   const [terminalBusy, setTerminalBusy] = useState(false);
   const [forkSessionId, setForkSessionId] = useState<string | null>(null);
+  const [scrollState, setScrollState] = useState({ left: false, right: false });
+  const [tabPrefs, setTabPrefs] = useState<Record<string, ChatTabPref>>(() => readChatTabPrefs());
+  const [contextMenu, setContextMenu] = useState<{ tab: ChatWorkspaceTab; x: number; y: number } | null>(null);
   const terminalBusyRef = useRef(false);
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const activeSession = activeTab?.kind === "session" ? state.sessions.find((session) => session.id === activeTab.sessionId) : undefined;
@@ -123,6 +110,42 @@ export function ChatSessionTabs({
     };
   }, []);
 
+  // 监测标签栏横向溢出：超出宽度时左右显示 < / > 滚动箭头。
+  useLayoutEffect(() => {
+    const strip = tabStrip.current;
+    if (!strip) return;
+    const syncScroll = () => {
+      const left = strip.scrollLeft > 2;
+      const right = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2;
+      setScrollState((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+    syncScroll();
+    const observer = new ResizeObserver(syncScroll);
+    observer.observe(strip);
+    strip.addEventListener("scroll", syncScroll, { passive: true });
+    window.addEventListener("resize", syncScroll);
+    return () => {
+      observer.disconnect();
+      strip.removeEventListener("scroll", syncScroll);
+      window.removeEventListener("resize", syncScroll);
+    };
+  }, [state.tabs.length]);
+
+  // 选中标签变化时自动滚入可视区域。
+  useEffect(() => {
+    if (!state.activeTabId) return;
+    const activeEl = tabStrip.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(state.activeTabId)}"]`);
+    activeEl?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [state.activeTabId, state.tabs.length]);
+
+  const scrollTabsBy = (direction: -1 | 1) => {
+    const strip = tabStrip.current;
+    if (!strip) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const delta = Math.max(180, Math.round(strip.clientWidth * 0.65)) * direction;
+    strip.scrollBy({ left: delta, behavior: reduced ? "auto" : "smooth" });
+  };
+
   useEffect(() => {
     const selected = document.getElementById(chatWorkspaceTabDomId(state.activeTabId));
     selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -143,6 +166,10 @@ export function ChatSessionTabs({
       return;
     }
     store.closeChatTab(tab.id);
+    // 关闭会话标签时同步归档该会话，使其从左二工作区卡片即时移除（历史仍保留可恢复）。
+    if (tab.kind === "session") {
+      void store.updateSessionMeta(tab.sessionId, { archived: true });
+    }
   };
 
   /** 结构化 Codex 聊天复制历史到新 CLI，原会话继续保留。 */
@@ -177,19 +204,70 @@ export function ChatSessionTabs({
     if (!closingTab) return;
     void clearComposerDraft(tabScope(closingTab));
     store.closeChatTab(closingTab.id);
+    if (closingTab.kind === "session") {
+      void store.updateSessionMeta(closingTab.sessionId, { archived: true });
+    }
     setClosingTab(null);
   };
+
+  const updatePref = (tabId: string, patch: Partial<ChatTabPref>) => {
+    setTabPrefs(writeChatTabPref(tabId, patch));
+  };
+
+  const resolveTabTitle = (tab: ChatWorkspaceTab, selected: boolean): string => {
+    const custom = tabPrefs[tab.id]?.customTitle;
+    if (custom) return custom;
+    const session = tab.kind === "session" ? state.sessions.find((item) => item.id === tab.sessionId) : null;
+    if (tab.kind === "tool") return tab.agentTerminal?.agentName ?? toolTabTitle(tab.contentType, isZh);
+    if (tab.kind === "draft") return draftTabTitle(selected ? state.draftAgentId : null, newChatLabel);
+    return session?.title || newChatLabel;
+  };
+
+  // 固定标签优先排在最前，保持原有相对顺序。
+  const orderedTabs = [
+    ...state.tabs.filter((tab) => tabPrefs[tab.id]?.pinned),
+    ...state.tabs.filter((tab) => !tabPrefs[tab.id]?.pinned),
+  ];
+
+  const closeOtherTabs = (keepTab: ChatWorkspaceTab) => {
+    for (const tab of orderedTabs) {
+      if (tab.id === keepTab.id || tabPrefs[tab.id]?.pinned) continue;
+      if (tab.kind === "tool" && tab.agentTerminal) void closeAgentTerminal(tab.agentTerminal.terminalId).catch(() => undefined);
+      store.closeChatTab(tab.id);
+      if (tab.kind === "session") {
+        void store.updateSessionMeta(tab.sessionId, { archived: true });
+      }
+    }
+    if (state.activeTabId !== keepTab.id) void store.activateChatTab(keepTab.id);
+  };
+
+  const showScrollArrows = scrollState.left || scrollState.right;
+  const ctxTab = contextMenu?.tab ?? null;
+  const ctxPref = ctxTab ? tabPrefs[ctxTab.id] : undefined;
+  const ctxCanFork = Boolean(ctxTab?.kind === "session" && forkQueryId && forkSessionId === forkQueryId && ctxTab.sessionId === forkQueryId);
+  const ctxCanCloseOthers = Boolean(ctxTab && orderedTabs.some((tab) => tab.id !== ctxTab.id && !tabPrefs[tab.id]?.pinned));
 
   return (
     <>
       <div ref={menuBoundaryRef} className={styles.bar}>
-        <div ref={tabStrip} id={tablistId} className={styles.tabs} role="tablist" aria-label={labels.chatTabs}>
-          {state.tabs.map((tab, index) => {
+        {showScrollArrows && (
+          <button
+            type="button"
+            className={styles.scrollBtn}
+            disabled={!scrollState.left}
+            aria-label={isZh ? "向左滚动标签" : "Scroll tabs left"}
+            onClick={() => scrollTabsBy(-1)}
+          >
+            <IconChevronLeft size={14} aria-hidden="true" />
+          </button>
+        )}
+        {orderedTabs.length > 0 && (
+          <div ref={tabStrip} id={tablistId} className={styles.tabs} role="tablist" aria-label={labels.chatTabs}>
+            {orderedTabs.map((tab, index) => {
             const selected = tab.id === state.activeTabId;
             const session = tab.kind === "session" ? state.sessions.find((item) => item.id === tab.sessionId) : null;
-            const title = tab.kind === "tool"
-              ? tab.agentTerminal?.agentName ?? toolTabTitle(tab.contentType, isZh)
-              : (session?.title || newChatLabel);
+            const title = resolveTabTitle(tab, selected);
+            const pref = tabPrefs[tab.id];
             const running = tab.kind === "session" && state.runningSessionIds.includes(tab.sessionId);
             const attention = tab.kind === "session"
               && state.showAttention
@@ -199,7 +277,16 @@ export function ChatSessionTabs({
               ? (tab.agentTerminal ? null : tab.contentType === "terminal" ? IconTerminal2 : tab.contentType === "diff" ? IconGitPullRequest : IconBrandChrome)
               : null;
             return (
-              <div key={tab.id} className={styles.group} data-selected={selected}>
+              <div
+                key={tab.id}
+                className={styles.group}
+                data-selected={selected}
+                data-tab-color={pref?.color && pref.color !== "none" ? pref.color : undefined}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  setContextMenu({ tab, x: event.clientX, y: event.clientY });
+                }}
+              >
                 <button
                   id={chatWorkspaceTabDomId(tab.id)}
                   type="button"
@@ -218,8 +305,9 @@ export function ChatSessionTabs({
                       closeTab(tab);
                     }
                   }}
-                  onKeyDown={(event) => moveTabFocus(event, index, state.tabs.length, tabStrip.current)}
+                  onKeyDown={(event) => moveTabFocus(event.key, () => event.preventDefault(), index, orderedTabs.length, tabStrip.current)}
                 >
+                  {pref?.pinned && <IconPin size={12} className={styles.pinIcon} aria-hidden="true" />}
                   {ToolIcon && <ToolIcon size={14} aria-hidden="true" />}
                   {running && <IconLoader2 className={styles.running} size={14} aria-hidden="true" />}
                   {!running && attention && <IconAlertCircle className={styles.attention} size={14} aria-hidden="true" />}
@@ -240,7 +328,19 @@ export function ChatSessionTabs({
               </div>
             );
           })}
-        </div>
+          </div>
+        )}
+        {showScrollArrows && (
+          <button
+            type="button"
+            className={styles.scrollBtn}
+            disabled={!scrollState.right}
+            aria-label={isZh ? "向右滚动标签" : "Scroll tabs right"}
+            onClick={() => scrollTabsBy(1)}
+          >
+            <IconChevronRight size={14} aria-hidden="true" />
+          </button>
+        )}
         <ChatNewTabMenu
           store={store}
           isZh={isZh}
@@ -249,32 +349,38 @@ export function ChatSessionTabs({
           onOpenWorkbenchPanel={onOpenWorkbenchPanel}
           onOpenAgentSettings={onOpenAgentSettings}
         />
-        {forkQueryId && forkSessionId === forkQueryId && (
-          <button
-            type="button"
-            className={styles.splitBtn}
-            disabled={terminalBusy}
-            aria-label={isZh ? "在新 CLI 中继续" : "Continue in a new CLI"}
-            title={isZh ? "在新 CLI 中继续" : "Continue in a new CLI"}
-            onClick={() => void forkToTerminal()}
-          >
-            <IconTerminal2 size={15} aria-hidden="true" />
-          </button>
-        )}
         {terminalError && <span className={styles.terminalError} role="alert" title={terminalError}>{terminalError}</span>}
-        <button
-          type="button"
-          className={styles.splitBtn}
-          data-split-toggle
-          data-active={Boolean(state.splitTool) || undefined}
-          aria-pressed={Boolean(state.splitTool)}
-          aria-label={state.splitTool ? (isZh ? "关闭分屏" : "Close split") : (isZh ? "分屏终端" : "Split terminal")}
-          title={state.splitTool ? (isZh ? "关闭分屏" : "Close split") : (isZh ? "分屏终端" : "Split terminal")}
-          onClick={() => store.setWorkspaceSplitTool(state.workspaceKey, state.splitTool ? null : "terminal")}
-        >
-          <IconLayoutColumns size={15} aria-hidden="true" />
-        </button>
       </div>
+      {contextMenu && ctxTab && (
+        <ChatTabContextMenu
+          isZh={isZh}
+          x={contextMenu.x}
+          y={contextMenu.y}
+          title={resolveTabTitle(ctxTab, ctxTab.id === state.activeTabId)}
+          pinned={Boolean(ctxPref?.pinned)}
+          color={(ctxPref?.color ?? "none") as TabAccentColor}
+          canForkTerminal={ctxCanFork}
+          canCloseOthers={ctxCanCloseOthers}
+          onForkTerminal={() => void forkToTerminal()}
+          onTogglePin={() => updatePref(ctxTab.id, { pinned: !ctxPref?.pinned })}
+          onCopyId={() => {
+            const idToCopy = ctxTab.kind === "session" ? ctxTab.sessionId : ctxTab.id;
+            void navigator.clipboard?.writeText(idToCopy).catch(() => undefined);
+          }}
+          onCloseTab={() => closeTab(ctxTab)}
+          onCloseOthers={() => closeOtherTabs(ctxTab)}
+          onRename={(nextTitle) => {
+            if (ctxTab.kind === "session") {
+              void store.updateSessionMeta(ctxTab.sessionId, { title: nextTitle });
+              updatePref(ctxTab.id, { customTitle: "" });
+            } else {
+              updatePref(ctxTab.id, { customTitle: nextTitle });
+            }
+          }}
+          onSelectColor={(nextColor) => updatePref(ctxTab.id, { color: nextColor })}
+          onDismiss={() => setContextMenu(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(closingTab)}
         title={labels.closeDraftTitle}

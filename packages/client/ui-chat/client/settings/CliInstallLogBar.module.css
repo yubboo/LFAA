@@ -1,0 +1,102 @@
+/* CLI 代理安装/升级/卸载流式日志条样式：纯主题语义变量，兼容深色与浅色主题。 */
+.bar {
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.65rem;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.barFailed {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-line));
+}
+
+.barSucceeded {
+  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-line));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--color-ink);
+  min-width: 0;
+}
+
+.spinner {
+  animation: lfaaCliSpin 900ms linear infinite;
+  color: var(--color-accent);
+  flex: 0 0 auto;
+}
+
+.okIcon {
+  color: var(--color-success);
+  flex: 0 0 auto;
+}
+
+.errIcon {
+  color: var(--color-danger);
+  flex: 0 0 auto;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.55rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.linkBtn:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.logBox {
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  max-height: 9rem;
+  overflow: auto;
+  border-radius: 0.45rem;
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+  font-family: var(--code-font-family, monospace);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+@keyframes lfaaCliSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

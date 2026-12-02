@@ -5,6 +5,28 @@ import type { AntigravityAuthConfig, AntigravityAuthSnapshot } from "./antigravi
 export type CliAgentMode = "chat" | "terminal";
 /** 单个智能体可覆盖全局默认，或选择跟随默认值。 */
 export type CliAgentOpenModePreference = CliAgentMode | "inherit";
+/** CLI 二进制安装来源：LFAA 受管目录、系统 PATH 或未安装。 */
+export type CliAgentInstallSource = "managed" | "system" | "none";
+/** 自动化安装策略：目前支持 npm 受管隔离安装，其余走人工安装指引。 */
+export type CliAgentInstallStrategy = "npm" | "manual";
+
+export interface CliAgentInstallSpec {
+  strategy: CliAgentInstallStrategy;
+  /** npm 包名（用于受管安装、一键升级与最新版本号查询）。 */
+  packageName?: string;
+}
+
+export interface CliAgentInstallTaskSnapshot {
+  id: string;
+  agentId: string;
+  action: "install" | "update" | "uninstall";
+  status: "running" | "succeeded" | "failed" | "cancelled";
+  command: string;
+  logs: string[];
+  error: string | null;
+  startedAt: number;
+  updatedAt: number;
+}
 
 export interface CliAgentAccount {
   id: string;
@@ -76,12 +98,17 @@ export interface CliAgentDefinition {
   terminalCommand: string;
   /** 未安装时的官方安装命令或文档链接。 */
   installHint: string;
+  /** 结构化安装/升级清单；strategy 为 npm 时支持在 LFAA 内一键安装、升级与卸载。 */
+  installSpec?: CliAgentInstallSpec;
   docsUrl: string;
 }
 
 export interface CliAgentDetection {
   installed: boolean;
+  installSource: CliAgentInstallSource;
   binaryPath: string | null;
+  managedBinaryPath: string | null;
+  systemBinaryPath: string | null;
   version: string | null;
   /** 是否检测到系统默认登录凭证文件（只读判定，不读取密钥内容）。 */
   systemLoginDetected: boolean;
@@ -105,8 +132,16 @@ export interface CliAgentSnapshot {
   installHint: string;
   docsUrl: string;
   installed: boolean;
+  installSource: CliAgentInstallSource;
   binaryPath: string | null;
+  managedBinaryPath: string | null;
+  systemBinaryPath: string | null;
+  canAutoInstall: boolean;
+  packageName: string | null;
   version: string | null;
+  latestVersion: string | null;
+  hasUpdate: boolean;
+  activeTask: CliAgentInstallTaskSnapshot | null;
   systemLoginDetected: boolean;
   systemAccountLabel: string | null;
   enabled: boolean;
@@ -126,6 +161,7 @@ export interface CliAgentSnapshot {
 
 export interface CliAgentsOverview {
   defaultOpenMode: CliAgentMode;
+  defaultAgentId: string | null;
   agents: CliAgentSnapshot[];
 }
 
@@ -143,6 +179,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "codex login",
     terminalCommand: "codex",
     installHint: "npm install -g @openai/codex",
+    installSpec: { strategy: "npm", packageName: "@openai/codex" },
     docsUrl: "https://github.com/openai/codex",
   },
   {
@@ -157,6 +194,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "claude login",
     terminalCommand: "claude",
     installHint: "npm install -g @anthropic-ai/claude-code",
+    installSpec: { strategy: "npm", packageName: "@anthropic-ai/claude-code" },
     docsUrl: "https://docs.anthropic.com/en/docs/claude-code",
   },
   {
@@ -170,6 +208,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "agy acp --login",
     terminalCommand: "agy",
     installHint: "安装 Antigravity CLI 并确保 agy 在 PATH 中",
+    installSpec: { strategy: "manual" },
     docsUrl: "https://antigravity.google",
   },
   {
@@ -183,6 +222,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "opencode auth login",
     terminalCommand: "opencode",
     installHint: "npm install -g opencode-ai",
+    installSpec: { strategy: "npm", packageName: "opencode-ai" },
     docsUrl: "https://opencode.ai",
   },
   {
@@ -196,6 +236,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "grok login",
     terminalCommand: "grok",
     installHint: "npm install -g @xai-official/grok-cli",
+    installSpec: { strategy: "npm", packageName: "@xai-official/grok-cli" },
     docsUrl: "https://docs.x.ai",
   },
   {
@@ -209,6 +250,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "cursor-agent login",
     terminalCommand: "cursor-agent",
     installHint: "curl https://cursor.com/install -fsS | bash",
+    installSpec: { strategy: "manual" },
     docsUrl: "https://cursor.com",
   },
   {
@@ -222,6 +264,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "copilot auth login",
     terminalCommand: "copilot",
     installHint: "npm install -g @github/copilot",
+    installSpec: { strategy: "npm", packageName: "@github/copilot" },
     docsUrl: "https://github.com/features/copilot",
   },
   {
@@ -235,6 +278,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "zcode login",
     terminalCommand: "zcode",
     installHint: "npm install -g @z-ai/zcode",
+    installSpec: { strategy: "npm", packageName: "@z-ai/zcode" },
     docsUrl: "https://z.ai",
   },
   {
@@ -248,6 +292,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "pi login",
     terminalCommand: "pi",
     installHint: "npm install -g @mariozechner/pi-coding-agent",
+    installSpec: { strategy: "npm", packageName: "@mariozechner/pi-coding-agent" },
     docsUrl: "https://pi.dev",
   },
   {
@@ -261,6 +306,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "dsh login",
     terminalCommand: "dsh",
     installHint: "npm install -g @deepseek-ai/harness",
+    installSpec: { strategy: "npm", packageName: "@deepseek-ai/harness" },
     docsUrl: "https://github.com/deepseek-ai/deepseek-harness",
   },
   {
@@ -274,6 +320,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "mimo login",
     terminalCommand: "mimo",
     installHint: "npm install -g mimo-code",
+    installSpec: { strategy: "npm", packageName: "mimo-code" },
     docsUrl: "https://mimo.xiaomi.com",
   },
   {
@@ -287,6 +334,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "omp login",
     terminalCommand: "omp",
     installHint: "npm install -g omp",
+    installSpec: { strategy: "npm", packageName: "omp" },
     docsUrl: "https://omp.sh",
   },
   {
@@ -300,6 +348,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "goose configure",
     terminalCommand: "goose session",
     installHint: "curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash",
+    installSpec: { strategy: "manual" },
     docsUrl: "https://block.github.io/goose",
   },
   {
@@ -313,6 +362,7 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     loginCommand: "aider --help",
     terminalCommand: "aider",
     installHint: "pip install aider-install && aider-install",
+    installSpec: { strategy: "manual" },
     docsUrl: "https://aider.chat",
   },
 ];

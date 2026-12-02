@@ -104,16 +104,14 @@
 }
 
 .submenuPanel {
-  position: absolute;
-  top: -0.35rem;
-  left: calc(100% + 0.4rem);
+  position: fixed;
   width: 15.5rem;
   padding: 0.38rem;
   border-radius: 0.72rem;
   border: 1px solid var(--color-line);
   background: var(--color-shell);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
-  z-index: var(--z-popover, 60);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  z-index: 160;
   display: flex;
   flex-direction: column;
   gap: 0.18rem;

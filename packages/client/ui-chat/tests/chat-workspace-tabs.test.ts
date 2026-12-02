@@ -361,3 +361,43 @@ test("支持按工作区打开终端与代码审查中央标签，同工作区�
   );
   assert.deepEqual(resolveChatWorkspaceScope(state), { projectId: "p1", worktree: worktreeA });
 });
+
+test("激活工作区时同步打开该工作区的全部未归档会话标签", async () => {
+  const opened: string[] = [];
+  let state = {
+    sessions: [
+      { id: "s1", title: "会话 1", projectId: "p1", updatedAt: 100, archived: false },
+      { id: "s2", title: "会话 2", projectId: "p1", updatedAt: 300, archived: false },
+      { id: "s3", title: "会话 3", projectId: "p1", updatedAt: 200, archived: false },
+      { id: "s-archived", title: "已归档", projectId: "p1", updatedAt: 400, archived: true },
+      { id: "s-other", title: "其他项目", projectId: "p2", updatedAt: 500, archived: false },
+    ],
+    activeSessionId: null,
+    activeSession: null,
+    chatTabs: [],
+    activeChatTabId: "",
+    activeWorkspaceKey: "",
+    activeTabIdByWorkspace: {},
+  } as unknown as ChatStoreSnapshot;
+
+  const port = {
+    getState: () => state,
+    patchState: (patch: Partial<ChatStoreSnapshot>) => { state = { ...state, ...patch }; },
+    openSession: async (id: string) => { opened.push(id); },
+    startNewChatDraft: () => {},
+    trackLeavingActiveRun: () => {},
+    detachActiveStream: () => {},
+    cancelPendingSessionOpen: () => {},
+  } as unknown as ChatStorePort;
+
+  const actions = new ChatWorkspaceTabActions(port);
+  await actions.activateWorkspace({ projectId: "p1" });
+
+  const p1Tabs = filterTabsForWorkspace(state.chatTabs, workspaceKeyFor("p1"), state.sessions, state.activeSession);
+  assert.deepEqual(
+    p1Tabs.map((t) => (t.kind === "session" ? t.sessionId : t.id)),
+    ["s2", "s3", "s1"],
+  );
+  assert.equal(state.activeChatTabId, "session:s2");
+  assert.deepEqual(opened, ["s2"]);
+});

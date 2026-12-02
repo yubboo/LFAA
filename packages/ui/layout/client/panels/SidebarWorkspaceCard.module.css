@@ -14,10 +14,30 @@
   background: var(--color-active);
 }
 
+/* 工作区卡片自身已有底色与边框，主行（如 main）不再叠加一层灰色底块。 */
+.card > :first-child,
+.card > :first-child:hover,
+.card > :first-child:focus-within {
+  background: transparent;
+}
+
+.card[data-empty="true"] {
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.56;
+  transition: opacity 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.card[data-empty="true"]:hover {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  opacity: 0.92;
+}
+
 .count {
   display: flex;
   width: 100%;
-  min-height: 1.8rem;
+  min-height: 1.9rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -30,6 +50,7 @@
   font-size: 0.83em;
   text-align: left;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .count:hover, .count:focus-visible {
@@ -59,10 +80,25 @@
   flex: 0 0 auto;
 }
 
+.chevron {
+  transition: transform 180ms var(--motion-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.count[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
 .sessions {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
   min-width: 0;
-  padding: 0.08rem 0.2rem 0.28rem 0.65rem;
+  /* 左内边距 1.6rem + 行内 0.65rem = 2.25rem，与 main 标题和「N 个会话」逐像素左对齐。 */
+  padding: 0.08rem 0.2rem 0.28rem 1.6rem;
 }

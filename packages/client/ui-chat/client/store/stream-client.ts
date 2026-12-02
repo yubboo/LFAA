@@ -16,6 +16,9 @@ export interface StreamDeltaBatch {
 
 /** 合并流式增量的最小刷新间隔（约 30fps）：保持视觉顺滑的同时避免高频重算阻塞主线程。 */
 const STREAM_FLUSH_INTERVAL_MS = 32;
+/** 突发批量文本平滑吐字阈值：超过此长度且流未结束时按帧渐进释放，避免 Codex 等突发推送整段瞬间弹出。 */
+const BURST_SMOOTH_THRESHOLD = 36;
+const BURST_SMOOTH_MIN_SLICE = 12;
 
 /** 描述重连时恢复消息和步骤所需的运行快照。 */
 export interface StreamRunSnapshotPayload {
@@ -114,7 +117,7 @@ export class AgentStreamClient {
   dispose(): void {
     this.closed = true;
     this.clearTimers();
-    this.flushNow();
+    this.flushNow(true);
     this.es?.close();
     this.es = null;
   }
@@ -150,11 +153,12 @@ export class AgentStreamClient {
     }, HEARTBEAT_TIMEOUT_MS);
   }
 
-  // 将高频到达的 token 合并到约 32ms 节流窗口并对齐绘制帧，兼顾流式顺滑度与主线程流畅性。
-  private scheduleBatchFlush(): void {
+  // 将高频到达的 token 合并到节流窗口并对齐绘制帧；若处于突发吐字排空则走 16ms 平滑帧率。
+  private scheduleBatchFlush(smoothBurst = false): void {
     if (this.rafHandle !== null || this.timerFlushHandle !== null) return;
     const elapsed = Date.now() - this.lastFlushAt;
-    const waitMs = Math.max(0, STREAM_FLUSH_INTERVAL_MS - elapsed);
+    const targetInterval = smoothBurst ? 16 : STREAM_FLUSH_INTERVAL_MS;
+    const waitMs = Math.max(0, targetInterval - elapsed);
     const runFlush = () => {
       if (typeof requestAnimationFrame === "function") {
         this.rafHandle = requestAnimationFrame(() => {
@@ -180,22 +184,40 @@ export class AgentStreamClient {
     }
   }
 
-  private flushNow(): void {
+  private flushNow(drainAll = false): void {
     if (!this.pendingText && !this.pendingReasoning) return;
     const reasoningByIteration = this.pendingReasoningByIter.size > 0
       ? [...this.pendingReasoningByIter.entries()].map(([iteration, text]) => ({ iteration, text }))
       : undefined;
+    let textToEmit = this.pendingText;
+    let hasRemainder = false;
+    // 流进行中收到突发整段文本（如 Codex 7ms 内吐完 179 条 delta）时按帧平滑释放，避免视觉上完全无流式感。
+    if (!drainAll && !this.finished && !this.closed && this.pendingText.length > BURST_SMOOTH_THRESHOLD) {
+      let sliceEnd = Math.max(BURST_SMOOTH_MIN_SLICE, Math.ceil(this.pendingText.length / 8));
+      // 避免把 UTF-16 代理对从中间劈开。
+      const code = this.pendingText.charCodeAt(sliceEnd - 1);
+      if (code >= 0xd800 && code <= 0xdbff && sliceEnd < this.pendingText.length) {
+        sliceEnd += 1;
+      }
+      textToEmit = this.pendingText.slice(0, sliceEnd);
+      this.pendingText = this.pendingText.slice(sliceEnd);
+      hasRemainder = this.pendingText.length > 0;
+    } else {
+      this.pendingText = "";
+    }
     const batch: StreamDeltaBatch = {
-      text: this.pendingText,
+      text: textToEmit,
       reasoning: this.pendingReasoning,
       ...(reasoningByIteration ? { reasoningByIteration } : {}),
     };
-    this.pendingText = "";
     this.pendingReasoning = "";
     this.pendingReasoningByIter.clear();
     this.lastFlushAt = Date.now();
     this.flushCount += 1;
     this.handlers.onDeltaBatch(batch);
+    if (hasRemainder) {
+      this.scheduleBatchFlush(true);
+    }
   }
 
   private connect(isResume: boolean): void {
@@ -273,7 +295,7 @@ export class AgentStreamClient {
         }
         this.scheduleBatchFlush();
       } else if (data.type === "step_update" && data.step) {
-        this.flushNow();
+        this.flushNow(true);
         this.handlers.onStepUpdate(data.step);
       } else if (data.type === "todos" && Array.isArray(data.todos)) {
         // 清单是会话状态：运行中随工具调用推送，刷新后由会话详情回读。
@@ -285,7 +307,7 @@ export class AgentStreamClient {
           ...(data.cost ? { cost: data.cost } : {}),
         });
       } else if (data.type === "approval_required" && data.approvalId && data.toolName && data.permissionLevel) {
-        this.flushNow();
+        this.flushNow(true);
         this.handlers.onApprovalRequired({
           approvalId: data.approvalId,
           toolName: data.toolName,
@@ -302,7 +324,7 @@ export class AgentStreamClient {
         this.handlers.onApprovalResolved(data.approvalId);
       } else if (data.type === "run_finished") {
         this.finished = true;
-        this.flushNow();
+        this.flushNow(true);
         this.clearTimers();
         es.close();
         this.es = null;
@@ -333,7 +355,7 @@ export class AgentStreamClient {
     }
     this.retryAttempt += 1;
     if (this.retryAttempt > MAX_RECONNECT_ATTEMPTS) {
-      this.flushNow();
+      this.flushNow(true);
       this.handlers.onStatusNotice("");
       this.handlers.onDegraded(this.lastSeq, reason);
       return;

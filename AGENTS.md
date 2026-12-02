@@ -23,10 +23,13 @@
 - 项目按需保留 `docs/`、`native/`、`patches/`、`scripts/`、`vendor/`；不得创建无用途的空壳包。
 - 参考 DeepSeek Harness 架构，但不是旧项目的延续，不得导入此前项目专用逻辑与目录名。
 
-## 1.1 项目本地 Skill 约定
+## 1.1 项目本地 Skill 约定（强制）
 
-- 项目本地 UI 与工程审美技能安装在 `.agent/skills/`（含 `impeccable`、`frontend-design`、`design-taste-frontend`、`antfu`）。
-- 每次启动或开展前端界面、响应式布局与组件工程任务前，须先查阅 `.agent/skills/` 对应 `SKILL.md` 及参考文档，确保视觉层次、多端适配（桌面 / 平板 / 手机）与代码品味一致。
+- 项目本地开发与工程审美技能安装在 `.agent/skills/`（含 `modern-web-guidance`、`impeccable`、`frontend-design`、`design-taste-frontend`、`taste-skill`、`antfu`、`ui-screenshot`）。
+- **每次准备写代码前，必须先查阅并遵循 `.agent/skills/` 中与当前任务匹配的 `SKILL.md` 及参考文档工作，不得跳过**：
+  - 凡涉及 Web UI、HTML/CSS 布局动画或客户端 JS 逻辑，须先按 `.agent/skills/modern-web-guidance/SKILL.md` 检索现代 Web 平台最佳实践；
+  - 涉及前端界面、响应式布局、视觉层次与组件工程，须同时结合 `impeccable`、`frontend-design`、`design-taste-frontend`、`taste-skill`；
+  - 涉及 TS/JS 工程与工具链配置，参考 `antfu`；改完任何界面须按 `ui-screenshot` 截图自查。
 
 ## 2. 界面与能力分家
 

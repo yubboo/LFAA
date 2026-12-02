@@ -90,20 +90,57 @@ function itemPermission(type: string): NonNullable<AgentStepTrace["permissionLev
   return "read";
 }
 
+export function createReasoningStep(
+  itemId: string,
+  status: AgentStepTrace["status"],
+  startedAt?: number,
+  detail?: string,
+): AgentStepTrace {
+  return {
+    id: `think-${itemId}`,
+    iteration: 1,
+    phase: "think",
+    status,
+    title: status === "running" ? "正在思考" : "已分析",
+    ...(detail ? { detail: detail.slice(-24_000) } : {}),
+    startedAt: startedAt ?? Date.now(),
+    timestamp: Date.now(),
+  };
+}
+
 export function createStep(item: CodexJsonObject, status: AgentStepTrace["status"]): AgentStepTrace | null {
   const id = asString(item.id);
   const type = asString(item.type);
-  if (!id || !type || type === "agentMessage" || type === "reasoning") return null;
+  if (!id || !type || type === "agentMessage" || type === "reasoning" || type === "userMessage") return null;
   const detail = asString(item.cwd) ?? asString(item.reason) ?? asString(item.output);
+  const commandText = type === "commandExecution"
+    ? (typeof item.command === "string"
+        ? item.command.trim()
+        : Array.isArray(item.command)
+          ? item.command.filter((part): part is string => typeof part === "string").join(" ").trim()
+          : textPreview(item.command, 240))
+    : undefined;
+  const commandOutput = type === "commandExecution"
+    ? (asString(item.aggregatedOutput) ?? asString(item.output) ?? asString(item.stdout))
+    : undefined;
+  const commandTrace = type === "commandExecution" && commandText
+    ? {
+        command: commandText,
+        ...(asString(item.cwd) ? { cwd: asString(item.cwd) } : {}),
+        ...(typeof item.exitCode === "number" ? { exitCode: item.exitCode } : {}),
+        ...(commandOutput ? { output: commandOutput.slice(-4_000) } : {}),
+      }
+    : undefined;
   return {
     id: `codex-${id}`,
-    iteration: 0,
+    iteration: 1,
     phase: "act",
     status,
     title: itemTitle(item),
     toolName: `codex.${type}`,
     permissionLevel: itemPermission(type),
     ...(detail ? { detail: detail.slice(0, 2400) } : {}),
+    ...(commandTrace ? { commandTrace } : {}),
     ...(item.command !== undefined ? { argsPreview: textPreview(item.command) } : {}),
     ...(item.exitCode !== undefined ? { resultSummary: `退出码 ${String(item.exitCode)}` } : {}),
     startedAt: typeof item.startedAtMs === "number" ? item.startedAtMs : Date.now(),

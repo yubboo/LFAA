@@ -1,17 +1,26 @@
-// 设置中心「CLI 代理」面板：探测本机已安装/可安装的官方 CLI，管理启用状态、附加参数与本地隔离订阅账户。
+// 设置中心「CLI 代理」面板：提供聊天/终端双模式默认选择、已安装代理行内模式覆盖与本地隔离账户管理。
 // 关联：packages/client/ui-chat/client/settings/AgentSettingsView.tsx；运行环境：浏览器。
-import { useCallback, useEffect, useState } from "react";
-import { IconChevronDown, IconChevronRight, IconCopy, IconExternalLink, IconRefresh, IconTerminal2 } from "@tabler/icons-react";
-import { HoverTip, SettingGroup, SettingRow, SettingSegmented, SettingSwitch } from "@lfaa/ui-primitives/client";
-import { CliAgentAccountEditor } from "./CliAgentAccountEditor";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SettingGroup } from "@lfaa/ui-primitives/client";
+import { CliAvailableAgentRow } from "./CliAvailableAgentRow";
+import { CliInstalledAgentRow } from "./CliInstalledAgentRow";
+import { CliOpenModePicker } from "./CliOpenModePicker";
+import { CliOpenModeToast, type CliOpenModeToastState } from "./CliOpenModeToast";
 import {
   addCliAgentAccount,
   buildCliAgentCommand,
+  cancelCliAgentTask,
+  checkCliAgentUpdates,
   fetchCliAgentsOverview,
   refreshCliAgentsOverview,
   removeCliAgentAccount,
+  startCliAgentInstall,
+  startCliAgentUninstall,
+  startCliAgentUpdate,
+  subscribeCliAgentTask,
   updateCliAgentConfig,
   updateCliAgentsGlobal,
+  type CliAgentInstallTaskSnapshot,
   type CliAgentMode,
   type CliAgentOpenModePreference,
   type CliAgentSnapshot,
@@ -38,9 +47,44 @@ export function CliAgentsPanel({
   const [overview, setOverview] = useState<CliAgentsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newAccountLabel, setNewAccountLabel] = useState<Record<string, string>>({});
   const [extraArgsDraft, setExtraArgsDraft] = useState<Record<string, string>>({});
+  const [tasksByAgent, setTasksByAgent] = useState<Record<string, CliAgentInstallTaskSnapshot>>({});
+  const [highlightOverrides, setHighlightOverrides] = useState(false);
+  const [modeToast, setModeToast] = useState<CliOpenModeToastState | null>(null);
+  const [applyingAll, setApplyingAll] = useState(false);
+  const installedSectionRef = useRef<HTMLDivElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  const taskUnsubsRef = useRef<Map<string, () => void>>(new Map());
+
+  useEffect(() => () => {
+    if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+    for (const unsub of taskUnsubsRef.current.values()) unsub();
+    taskUnsubsRef.current.clear();
+  }, []);
+
+  const trackInstallTask = useCallback((task: CliAgentInstallTaskSnapshot) => {
+    setTasksByAgent((prev) => ({ ...prev, [task.agentId]: task }));
+    if (task.status !== "running") {
+      if (task.status === "succeeded") {
+        void refreshCliAgentsOverview().then(setOverview).catch(() => undefined);
+      }
+      return;
+    }
+    taskUnsubsRef.current.get(task.agentId)?.();
+    const unsub = subscribeCliAgentTask(task.id, (nextTask) => {
+      setTasksByAgent((prev) => ({ ...prev, [nextTask.agentId]: nextTask }));
+      if (nextTask.status !== "running") {
+        taskUnsubsRef.current.delete(nextTask.agentId);
+        if (nextTask.status === "succeeded") {
+          void refreshCliAgentsOverview().then(setOverview).catch(() => undefined);
+        }
+      }
+    });
+    taskUnsubsRef.current.set(task.agentId, unsub);
+  }, []);
 
   const load = useCallback(async (forceRefresh = false) => {
     try {
@@ -49,7 +93,12 @@ export function CliAgentsPanel({
       const data = forceRefresh ? await refreshCliAgentsOverview() : await fetchCliAgentsOverview();
       setOverview(data);
       const drafts: Record<string, string> = {};
-      for (const a of data.agents) drafts[a.id] = a.extraArgs;
+      for (const a of data.agents) {
+        drafts[a.id] = a.extraArgs;
+        if (a.activeTask?.status === "running") {
+          trackInstallTask(a.activeTask);
+        }
+      }
       setExtraArgsDraft(drafts);
       if (forceRefresh) {
         onNotify(isZh ? "已刷新本机 CLI 代理检测结果。" : "Refreshed local CLI agent detection.");
@@ -60,7 +109,55 @@ export function CliAgentsPanel({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isZh, onNotify]);
+  }, [isZh, onNotify, trackInstallTask]);
+
+  const handleCheckUpdates = async () => {
+    setCheckingUpdates(true);
+    try {
+      const next = await checkCliAgentUpdates();
+      setOverview(next);
+      const count = next.agents.filter((a) => a.hasUpdate).length;
+      onNotify(
+        count > 0
+          ? (isZh ? `检测到 ${count} 个 CLI 代理有新版本。` : `${count} CLI agent update(s) available.`)
+          : (isZh ? "所有已安装的受支持 CLI 代理均为最新版本。" : "All supported installed CLI agents are up to date."),
+      );
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const handleInstallAction = async (agent: CliAgentSnapshot, action: "install" | "update" | "uninstall") => {
+    try {
+      const task = action === "install"
+        ? await startCliAgentInstall(agent.id)
+        : action === "update"
+          ? await startCliAgentUpdate(agent.id)
+          : await startCliAgentUninstall(agent.id);
+      trackInstallTask(task);
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleCancelTask = async (taskId: string) => {
+    try {
+      const task = await cancelCliAgentTask(taskId);
+      setTasksByAgent((prev) => ({ ...prev, [task.agentId]: task }));
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleDismissTask = (agentId: string) => {
+    setTasksByAgent((prev) => {
+      const next = { ...prev };
+      delete next[agentId];
+      return next;
+    });
+  };
 
   useEffect(() => {
     void load(false);
@@ -68,7 +165,43 @@ export function CliAgentsPanel({
 
   const handleGlobalMode = async (defaultOpenMode: CliAgentMode) => {
     try {
-      setOverview(await updateCliAgentsGlobal({ defaultOpenMode }));
+      const next = await updateCliAgentsGlobal({ defaultOpenMode });
+      setOverview(next);
+      const overriddenNames = next.agents
+        .filter((agent) => agent.installed && agent.supportsChat && agent.openMode !== defaultOpenMode)
+        .map((agent) => agent.name);
+      setModeToast({ mode: defaultOpenMode, overriddenNames });
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleApplyModeToAll = async (defaultOpenMode: CliAgentMode) => {
+    setApplyingAll(true);
+    try {
+      const next = await updateCliAgentsGlobal({ defaultOpenMode, applyToAll: true });
+      setOverview(next);
+      setModeToast(null);
+      onNotify(
+        defaultOpenMode === "terminal"
+          ? (isZh ? "已将全部智能体设为终端模式。" : "Set all agents to terminal mode.")
+          : (isZh ? "已将全部智能体设为聊天模式。" : "Set all agents to chat mode."),
+      );
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setApplyingAll(false);
+    }
+  };
+
+  const handleDefaultAgent = async (defaultAgentId: string | null, agentName?: string) => {
+    try {
+      setOverview(await updateCliAgentsGlobal({ defaultAgentId }));
+      onNotify(
+        defaultAgentId
+          ? (isZh ? `已将 ${agentName ?? defaultAgentId} 设为默认代理。` : `Set ${agentName ?? defaultAgentId} as default agent.`)
+          : (isZh ? "已清除默认代理。" : "Cleared default agent."),
+      );
     } catch (error) {
       onNotify(error instanceof Error ? error.message : String(error));
     }
@@ -80,6 +213,14 @@ export function CliAgentsPanel({
     } catch (error) {
       onNotify(error instanceof Error ? error.message : String(error));
     }
+  };
+
+  /** 滚到已安装列表并短暂高亮各代理行内的「聊天 / CLI」覆盖开关。 */
+  const handleJumpToOverrides = () => {
+    installedSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setHighlightOverrides(true);
+    if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => setHighlightOverrides(false), 1400);
   };
 
   const handleToggleEnabled = async (agent: CliAgentSnapshot, enabled: boolean) => {
@@ -156,173 +297,92 @@ export function CliAgentsPanel({
   const installed = agents.filter((a) => a.installed);
   const available = agents.filter((a) => !a.installed);
 
+  const defaultOpenMode: CliAgentMode = overview?.defaultOpenMode ?? "chat";
+
   return (
     <>
-      <SettingGroup title={isZh ? "默认方式" : "Defaults"}>
-        <SettingRow
-          title={isZh ? "智能体打开方式" : "Default open mode"}
-          description={isZh ? "支持聊天流式协议的 CLI 可直接在聊天框选用，或在终端运行。" : "Chat-capable CLIs can run inside chat or in terminal."}
-          control={(
-            <div className={styles.controls}>
-              <SettingSegmented
-                value={overview?.defaultOpenMode ?? "chat"}
-                label={isZh ? "智能体打开方式" : "Default open mode"}
-                options={[
-                  { value: "chat", label: isZh ? "聊天" : "Chat" },
-                  { value: "terminal", label: isZh ? "终端" : "Terminal" },
-                ]}
-                onChange={(mode) => void handleGlobalMode(mode as CliAgentMode)}
-              />
-              <button
-                type="button"
-                className={styles.smallBtn}
-                disabled={refreshing}
-                onClick={() => void load(true)}
-              >
-                <IconRefresh size={14} aria-hidden="true" />
-                <span>{refreshing ? (isZh ? "检测中…" : "Checking…") : (isZh ? "刷新检测" : "Refresh")}</span>
-              </button>
+      <CliOpenModePicker
+        isZh={isZh}
+        value={defaultOpenMode}
+        refreshing={refreshing}
+        checkingUpdates={checkingUpdates}
+        hasInstalled={installed.length > 0}
+        onChange={(mode) => void handleGlobalMode(mode)}
+        onRefresh={() => void load(true)}
+        onCheckUpdates={() => void handleCheckUpdates()}
+        onJumpToOverrides={handleJumpToOverrides}
+      />
+
+      <div ref={installedSectionRef}>
+        <SettingGroup title={isZh ? `已安装 (${installed.length})` : `Installed (${installed.length})`}>
+          {installed.length === 0 ? (
+            <p className={styles.emptyText}>
+              {isZh ? "未在 PATH 中检测到官方 CLI，可在下方复制安装命令后点击「刷新检测」。" : "No official CLIs detected in PATH. Install one below and click Refresh."}
+            </p>
+          ) : (
+            <div className={styles.list}>
+              {installed.map((agent) => (
+                <CliInstalledAgentRow
+                  key={agent.id}
+                  agent={agent}
+                  isZh={isZh}
+                  isDefault={overview?.defaultAgentId === agent.id}
+                  expanded={expandedId === agent.id}
+                  highlightOverrides={highlightOverrides}
+                  task={tasksByAgent[agent.id] ?? null}
+                  newAccountLabel={newAccountLabel[agent.id] ?? ""}
+                  extraArgsDraft={extraArgsDraft[agent.id] ?? ""}
+                  onToggleExpand={() => setExpandedId(expandedId === agent.id ? null : agent.id)}
+                  onChangeMode={(mode) => void handleAgentMode(agent.id, mode)}
+                  onToggleEnabled={(checked) => void handleToggleEnabled(agent, checked)}
+                  onSetDefault={() => void handleDefaultAgent(agent.id, agent.name)}
+                  onClearDefault={() => void handleDefaultAgent(null)}
+                  onUpdate={() => void handleInstallAction(agent, "update")}
+                  onUninstall={() => void handleInstallAction(agent, "uninstall")}
+                  onCancelTask={(taskId) => void handleCancelTask(taskId)}
+                  onDismissTask={handleDismissTask}
+                  onCopyTerminalCommand={() => void handleCopyCommand(agent, "terminal")}
+                  onCopyLoginCommand={() => void handleCopyCommand(agent, "login")}
+                  onNewAccountLabelChange={(value) => setNewAccountLabel((prev) => ({ ...prev, [agent.id]: value }))}
+                  onExtraArgsChange={(value) => setExtraArgsDraft((prev) => ({ ...prev, [agent.id]: value }))}
+                  onSelectAccount={(accountId) => void handleSelectAccount(agent.id, accountId)}
+                  onAddAccount={() => void handleAddAccount(agent)}
+                  onRemoveAccount={(accountId) => void handleRemoveAccount(agent.id, accountId)}
+                  onSaveExtraArgs={() => void handleSaveExtraArgs(agent.id)}
+                />
+              ))}
             </div>
           )}
-        />
-      </SettingGroup>
-
-      <SettingGroup title={isZh ? `已安装 (${installed.length})` : `Installed (${installed.length})`}>
-        {installed.length === 0 ? (
-          <p className={styles.emptyText}>
-            {isZh ? "未在 PATH 中检测到官方 CLI，可在下方复制安装命令后点击「刷新检测」。" : "No official CLIs detected in PATH. Install one below and click Refresh."}
-          </p>
-        ) : (
-          <div className={styles.list}>
-            {installed.map((agent) => {
-              const expanded = expandedId === agent.id;
-              return (
-                <div key={agent.id} className={styles.item}>
-                  <div className={styles.row}>
-                    <div className={styles.main}>
-                      <div className={styles.titleLine}>
-                        <span className={styles.name}>{agent.name}</span>
-                        {agent.supportsChat && (
-                          <span className={`${styles.badge} ${styles.badgeAccent}`}>{isZh ? "聊天" : "Chat"}</span>
-                        )}
-                        <span className={styles.badge}>CLI</span>
-                        {agent.systemLoginDetected && (
-                          <span className={`${styles.badge} ${styles.badgeSuccess}`}>{isZh ? "已检测本机登录" : "System login"}</span>
-                        )}
-                        {agent.version && <span className={styles.badge}>{agent.version}</span>}
-                      </div>
-                      <HoverTip label={agent.binaryPath ?? agent.terminalCommand} multiline>
-                        <span className={styles.cmdLine}>{agent.binaryPath ?? agent.terminalCommand}</span>
-                      </HoverTip>
-                    </div>
-                    <div className={styles.controls}>
-                      <button
-                        type="button"
-                        className={styles.smallBtn}
-                        onClick={() => void handleCopyCommand(agent, "terminal")}
-                      >
-                        <IconTerminal2 size={14} aria-hidden="true" />
-                        <span>{isZh ? "复制启动命令" : "Copy CLI"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.smallBtn}
-                        aria-expanded={expanded}
-                        onClick={() => setExpandedId(expanded ? null : agent.id)}
-                      >
-                        {expanded ? <IconChevronDown size={14} aria-hidden="true" /> : <IconChevronRight size={14} aria-hidden="true" />}
-                        <span>{isZh ? "账户与配置" : "Accounts"}</span>
-                      </button>
-                      <SettingSwitch
-                        checked={agent.enabled}
-                        label={agent.name}
-                        onChange={(checked) => void handleToggleEnabled(agent, checked)}
-                      />
-                    </div>
-                  </div>
-
-                  {agent.supportsChat && (
-                    <SettingRow
-                      title={isZh ? "打开方式" : "Open mode"}
-                      control={(
-                        <SettingSegmented
-                          value={agent.openModePreference}
-                          label={isZh ? `${agent.name} 打开方式` : `${agent.name} open mode`}
-                          options={[
-                            { value: "inherit", label: isZh ? "跟随默认" : "Default" },
-                            { value: "chat", label: isZh ? "聊天" : "Chat" },
-                            { value: "terminal", label: isZh ? "终端" : "Terminal" },
-                          ]}
-                          onChange={(mode) => void handleAgentMode(agent.id, mode)}
-                        />
-                      )}
-                    />
-                  )}
-
-                  {expanded && (
-                    <CliAgentAccountEditor
-                      agent={agent}
-                      isZh={isZh}
-                      newAccountLabel={newAccountLabel[agent.id] ?? ""}
-                      extraArgsDraft={extraArgsDraft[agent.id] ?? ""}
-                      onNewAccountLabelChange={(value) => setNewAccountLabel((prev) => ({ ...prev, [agent.id]: value }))}
-                      onExtraArgsChange={(value) => setExtraArgsDraft((prev) => ({ ...prev, [agent.id]: value }))}
-                      onSelectAccount={(accountId) => void handleSelectAccount(agent.id, accountId)}
-                      onAddAccount={() => void handleAddAccount(agent)}
-                      onRemoveAccount={(accountId) => void handleRemoveAccount(agent.id, accountId)}
-                      onSaveExtraArgs={() => void handleSaveExtraArgs(agent.id)}
-                      onCopyLoginCommand={() => void handleCopyCommand(agent, "login")}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </SettingGroup>
+        </SettingGroup>
+      </div>
 
       <SettingGroup title={isZh ? `可安装 (${available.length})` : `Available (${available.length})`}>
         <div className={styles.list}>
           {available.map((agent) => (
-            <div key={agent.id} className={styles.item}>
-              <div className={styles.row}>
-                <div className={styles.main}>
-                  <div className={styles.titleLine}>
-                    <span className={styles.name}>{agent.name}</span>
-                    {agent.supportsChat && (
-                      <span className={`${styles.badge} ${styles.badgeAccent}`}>{isZh ? "支持聊天" : "Chat"}</span>
-                    )}
-                    <span className={styles.badge}>CLI</span>
-                  </div>
-                  <span className={styles.cmdLine}>{agent.installHint}</span>
-                </div>
-                <div className={styles.controls}>
-                  <button
-                    type="button"
-                    className={styles.smallBtn}
-                    onClick={async () => {
-                      const ok = await copyToClipboard(agent.installHint);
-                      onNotify(ok ? (isZh ? `已复制安装命令：${agent.installHint}` : `Copied: ${agent.installHint}`) : agent.installHint);
-                    }}
-                  >
-                    <IconCopy size={13} aria-hidden="true" />
-                    <span>{isZh ? "复制安装命令" : "Copy install"}</span>
-                  </button>
-                  <a
-                    className={styles.smallBtn}
-                    href={agent.docsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <IconExternalLink size={13} aria-hidden="true" />
-                    <span>{isZh ? "文档" : "Docs"}</span>
-                  </a>
-                </div>
-              </div>
-            </div>
+            <CliAvailableAgentRow
+              key={agent.id}
+              agent={agent}
+              isZh={isZh}
+              task={tasksByAgent[agent.id] ?? null}
+              onInstall={(item) => void handleInstallAction(item, "install")}
+              onCopyInstallHint={async (item) => {
+                const ok = await copyToClipboard(item.installHint);
+                onNotify(ok ? (isZh ? `已复制安装命令：${item.installHint}` : `Copied: ${item.installHint}`) : item.installHint);
+              }}
+              onCancelTask={(taskId) => void handleCancelTask(taskId)}
+              onDismissTask={handleDismissTask}
+            />
           ))}
         </div>
       </SettingGroup>
+
+      <CliOpenModeToast
+        isZh={isZh}
+        toast={modeToast}
+        busy={applyingAll}
+        onApplyAll={(mode) => void handleApplyModeToAll(mode)}
+        onClose={() => setModeToast(null)}
+      />
     </>
   );
 }

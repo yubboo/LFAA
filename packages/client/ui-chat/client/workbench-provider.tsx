@@ -12,7 +12,26 @@ import { SessionOverlays } from "./session/SessionOverlays";
 import { ProjectWorkspacePane } from "./workbench/ProjectWorkspacePane";
 import type { SessionMenuStore } from "./session/session-menu-store";
 import { resolveChatWorkspaceScope } from "./store/chat-workspace-tab-state";
-import { resolveActiveWorkspaceKey } from "./store/workspace-scope";
+import { filterTabsForWorkspace, resolveActiveWorkspaceKey, sessionWorkspaceKey, workspaceKeyFor } from "./store/workspace-scope";
+import { fetchCliAgentsOverview } from "./settings/cli-agents-client";
+import { startAgentTerminal } from "./store/agent-terminal";
+
+const CLI_CHAT_TITLES: Record<string, string> = {
+  "cli:codex": "Codex Chat",
+  "cli:claude": "Claude Chat",
+  "cli:agy": "Antigravity Chat",
+  "cli:pi": "Pi Chat",
+};
+
+function formatDraftTitle(agentId: string | undefined, fallback: string): string {
+  if (!agentId) return fallback;
+  if (CLI_CHAT_TITLES[agentId]) return CLI_CHAT_TITLES[agentId];
+  if (agentId.startsWith("cli:")) {
+    const raw = agentId.slice(4);
+    return `${raw.charAt(0).toUpperCase()}${raw.slice(1)} Chat`;
+  }
+  return fallback;
+}
 
 /** 组装聊天 provider：侧栏、搜索、菜单与项目工作区共享同一个 Store 与工作台服务。 */
 export function createChatProvider({
@@ -44,13 +63,23 @@ export function createChatProvider({
       const tabs = draftTabs(snapshot.chatTabs);
       const ids = new Set(tabs.map((tab) => tab.id));
       for (const id of draftRows.keys()) if (!ids.has(id)) draftRows.delete(id);
+      const activeDraftAgentId = snapshot.draftTeam?.agentIds?.[0];
       const drafts = tabs.map((tab) => {
+        const agentId = tab.id === snapshot.activeChatTabId ? activeDraftAgentId : draftRows.get(tab.id)?.agentId;
+        const title = formatDraftTitle(agentId, locale.newChat);
         let row = draftRows.get(tab.id);
-        if (!row || row.projectId !== tab.projectId || row.sectionId !== tab.sectionId || row.worktree !== tab.worktree) {
+        if (!row || row.projectId !== tab.projectId || row.sectionId !== tab.sectionId || row.worktree !== tab.worktree || row.agentId !== agentId || row.title !== title) {
           const previous = { ...(row ?? createDraftSession(tab.projectId, tab.sectionId, tab.id)) };
           delete previous.worktree;
-          row = { ...previous, title: locale.newChat,
-            projectId: tab.projectId, sectionId: tab.sectionId, ...(tab.worktree ? { worktree: tab.worktree } : {}) };
+          delete previous.agentId;
+          row = {
+            ...previous,
+            title,
+            projectId: tab.projectId,
+            sectionId: tab.sectionId,
+            ...(agentId ? { agentId } : {}),
+            ...(tab.worktree ? { worktree: tab.worktree } : {}),
+          };
           draftRows.set(tab.id, row);
         }
         return row;
@@ -67,10 +96,55 @@ export function createChatProvider({
         ? snapshot.activeChatTabId : null;
     },
     getActiveWorkspaceKey: () => resolveActiveWorkspaceKey(store.getSnapshot()),
-    activateWorkspace: (target) => {
+    activateWorkspace: async (target) => {
       menuStore.closeAll();
       workbench.navigate("workspace", target.projectId);
-      return store.activateWorkspace(target);
+      const snapshot = store.getSnapshot();
+      const key = workspaceKeyFor(target.projectId, target.worktree?.id);
+      const workspaceTabs = filterTabsForWorkspace(snapshot.chatTabs, key, snapshot.sessions, snapshot.activeSession);
+      const hasRealTabs = workspaceTabs.some((tab) => tab.kind !== "draft");
+      const hasSessions = snapshot.sessions.some((item) => !item.archived && sessionWorkspaceKey(item) === key);
+      if (hasRealTabs || hasSessions) {
+        return store.activateWorkspace(target);
+      }
+
+      // 空白工作区（无真实会话与工具标签）点击：按设置中心的默认代理及其打开方式创建或绑定默认标签页。
+      const overview = await fetchCliAgentsOverview().catch(() => null);
+      const defaultAgent = overview?.defaultAgentId
+        ? overview.agents.find((agent) => agent.id === overview.defaultAgentId && agent.installed)
+        : undefined;
+
+      if (defaultAgent && defaultAgent.openMode === "terminal" && defaultAgent.enabled) {
+        try {
+          const result = await startAgentTerminal({
+            agentId: defaultAgent.id,
+            projectId: target.projectId,
+            ...(target.worktree ? { worktreeId: target.worktree.id } : {}),
+          });
+          store.openAgentTerminalTab({
+            terminalId: result.terminalId,
+            agentId: `cli:${defaultAgent.id}`,
+            agentName: defaultAgent.name,
+            projectId: target.projectId,
+            ...(target.worktree ? { worktree: target.worktree } : {}),
+          });
+          return;
+        } catch {
+          // 终端启动失败时优雅回退为普通聊天草稿，避免空白页。
+        }
+      }
+
+      if (workspaceTabs.length > 0) {
+        await store.activateWorkspace(target);
+      } else {
+        store.startNewChatDraft({
+          projectId: target.projectId,
+          ...(target.worktree ? { worktree: target.worktree } : {}),
+        });
+      }
+      if (defaultAgent && defaultAgent.supportsChat && defaultAgent.enabled) {
+        await store.setSessionTeam({ agentIds: [`cli:${defaultAgent.id}`], memberRoles: {} });
+      }
     },
     getDraftProjectId: () => store.getSnapshot().draftProjectId,
     // 左二栏据此在后台仍在工作的会话上显示转圈；与当前打开了哪条会话无关。
@@ -103,6 +177,7 @@ export function createChatProvider({
           || !sameDraftRows(prev.chatTabs, next.chatTabs)
           || prev.activeSessionId !== next.activeSessionId
           || prev.draftSession !== next.draftSession
+          || prev.draftTeam !== next.draftTeam
           || prev.exitingDraftSession !== next.exitingDraftSession
           || prev.draftProjectId !== next.draftProjectId
           || prev.runningSessionIds !== next.runningSessionIds
@@ -123,6 +198,15 @@ export function createChatProvider({
       // 草稿行点击与顶部「新聊天」共用同一入口：先回到聊天工作区，并复用同工作区已有空白草稿避免堆积。
       workbench.navigate("workspace", projectId);
       store.startNewChatDraft({ ...options, projectId, reuseEmpty: true });
+      // 若设置中心配置了默认代理，新建项目/工作区草稿自动绑定该默认代理（如 Codex Chat）。
+      void fetchCliAgentsOverview().then((overview) => {
+        const defaultAgent = overview.defaultAgentId
+          ? overview.agents.find((agent) => agent.id === overview.defaultAgentId && agent.installed && agent.enabled && agent.supportsChat)
+          : undefined;
+        if (defaultAgent && !store.getSnapshot().activeSession) {
+          void store.setSessionTeam({ agentIds: [`cli:${defaultAgent.id}`], memberRoles: {} });
+        }
+      }).catch(() => undefined);
     },
     openSession: (sessionId) => {
       menuStore.closeAll();

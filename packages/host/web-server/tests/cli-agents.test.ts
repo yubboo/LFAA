@@ -51,6 +51,32 @@ describe("CLI agents store & streaming parsers", () => {
       const result = JSON.parse(responseBody) as { agents: { id: string; openMode: string; openModePreference: string }[] };
       assert.equal(result.agents.find((agent) => agent.id === "codex")?.openModePreference, "inherit");
       assert.equal(result.agents.find((agent) => agent.id === "codex")?.openMode, "chat");
+
+      // 全局切换带 applyToAll 时，一键清除各代理单独覆盖并全部统一为目标模式。
+      await store.updateAgent("claude", { openMode: "chat" });
+      await store.updateAgent("codex", { openMode: "chat" });
+      const applyAllReq = {
+        method: "PATCH", url: "/api/cli-agents/settings",
+        async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ defaultOpenMode: "terminal", applyToAll: true })); },
+      } as unknown as IncomingMessage;
+      let applyAllBody = "";
+      const applyAllRes = {
+        statusCode: 200, setHeader() {}, end(body: string) { applyAllBody = body; },
+      } as unknown as ServerResponse;
+      assert.equal(await createCliAgentsHandler(store)(applyAllReq, applyAllRes), true);
+      const applied = JSON.parse(applyAllBody) as { defaultOpenMode: string; agents: { id: string; openMode: string; openModePreference: string }[] };
+      assert.equal(applied.defaultOpenMode, "terminal");
+      assert.equal(applied.agents.find((agent) => agent.id === "claude")?.openModePreference, "inherit");
+      assert.equal(applied.agents.find((agent) => agent.id === "claude")?.openMode, "terminal");
+      assert.equal(applied.agents.find((agent) => agent.id === "codex")?.openModePreference, "inherit");
+      assert.equal(applied.agents.find((agent) => agent.id === "codex")?.openMode, "terminal");
+
+      // 设置与清除默认代理 defaultAgentId。
+      const setDefault = await store.updateGlobal({ defaultAgentId: "claude" });
+      assert.equal(setDefault.defaultAgentId, "claude");
+      assert.equal((await new CliAgentsStore({ configPath }).getOverview()).defaultAgentId, "claude");
+      const clearedDefault = await store.updateGlobal({ defaultAgentId: null });
+      assert.equal(clearedDefault.defaultAgentId, null);
     } finally {
       await rm(tempRoot, { recursive: true, force: true });
     }

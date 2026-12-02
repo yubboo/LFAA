@@ -220,12 +220,21 @@
   flex: 0 0 auto;
 }
 
-/* 行内动作在悬停、聚焦或菜单开启时显示，普通行保留文本宽度。 */
+/* 行内动作叠在行右端平滑淡入滑入，不改文本宽度、不挤压标题。 */
 .rowActions {
-  display: none;
-  flex: 0 0 auto;
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  display: inline-flex;
   align-items: center;
   gap: 0.1rem;
+  padding: 0.1rem 0.15rem;
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity var(--motion-duration-fast, 140ms) ease, transform 180ms var(--motion-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
 .trailingHint {
@@ -234,9 +243,10 @@
   font-size: 0.78em;
   color: var(--color-muted);
   white-space: nowrap;
+  transition: opacity var(--motion-duration-fast, 140ms) ease;
 }
 
-/* 会话状态徽标：待确认用警示色，待回答用信息色；悬停让位给行内操作。 */
+/* 会话状态徽标：待确认用警示色，待回答用信息色；悬停淡出让位给行内操作。 */
 .attentionBadge {
   flex: 0 0 auto;
   padding: 0.05rem 0.38rem;
@@ -248,42 +258,19 @@
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
+  transition: opacity var(--motion-duration-fast, 140ms) ease;
 }
 
-.attentionBadge[data-attention="question"] {
-  border-color: rgb(var(--color-info-rgb) / 0.35);
-  background: rgb(var(--color-info-rgb) / 0.12);
-  color: var(--color-info);
-}
+.attentionBadge[data-attention="question"] { border-color: rgb(var(--color-info-rgb) / 0.35); background: rgb(var(--color-info-rgb) / 0.12); color: var(--color-info); }
+.itemRow:is(:hover, :has(:focus-visible), [data-actions-visible="true"]) :is(.attentionBadge, .trailingHint) { opacity: 0; }
+.itemRow:is(:hover, :has(:focus-visible), [data-actions-visible="true"]) .rowActions { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
 
-.itemRow:hover .attentionBadge,
-.itemRow:has(:focus-visible) .attentionBadge,
-.itemRow[data-actions-visible="true"] .attentionBadge {
-  display: none;
-}
-
-.itemRow:hover .trailingHint,
-.itemRow:has(:focus-visible) .trailingHint,
-.itemRow[data-actions-visible="true"] .trailingHint {
-  display: none;
-}
-
-.itemRow:hover .rowActions,
-.itemRow:has(:focus-visible) .rowActions,
-.itemRow[data-actions-visible="true"] .rowActions {
-  display: inline-flex;
-}
-
-/* 触屏没有稳定悬停态，直接展示可点击的行内操作。 */
 @media (hover: none) and (pointer: coarse) {
-  .trailingHint {
-    display: none;
-  }
-
-  .rowActions {
-    display: inline-flex;
-    opacity: 0.9;
-  }
+  .trailingHint { opacity: 0; }
+  .rowActions { opacity: 0.92; pointer-events: auto; transform: translate(0, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rowActions, .trailingHint, .attentionBadge { transition: none; }
 }
 
 /* 侧栏选中项采用干净克制的中性浅底高亮，避免与高饱和强调色冲突。 */

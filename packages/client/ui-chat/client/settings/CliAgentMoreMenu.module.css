@@ -1,0 +1,82 @@
+/* 已安装 CLI 代理行尾「…」菜单样式：消费 --popover-* 与 --z-popover 令牌，无硬编码颜色。 */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) ease, color var(--motion-duration-fast) ease;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+}
+
+.menu {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: 11rem;
+  padding: var(--popover-padding);
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--popover-radius) - 0.15rem);
+  background: var(--color-popover-solid);
+  box-shadow: var(--color-menu-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: var(--popover-row-height);
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: calc(var(--popover-radius) - 0.15rem - var(--popover-padding));
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--popover-row-font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) ease;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--color-menu-hover);
+  outline: none;
+}
+
+.extIcon {
+  color: var(--color-muted);
+  flex: 0 0 auto;
+}
+
+.itemDanger {
+  color: var(--color-danger);
+}
+
+.divider {
+  height: 1px;
+  margin: 0.15rem 0.4rem;
+  background: var(--color-line);
+}

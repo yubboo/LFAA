@@ -39,6 +39,8 @@ export class CodexAppServerClient {
   private nextId = 0;
   private closed = false;
   private failure: Error | null = null;
+  /** 记录本常驻进程已激活的线程签名（threadId|model|sandbox），避免每轮重复 thread/resume 拖慢首字延迟。 */
+  readonly loadedThreads = new Map<string, string>();
   private readonly exitListeners = new Set<(code: number | null, signal: NodeJS.Signals | null, error: Error | null) => void>();
 
   constructor(

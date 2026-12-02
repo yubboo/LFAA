@@ -9,6 +9,7 @@ import {
   findCliAgentDefinition,
   type CliAgentAccount,
   type CliAgentDetection,
+  type CliAgentInstallTaskSnapshot,
   type CliAgentMode,
   type CliAgentOpenModePreference,
   type CliAgentSnapshot,
@@ -21,17 +22,20 @@ import {
   toAntigravityAuthSnapshot,
   type AntigravityAuthConfig,
 } from "./antigravity-auth";
-import { detectAllCliAgents } from "./detector";
+import { detectAllCliAgents, resolveManagedRuntimeRoot } from "./detector";
+import { CliVersionChecker, isUpdateAvailable } from "./version-check";
 
 interface PersistedCliAgentsFile {
   version: 1;
   defaultOpenMode: CliAgentMode;
+  defaultAgentId: string | null;
   agents: Record<string, CliAgentUserConfig>;
 }
 
 const DEFAULT_PERSISTED: PersistedCliAgentsFile = {
   version: 1,
   defaultOpenMode: "chat",
+  defaultAgentId: null,
   agents: {},
 };
 
@@ -53,25 +57,66 @@ function resolveModePreference(value: unknown): CliAgentOpenModePreference {
   return value === "chat" || value === "terminal" ? value : "inherit";
 }
 
-/** 管理 CLI 代理配置、本机探测缓存与隔离账户目录。 */
+/** 管理 CLI 代理配置、本机探测缓存、版本检查与隔离账户目录。 */
 export class CliAgentsStore {
   private readonly configPath: string;
   private readonly accountsRoot: string;
+  private readonly runtimeRoot: string;
+  private readonly versionChecker: CliVersionChecker;
+  private activeTaskResolver: ((agentId: string) => CliAgentInstallTaskSnapshot | null) | null = null;
   private detectionCache: Record<string, CliAgentDetection> | null = null;
 
-  constructor(options?: { configPath?: string; accountsRoot?: string }) {
+  constructor(options?: {
+    configPath?: string;
+    accountsRoot?: string;
+    runtimeRoot?: string;
+    versionChecker?: CliVersionChecker;
+  }) {
     const base = join(homedir(), ".lfaa");
     this.configPath = resolve(options?.configPath ?? join(base, "cli-agents.json"));
     this.accountsRoot = resolve(options?.accountsRoot ?? join(base, "cli-accounts"));
+    this.runtimeRoot = resolve(resolveManagedRuntimeRoot(options?.runtimeRoot));
+    this.versionChecker = options?.versionChecker ?? new CliVersionChecker();
+  }
+
+  getRuntimeRoot(): string {
+    return this.runtimeRoot;
+  }
+
+  setActiveTaskResolver(resolver: (agentId: string) => CliAgentInstallTaskSnapshot | null): void {
+    this.activeTaskResolver = resolver;
+  }
+
+  invalidateDetectionCache(): void {
+    this.detectionCache = null;
+  }
+
+  /** 检查所有已安装且支持 npm 版本查询的 CLI 代理是否有上游新版本。 */
+  async checkUpdates(options?: { force?: boolean }): Promise<CliAgentsOverview> {
+    if (!this.detectionCache) {
+      this.detectionCache = await detectAllCliAgents({ runtimeRoot: this.runtimeRoot });
+    }
+    const targets = CLI_AGENT_CATALOG
+      .filter((def) => def.installSpec?.strategy === "npm" && def.installSpec.packageName)
+      .filter((def) => this.detectionCache?.[def.id]?.installed)
+      .map((def) => ({ agentId: def.id, packageName: def.installSpec!.packageName! }));
+    if (targets.length > 0) {
+      await this.versionChecker.checkPackages(targets, options?.force ? { force: true } : undefined);
+    }
+    return this.getOverview();
   }
 
   private async readConfig(): Promise<PersistedCliAgentsFile> {
     try {
       const raw = await readFile(this.configPath, "utf8");
       const parsed = JSON.parse(raw) as Partial<PersistedCliAgentsFile>;
+      const defaultAgentId = typeof parsed.defaultAgentId === "string" && findCliAgentDefinition(parsed.defaultAgentId)
+        ? parsed.defaultAgentId
+        : null;
       return {
         version: 1,
         defaultOpenMode: parsed.defaultOpenMode === "terminal" ? "terminal" : "chat",
+        defaultAgentId,
         agents: parsed.agents && typeof parsed.agents === "object" ? parsed.agents : {},
       };
     } catch {
@@ -86,7 +131,7 @@ export class CliAgentsStore {
 
   async getOverview(options?: { refresh?: boolean }): Promise<CliAgentsOverview> {
     if (options?.refresh || !this.detectionCache) {
-      this.detectionCache = await detectAllCliAgents();
+      this.detectionCache = await detectAllCliAgents({ runtimeRoot: this.runtimeRoot });
     }
     const persisted = await this.readConfig();
     const agents: CliAgentSnapshot[] = await Promise.all(CLI_AGENT_CATALOG.map(async (def) => {
@@ -96,6 +141,9 @@ export class CliAgentsStore {
       const antigravityAuth = def.id === "agy"
         ? await toAntigravityAuthSnapshot(saved.antigravityAuth)
         : undefined;
+      const latestVersion = this.versionChecker.getCachedLatest(def.id);
+      const version = det?.version ?? null;
+      const canAutoInstall = def.installSpec?.strategy === "npm" && Boolean(def.installSpec.packageName);
       return {
         id: def.id,
         name: def.name,
@@ -111,8 +159,16 @@ export class CliAgentsStore {
         installHint: def.installHint,
         docsUrl: def.docsUrl,
         installed: det?.installed ?? false,
+        installSource: det?.installSource ?? "none",
         binaryPath: det?.binaryPath ?? null,
-        version: det?.version ?? null,
+        managedBinaryPath: det?.managedBinaryPath ?? null,
+        systemBinaryPath: det?.systemBinaryPath ?? null,
+        canAutoInstall,
+        packageName: def.installSpec?.packageName ?? null,
+        version,
+        latestVersion,
+        hasUpdate: Boolean(det?.installed && isUpdateAvailable(version, latestVersion)),
+        activeTask: this.activeTaskResolver?.(def.id) ?? null,
         systemLoginDetected: det?.systemLoginDetected ?? false,
         systemAccountLabel: det?.systemAccountLabel ?? null,
         enabled: saved.enabled,
@@ -133,13 +189,38 @@ export class CliAgentsStore {
         ...(antigravityAuth ? { antigravityAuth } : {}),
       };
     }));
-    return { defaultOpenMode: persisted.defaultOpenMode, agents };
+    return {
+      defaultOpenMode: persisted.defaultOpenMode,
+      defaultAgentId: persisted.defaultAgentId,
+      agents,
+    };
   }
 
-  async updateGlobal(patch: { defaultOpenMode?: CliAgentMode }): Promise<CliAgentsOverview> {
+  async updateGlobal(patch: {
+    defaultOpenMode?: CliAgentMode;
+    defaultAgentId?: string | null;
+    applyToAll?: boolean;
+  }): Promise<CliAgentsOverview> {
     const data = await this.readConfig();
     if (patch.defaultOpenMode === "chat" || patch.defaultOpenMode === "terminal") {
       data.defaultOpenMode = patch.defaultOpenMode;
+    }
+    if (patch.defaultAgentId === null) {
+      data.defaultAgentId = null;
+    } else if (typeof patch.defaultAgentId === "string") {
+      if (!findCliAgentDefinition(patch.defaultAgentId)) {
+        throw new Error(`未知的默认 CLI 代理：${patch.defaultAgentId}`);
+      }
+      data.defaultAgentId = patch.defaultAgentId;
+    }
+    if (patch.applyToAll) {
+      for (const def of CLI_AGENT_CATALOG) {
+        if (!def.supportsChat) continue;
+        const current = data.agents[def.id];
+        if (current && current.openMode !== "inherit") {
+          data.agents[def.id] = { ...current, openMode: "inherit" };
+        }
+      }
     }
     await this.writeConfig(data);
     return this.getOverview();

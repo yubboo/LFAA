@@ -263,9 +263,9 @@ test("项目按真实工作树分组，并保留失效工作树会话", () => {
   assert.equal(rows.find((row) => row.label === "trunk")?.workspaceCard?.countLabel, "1 个会话");
   assert.equal(rows.find((row) => row.label === "trunk")?.mainWorktreeLabel, "主工作树");
   assert.equal(rows.find((row) => row.label === "feature")?.mainWorktreeLabel, undefined);
-  rows.find((row) => row.label === "feature")?.onNewChat?.();
-  assert.deepEqual(created, [{ projectId: "p1", worktree }]);
+  assert.equal(rows.find((row) => row.label === "feature")?.onNewChat, undefined);
   assert.equal(rows.find((row) => row.label.includes("工作树不可用"))?.onNewChat, undefined);
+  assert.deepEqual(created, []);
   assert.equal(rows.find((row) => row.label === "feature")?.workspaceCard?.items[0]?.active, true);
   assert.equal(rows.find((row) => row.label.includes("工作树不可用"))?.workspaceCard?.items[0]?.label, "失效会话");
 });
@@ -315,7 +315,7 @@ test("定位分页外会话，取消临时定位后恢复原分页", () => {
     projectProvider: { getWorktrees: () => ({ status: "ready" as const, items: [] }) },
   } as unknown as Parameters<typeof createProjectWithChatItems>[3];
   const rows = createProjectWithChatItems([project("p1")], "project", sessions, deps);
-  assert.equal(rows[1]?.label, "主工作区");
+  assert.equal(rows[1]?.label, "main");
   assert.equal(rows[1]?.mainWorktreeLabel, undefined);
   assert.equal(rows.some((row) => row.workspaceCard?.items.some((child) => child.id.endsWith(":s7") && child.active)), true);
   const afterCollapse = createProjectWithChatItems([project("p1")], "project", sessions, { ...deps, revealSessionId: null });
@@ -389,7 +389,7 @@ test("点击工作区卡片主行激活工作区并展开，点折叠按钮只�
 
   wtCard.onClick();
   assert.deepEqual(activated, [{ projectId: "p1", worktreeId: "wt-feat" }]);
-  assert.deepEqual(expandedRows, ["project:p1:workspace:wt-feat"]);
+  assert.deepEqual(expandedRows, []);
   assert.deepEqual(toggledRows, []);
 
   wtCard.workspaceCard?.onToggleExpand?.();

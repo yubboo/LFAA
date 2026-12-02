@@ -311,5 +311,5 @@ export function ProjectDialog({
   );
 
   if (typeof document === "undefined") return modalContent;
-  return createPortal(modalContent, document.querySelector("[data-device]") ?? document.body);
+  return createPortal(modalContent, document.body);
 }

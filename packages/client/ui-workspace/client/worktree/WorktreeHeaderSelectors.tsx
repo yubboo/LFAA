@@ -1,6 +1,7 @@
 // 创建工作树弹窗顶部双列自定义下拉选择器：项目（带快捷添加图标）与运行于（本地主机 + 远程 SSH/LFAA 主机 + 「+ 添加主机」二级菜单）。
 // 关联：packages/client/ui-workspace/client/worktree/WorktreeDialog.tsx；运行环境：浏览器。
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   IconCheck,
   IconChevronDown,
@@ -26,6 +27,7 @@ export function WorktreeHeaderSelectors({
   selectedHostId,
   disabled,
   onSelectProject,
+  onOpenCreateProject,
   onSelectHost,
   onOpenAddHost,
   onDeleteHost,
@@ -37,21 +39,57 @@ export function WorktreeHeaderSelectors({
   selectedHostId: string;
   disabled: boolean;
   onSelectProject: (projectId: string) => void;
+  onOpenCreateProject: () => void;
   onSelectHost: (hostId: string) => void;
   onOpenAddHost: (kind: RemoteHostKind) => void;
   onDeleteHost: (hostId: string) => void;
 }) {
   const [openMenu, setOpenMenu] = useState<"project" | "host" | null>(null);
-  const [addSubOpen, setAddSubOpen] = useState(false);
+  const [addSubRect, setAddSubRect] = useState<{ top: number; left: number } | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const addTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const submenuRef = useRef<HTMLDivElement | null>(null);
+  const closeSubTimerRef = useRef<number | null>(null);
+
+  const clearSubTimer = () => {
+    if (closeSubTimerRef.current !== null) {
+      window.clearTimeout(closeSubTimerRef.current);
+      closeSubTimerRef.current = null;
+    }
+  };
+
+  const openAddSubmenu = () => {
+    clearSubTimer();
+    const rect = addTriggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const panelWidth = 248;
+    const preferRight = rect.right + 8;
+    const left = preferRight + panelWidth <= window.innerWidth - 8
+      ? preferRight
+      : Math.max(8, rect.left - panelWidth - 8);
+    const top = Math.max(8, Math.min(rect.top - 6, window.innerHeight - 130));
+    setAddSubRect({ top, left });
+  };
+
+  const scheduleCloseSubmenu = () => {
+    clearSubTimer();
+    closeSubTimerRef.current = window.setTimeout(() => {
+      setAddSubRect(null);
+    }, 150);
+  };
 
   useEffect(() => {
     if (!openMenu) {
-      setAddSubOpen(false);
+      clearSubTimer();
+      setAddSubRect(null);
       return;
     }
     const onDown = (event: MouseEvent) => {
-      if (gridRef.current && !gridRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        gridRef.current && !gridRef.current.contains(target)
+        && (!submenuRef.current || !submenuRef.current.contains(target))
+      ) {
         setOpenMenu(null);
       }
     };
@@ -66,9 +104,16 @@ export function WorktreeHeaderSelectors({
       <div className={dialogStyles.section}>
         <div className={dialogStyles.sectionHeader}>
           <span className={dialogStyles.label}>{isZh ? "项目" : "Project"}</span>
-          <span className={dialogStyles.mutedText} title={selectedProject.rootPath ?? selectedProject.name}>
+          <button
+            type="button"
+            className={styles.hostDeleteBtn}
+            disabled={disabled}
+            aria-label={isZh ? "添加新项目" : "Add new project"}
+            title={isZh ? "添加新项目" : "Add new project"}
+            onClick={onOpenCreateProject}
+          >
             <IconFolderPlus size={14} aria-hidden="true" />
-          </span>
+          </button>
         </div>
         <div className={styles.dropdownWrap}>
           <button
@@ -101,14 +146,34 @@ export function WorktreeHeaderSelectors({
                       setOpenMenu(null);
                     }}
                   >
-                    <span className={styles.dropdownTriggerMain}>
-                      <IconFolder size={14} aria-hidden="true" />
-                      <span>{item.name}</span>
+                    <span className={styles.hostOptionText}>
+                      <span className={styles.dropdownTriggerMain}>
+                        <IconFolder size={14} aria-hidden="true" />
+                        <span>{item.name}</span>
+                      </span>
+                      {item.rootPath && (
+                        <span className={styles.hostOptionPath} title={item.rootPath}>{item.rootPath}</span>
+                      )}
                     </span>
                     {active && <IconCheck size={14} aria-hidden="true" />}
                   </button>
                 );
               })}
+              <div className={styles.menuDivider} />
+              <button
+                type="button"
+                className={styles.dropdownOption}
+                onClick={() => {
+                  setOpenMenu(null);
+                  onOpenCreateProject();
+                }}
+              >
+                <span className={styles.dropdownTriggerMain}>
+                  <IconFolderPlus size={14} aria-hidden="true" />
+                  <span>{isZh ? "添加新项目" : "Add new project"}</span>
+                </span>
+                <IconChevronRight size={14} aria-hidden="true" />
+              </button>
             </div>
           )}
         </div>
@@ -205,14 +270,15 @@ export function WorktreeHeaderSelectors({
 
               <div
                 className={styles.submenuWrap}
-                onMouseEnter={() => setAddSubOpen(true)}
-                onMouseLeave={() => setAddSubOpen(false)}
+                onMouseEnter={openAddSubmenu}
+                onMouseLeave={scheduleCloseSubmenu}
               >
                 <button
+                  ref={addTriggerRef}
                   type="button"
                   className={styles.dropdownOption}
-                  aria-expanded={addSubOpen}
-                  onClick={() => setAddSubOpen((prev) => !prev)}
+                  aria-expanded={Boolean(addSubRect)}
+                  onClick={() => (addSubRect ? setAddSubRect(null) : openAddSubmenu())}
                 >
                   <span className={styles.dropdownTriggerMain}>
                     <IconPlus size={14} aria-hidden="true" />
@@ -221,8 +287,17 @@ export function WorktreeHeaderSelectors({
                   <IconChevronRight size={14} aria-hidden="true" />
                 </button>
 
-                {addSubOpen && (
-                  <div className={styles.submenuPanel} role="menu" aria-label={isZh ? "添加主机方式" : "Add host type"}>
+                {addSubRect && typeof document !== "undefined" && createPortal(
+                  <div
+                    ref={submenuRef}
+                    className={styles.submenuPanel}
+                    style={{ top: `${addSubRect.top}px`, left: `${addSubRect.left}px` }}
+                    role="menu"
+                    aria-label={isZh ? "添加主机方式" : "Add host type"}
+                    onMouseEnter={clearSubTimer}
+                    onMouseLeave={scheduleCloseSubmenu}
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
                     <button
                       type="button"
                       role="menuitem"
@@ -253,7 +328,8 @@ export function WorktreeHeaderSelectors({
                         <span className={styles.submenuDesc}>{isZh ? "另一台电脑上的 LFAA" : "LFAA on another machine"}</span>
                       </span>
                     </button>
-                  </div>
+                  </div>,
+                  document.body,
                 )}
               </div>
             </div>

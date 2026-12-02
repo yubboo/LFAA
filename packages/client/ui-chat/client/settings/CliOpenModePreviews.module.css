@@ -1,0 +1,274 @@
+/* 智能体打开方式迷你预览样式：纯主题语义变量，深色与浅色主题自动成对适配。 */
+.previewWindow {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-radius: 0.65rem;
+  background: var(--color-panel);
+  overflow: hidden;
+  min-height: 11.2rem;
+}
+
+.previewTerminal {
+  background: var(--color-code-bg);
+}
+
+.previewTabBar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.55rem 0;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-rail);
+  font-size: 0.66rem;
+  color: var(--color-muted);
+}
+
+.previewTabActive {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-bottom: 0;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-weight: 500;
+  max-width: 10rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.previewTerminal .previewTabActive {
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+}
+
+.previewTabClose,
+.previewTabPlus {
+  opacity: 0.6;
+  font-size: 0.7rem;
+}
+
+.previewDotAccent,
+.previewDotWarm,
+.previewDotMuted {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.previewDotAccent {
+  background: var(--color-accent);
+}
+
+.previewDotWarm {
+  background: var(--color-orange);
+}
+
+.previewDotMuted {
+  background: var(--color-muted);
+}
+
+/* 聊天预览区 */
+.chatBody {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.6rem 0.65rem 0.45rem;
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.chatUserRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chatUserBubble {
+  padding: 0.26rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--color-active);
+  color: var(--color-ink);
+  max-width: 85%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+}
+
+.chatText {
+  margin: 0;
+  color: var(--color-ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.flowRow {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.45rem;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.flowItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.flowArrow {
+  width: 0.55rem;
+  height: 1px;
+  background: var(--color-line);
+  flex: 0 0 auto;
+}
+
+.flowNode {
+  padding: 0.14rem 0.36rem;
+  border: 1px solid color-mix(in srgb, var(--color-info) 45%, transparent);
+  border-radius: 0.32rem;
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+  color: var(--color-info);
+  font-size: 0.6rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chatComposer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0 0.55rem 0.55rem;
+  padding: 0.3rem 0.42rem 0.3rem 0.55rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.chatComposerHint {
+  font-size: 0.62rem;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatSendBtn {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+/* 终端预览区 */
+.termBody {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  padding: 0.6rem 0.68rem;
+  font-family: var(--code-font-family, monospace);
+  font-size: 0.64rem;
+  line-height: 1.45;
+  color: var(--color-code-ink);
+}
+
+.termBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.15rem;
+}
+
+.termGlyph {
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.termBannerMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+}
+
+.termTitle {
+  font-weight: 600;
+  color: var(--color-code-ink);
+}
+
+.termSub {
+  color: var(--color-code-muted);
+  font-size: 0.6rem;
+}
+
+.termLine {
+  display: flex;
+  align-items: baseline;
+  gap: 0.32rem;
+  color: var(--color-code-ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.termPrompt {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.termTool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--color-code-muted);
+  font-size: 0.62rem;
+}
+
+.termOutput {
+  color: var(--color-code-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.termCursorRow {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding-top: 0.25rem;
+}
+
+.termCursor {
+  width: 0.42rem;
+  height: 0.78rem;
+  background: var(--color-code-ink);
+  opacity: 0.8;
+}

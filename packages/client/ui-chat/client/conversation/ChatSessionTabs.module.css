@@ -13,10 +13,35 @@
   align-items: center;
   gap: 0.2rem;
   min-width: 0;
-  max-width: calc(100% - 2.1rem);
-  padding: 0.2rem 0.2rem 0.2rem 0;
+  padding: 0.2rem 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.scrollBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.65rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast, 140ms) ease, color var(--motion-duration-fast, 140ms) ease;
+}
+
+.scrollBtn:hover:not(:disabled) {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.scrollBtn:disabled {
+  opacity: 0.32;
+  cursor: default;
 }
 
 .tabs::-webkit-scrollbar {
@@ -26,12 +51,12 @@
 .group {
   position: relative;
   display: inline-flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   align-items: center;
   min-width: 0;
   max-width: 11.5rem;
   height: 2.15rem;
-  padding: 0 0.45rem 0 0.55rem;
+  padding: 0 0.55rem;
   border: 1px solid transparent;
   border-radius: 0.48rem;
   background: transparent;
@@ -46,6 +71,30 @@
   background: var(--color-active);
   color: var(--color-ink);
 }
+
+.pinIcon {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.group[data-tab-color]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.4rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+}
+
+.group[data-tab-color="info"]::after { background: var(--color-info); }
+.group[data-tab-color="violet"]::after { background: var(--color-violet); }
+.group[data-tab-color="accent"]::after { background: var(--color-accent); }
+.group[data-tab-color="danger"]::after { background: var(--color-danger); }
+.group[data-tab-color="orange"]::after { background: var(--color-orange); }
+.group[data-tab-color="warning"]::after { background: var(--color-warning); }
+.group[data-tab-color="success"]::after { background: var(--color-success); }
+.group[data-tab-color="teal"]::after { background: var(--color-teal); }
+.group[data-tab-color="slate"]::after { background: var(--color-slate); }
 
 .tab,
 .close,
@@ -63,7 +112,7 @@
   flex: 1 1 auto;
   gap: 0.35rem;
   min-width: 0;
-  padding: 0 1.35rem 0 0;
+  padding: 0;
   font-size: 0.77rem;
   text-align: start;
 }
@@ -84,19 +133,20 @@
   border-radius: 0.38rem;
 }
 
+/* 关闭按钮平时收起不占空位，避免标签被拉宽或与 + 隔太远；悬停/聚焦时平滑展开。 */
 .close {
-  position: absolute;
-  inset-inline-end: 0.2rem;
-  z-index: 1;
   flex: none;
-  width: 1.25rem;
+  width: 0;
   height: 1.25rem;
+  margin-left: 0;
   padding: 0;
   overflow: hidden;
   opacity: 0;
-  pointer-events: auto;
+  pointer-events: none;
   transform: scale(0.82);
   transition:
+    width var(--motion-duration-fast, 140ms) var(--motion-ease-emphasized, cubic-bezier(0.22, 1, 0.36, 1)),
+    margin-left var(--motion-duration-fast, 140ms) var(--motion-ease-emphasized, cubic-bezier(0.22, 1, 0.36, 1)),
     opacity var(--motion-duration-fast, 140ms) ease,
     transform var(--motion-duration-fast, 140ms) ease,
     background-color var(--motion-duration-fast, 140ms) ease,
@@ -105,7 +155,10 @@
 
 .group:hover .close,
 .group:focus-within .close {
+  width: 1.25rem;
+  margin-left: 0.2rem;
   opacity: 1;
+  pointer-events: auto;
   transform: scale(1);
 }
 

@@ -1,6 +1,5 @@
 // 统一的左二菜单栏列表原语：复用搜索框、分组标题、折叠能力、拖拽分区、空态与液态玻璃交互样式。
 import { useState, type ReactNode } from "react";
-import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import { NavigationIcon, type NavigationIconName } from "../navigation/NavigationIcon";
 import { ToolbarTip } from "../navigation/Toolbar-Tip";
 import controlStyles from "./SidebarSectionList.controls.module.css";
@@ -9,11 +8,15 @@ import styles from "./SidebarSectionList.module.css";
 import statusStyles from "./SidebarStatus.module.css";
 import badgeStyles from "./SidebarSectionList.badge.module.css";
 import presenceStyles from "./SidebarSectionList.presence.module.css";
-import { SidebarWorkspaceCard } from "./SidebarWorkspaceCard";
+import { CollapsibleRegion } from "./CollapsibleRegion";
+import { renderSidebarBranchItems } from "./SidebarBranchItems";
+import { SidebarRowIcon as RowIcon, SidebarStatusMarker as StatusMarker } from "./SidebarRowIcon";
 
 /** 定义侧栏列表行的名称、状态、动作和可选子层级。 */
 export interface SidebarItemConfig {
   id: string;
+  /** 归属的可折叠父行（如项目行 id）；用于在侧栏中组合进同一平滑折叠容器。 */
+  parentId?: string;
   /** 工作区卡片内的会话及其真实数量；折叠动作与主行激活可分离。 */
   workspaceCard?: { countLabel: string; sessionCount?: number; sessionIcons: { id: string; agentId: string }[]; items: SidebarItemConfig[]; active?: boolean; onToggleExpand?: () => void };
   /** 确认是 Git 主检出时，在名称旁标记主工作树。 */
@@ -22,6 +25,8 @@ export interface SidebarItemConfig {
   icon: NavigationIconName;
   /** 会话绑定的 Agent 标识；存在时行首直接渲染对应品牌图标。 */
   agentId?: string;
+  /** 工作区卡片内会话的真实智能体状态图标：展示在品牌图标左侧。 */
+  agentStatus?: "working" | "attention" | "failed" | "done";
   nested?: boolean;
   hideIcon?: boolean;
   expanded?: boolean;
@@ -94,45 +99,6 @@ export interface SidebarGroupConfig {
 
 const DRAG_PROJECT_MIME = "text/lfaa-project-id";
 
-/** 解析行首状态：运行中优先，其次完成未读；没有状态时返回 null。 */
-function statusState(item: SidebarItemConfig): "working" | "done" | null {
-  if (item.icon === "working") return "working";
-  return item.unread ? "done" : null;
-}
-
-/**
- * 行首状态标记：运行中显示旋转圆弧，完成未读显示小圆点。
- * 绝对定位在行首图标列（与项目文件夹图标同一列），不参与行内布局——有标记时标题不会右移；
- * 项目行、会话行、会话子行因此共用同一条左侧标记列，缩进只作用于图标与标题。
- */
-function StatusMarker({ item }: { item: SidebarItemConfig }) {
-  const state = statusState(item);
-  if (!state) return null;
-  return (
-    <span
-      className={statusStyles.statusMarker}
-      data-state={state}
-      aria-label={state === "working" ? "运行中" : "未读"}
-    >
-      {state === "working" && <NavigationIcon name="working" className={statusStyles.workingIcon} />}
-    </span>
-  );
-}
-
-/** 行首图标：状态标记占用图标位时只保留占位宽度，避免转圈/圆点与常态图标叠在一起。 */
-function RowIcon({ item }: { item: SidebarItemConfig }) {
-  if (item.hideIcon) return null;
-  if (item.agentId) {
-    return <AgentBrandIcon agentId={item.agentId} size={15} className={statusState(item) ? statusStyles.iconSlotTaken : undefined} />;
-  }
-  return (
-    <NavigationIcon
-      name={item.icon === "working" ? "newChat" : item.icon}
-      className={statusState(item) ? statusStyles.iconSlotTaken : undefined}
-    />
-  );
-}
-
 /**
  * 渲染单行：带行内动作或置顶按钮的行用容器行，其余用按钮行。
  * 行标签支持统一气泡提示（labelTip），有提示时不再挂原生 title，避免两套悬浮层并存。
@@ -173,7 +139,7 @@ function SidebarRow({ item }: { item: SidebarItemConfig }) {
           type="button"
           className={styles.itemMain}
           aria-current={item.active ? "page" : undefined}
-          aria-expanded={item.expanded}
+          aria-expanded={item.workspaceCard ? undefined : item.expanded}
           title={nativeTitle}
           tabIndex={item.exiting ? -1 : undefined}
           onClick={item.onClick}
@@ -344,17 +310,13 @@ export function SidebarSectionList({
                 {group.tools}
               </div>
 
-              {isOpen && (
+              <CollapsibleRegion open={isOpen}>
                 <div className={styles.list}>
                   {group.leadingItems?.map((item) => (
                     <SidebarRow key={item.id} item={item} />
                   ))}
                   {group.items.length > 0 ? (
-                    group.items.map((item) => (
-                      item.workspaceCard
-                        ? <SidebarWorkspaceCard key={item.id} item={item} renderRow={(row) => <SidebarRow key={row.id} item={row} />} />
-                        : <SidebarRow key={item.id} item={item} />
-                    ))
+                    renderSidebarBranchItems(group.items, (row) => <SidebarRow key={row.id} item={row} />, styles.list)
                   ) : group.emptyAction ? (
                     <button
                       type="button"
@@ -381,7 +343,7 @@ export function SidebarSectionList({
                   )}
                   {group.footerNote && <p className={styles.localNote}>{group.footerNote}</p>}
                 </div>
-              )}
+              </CollapsibleRegion>
             </section>
           );
         })}

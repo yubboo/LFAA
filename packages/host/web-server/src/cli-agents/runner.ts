@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import type { AgentRunEvent, ExternalBackendRunInput, ExternalBackendRunResult } from "@lfaa/agent";
 import { agyAcpPool } from "./agy-acp-pool";
-import { runCodexAppServerTurn } from "./codex-session-runner";
+import { prewarmCodexAppServer, runCodexAppServerTurn } from "./codex-session-runner";
 import { CodexThreadStore } from "./codex-thread-store";
 import type { CodexAppServerSpawn } from "./codex-app-server-client";
 import type { CliAgentsStore } from "./store";
@@ -178,6 +178,22 @@ function buildCliInvocation(
 export interface CliAgentBackendRunnerOptions {
   codexThreadStore?: CodexThreadStore;
   codexSpawnProcess?: CodexAppServerSpawn;
+}
+
+/** 宿主启动后在后台预热默认工作区的 Codex app-server（非阻塞、未安装时静默跳过）。 */
+export function prewarmCodexBackend(store: CliAgentsStore, cwd: string): void {
+  void store.resolveAgentExecution("codex")
+    .then(({ snapshot, envOverlay, activeAccount }) => {
+      if (!snapshot.installed || !snapshot.binaryPath || !snapshot.supportsChat) return;
+      prewarmCodexAppServer({
+        binaryPath: snapshot.binaryPath,
+        cwd,
+        env: { ...process.env, ...envOverlay },
+        extraArgs: splitExtraArgs(snapshot.extraArgs),
+        account: activeAccount,
+      });
+    })
+    .catch(() => undefined);
 }
 
 /** 构造可供 AgentService 注入的外部 CLI 执行回调。 */

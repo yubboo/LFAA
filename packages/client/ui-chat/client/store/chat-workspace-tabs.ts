@@ -224,33 +224,39 @@ export function reconcileChatTabs(tabs: ChatWorkspaceTab[], activeTabId: string,
 export class ChatWorkspaceTabActions {
   constructor(private readonly port: ChatStorePort) {}
 
-  /** 切换当前激活的工作区：优先恢复该工作区上次活动标签，否则打开最近会话或新建该工作区草稿。 */
+  /** 切换当前激活的工作区：把该工作区全部未归档会话同步为顶部标签，并激活记忆标签或最新会话。 */
   async activateWorkspace(target: { projectId: string | null; worktree?: ChatSessionWorktree | undefined }): Promise<void> {
     const state = this.port.getState();
     const key = workspaceKeyFor(target.projectId, target.worktree?.id);
-    const workspaceTabs = filterTabsForWorkspace(state.chatTabs, key, state.sessions, state.activeSession);
+    const workspaceSessions = [...state.sessions]
+      .filter((item) => !item.archived && sessionWorkspaceKey(item) === key)
+      .sort((left, right) => right.updatedAt - left.updatedAt);
+
+    // 补齐该工作区尚未挂在标签栏的会话：工作区有多少条会话，顶栏就同步有多少个标签。
+    const existingSessionIds = new Set(
+      state.chatTabs.flatMap((tab) => (tab.kind === "session" ? [tab.sessionId] : [])),
+    );
+    const missingTabs = workspaceSessions
+      .filter((session) => !existingSessionIds.has(session.id))
+      .map((session) => createSessionTab(session.id, key));
+    const nextTabs = missingTabs.length > 0 ? [...state.chatTabs, ...missingTabs] : state.chatTabs;
+
+    const workspaceTabs = filterTabsForWorkspace(nextTabs, key, state.sessions, state.activeSession);
     const rememberedId = state.activeTabIdByWorkspace?.[key];
     const targetTab = (rememberedId ? workspaceTabs.find((tab) => tab.id === rememberedId) : undefined)
+      ?? (workspaceSessions[0] ? workspaceTabs.find((tab) => tab.kind === "session" && tab.sessionId === workspaceSessions[0]!.id) : undefined)
       ?? workspaceTabs[workspaceTabs.length - 1];
+
     if (targetTab) {
       this.port.patchState({
+        ...(missingTabs.length > 0 ? { chatTabs: nextTabs } : {}),
         activeWorkspaceKey: key,
-        activeWorkspaceWorktree: target.worktree,
+        activeWorkspaceWorktree: target.worktree ?? workspaceSessions[0]?.worktree,
       });
       await this.activate(targetTab.id);
       return;
     }
-    const latestSession = [...state.sessions]
-      .filter((item) => !item.archived && sessionWorkspaceKey(item) === key)
-      .sort((left, right) => right.updatedAt - left.updatedAt)[0];
-    if (latestSession) {
-      this.port.patchState({
-        activeWorkspaceKey: key,
-        activeWorkspaceWorktree: target.worktree ?? latestSession.worktree,
-      });
-      await this.openSession(latestSession.id);
-      return;
-    }
+
     this.port.startNewChatDraft({
       projectId: target.projectId,
       ...(target.worktree ? { worktree: target.worktree } : {}),

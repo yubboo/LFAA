@@ -46,6 +46,32 @@
   visibility: hidden;
 }
 
+/* 工作区卡片会话行左侧的真实智能体状态图标（✓ / ? / × / 运行中），与品牌图标并排展示。 */
+.agentIconGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.agentStatusIcon {
+  width: 0.92rem;
+  height: 0.92rem;
+  flex: 0 0 auto;
+}
+
+.agentStatusDone {
+  color: var(--color-success);
+}
+
+.agentStatusAttention {
+  color: var(--color-orange);
+}
+
+.agentStatusFailed {
+  color: var(--color-danger);
+}
+
 /* 旋转圆弧沿用共享动画定义。 */
 .workingIcon {
   color: var(--color-accent);

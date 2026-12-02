@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3367 个文件、555 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3607 个文件、573 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -28,8 +28,8 @@
 
 ```text
 lfaa/
-├── .agent/  (142 个文件)
-│   └── skills/  (142 个文件)
+├── .agent/  (358 个文件)
+│   └── skills/  (358 个文件)
 │       ├── antfu/  (6 个文件)
 │       │   └── references/  (5 个文件)
 │       ├── design-taste-frontend/  (37 个文件)
@@ -42,6 +42,25 @@ lfaa/
 │       │   ├── reference/  (50 个文件)
 │       │   │   └── degraded/  (5 个文件)
 │       │   └── scripts/  (10 个文件)
+│       ├── modern-web-guidance/  (216 个文件)
+│       │   └── guides/  (214 个文件)
+│       │       ├── accessibility/  (4 个文件)
+│       │       ├── built-in-ai/  (5 个文件)
+│       │       ├── css/  (18 个文件)
+│       │       ├── forms/  (19 个文件)
+│       │       ├── html/  (8 个文件)
+│       │       ├── js/  (6 个文件)
+│       │       ├── performance/  (29 个文件)
+│       │       ├── privacy/  (1 个文件)
+│       │       ├── pwa/  (2 个文件)
+│       │       ├── security/  (17 个文件)
+│       │       ├── ui-atoms/  (13 个文件)
+│       │       ├── ui-behaviors/  (40 个文件)
+│       │       ├── ui-components/  (23 个文件)
+│       │       ├── user-experience/  (3 个文件)
+│       │       ├── visual-design/  (22 个文件)
+│       │       ├── wasm/  (1 个文件)
+│       │       └── webmcp/  (3 个文件)
 │       ├── taste-skill/  (34 个文件)
 │       │   ├── assets/  (6 个文件)
 │       │   │   └── scenes/  (2 个文件)
@@ -68,15 +87,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (627 个文件)
+├── docs/  (629 个文件)
 │   ├── architecture/  (12 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
-│   ├── plans/  (38 个文件)
+│   ├── plans/  (39 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (529 个文件)
-├── packages/  (2484 个文件)
+│   └── updata-log/  (530 个文件)
+├── packages/  (2506 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -101,7 +120,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (754 个文件)
+│   ├── client/  (769 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -129,13 +148,13 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (402 个文件)
-│   │   │   ├── client/  (325 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (417 个文件)
+│   │   │   ├── client/  (340 个文件)
 │   │   │   │   ├── composer/  (53 个文件)
-│   │   │   │   ├── conversation/  (91 个文件)
+│   │   │   │   ├── conversation/  (94 个文件)
 │   │   │   │   ├── models/  (24 个文件)
 │   │   │   │   ├── session/  (19 个文件)
-│   │   │   │   ├── settings/  (20 个文件)
+│   │   │   │   ├── settings/  (32 个文件)
 │   │   │   │   ├── shared/  (6 个文件)
 │   │   │   │   ├── store/  (26 个文件)
 │   │   │   │   └── workbench/  (77 个文件)
@@ -490,19 +509,19 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── host/  (61 个文件)
+│   ├── host/  (64 个文件)
 │   │   ├── terminal/  # @lfaa/terminal  (12 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (4 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   └── web-server/  # @lfaa/web-server  (49 个文件)
-│   │       ├── src/  (35 个文件)
-│   │       │   ├── cli-agents/  (16 个文件)
+│   │   └── web-server/  # @lfaa/web-server  (52 个文件)
+│   │       ├── src/  (37 个文件)
+│   │       │   ├── cli-agents/  (18 个文件)
 │   │       │   ├── delegation/  (2 个文件)
 │   │       │   ├── handlers/  (8 个文件)
 │   │       │   ├── hosts/  (1 个文件)
 │   │       │   └── trash/  (1 个文件)
-│   │       └── tests/  (9 个文件)
+│   │       └── tests/  (10 个文件)
 │   ├── interaction/  (9 个文件)
 │   │   └── commands/  # @lfaa/commands  (9 个文件)
 │   │       ├── locale/  (2 个文件)
@@ -557,17 +576,17 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── ui/  (254 个文件)
+│   ├── ui/  (258 个文件)
 │   │   ├── icons/  # @lfaa/ui-icons  (18 个文件)
 │   │   │   ├── LICENSES/  (1 个文件)
 │   │   │   ├── client/  (6 个文件)
 │   │   │   ├── contract/  (2 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (2 个文件)
-│   │   ├── layout/  # @lfaa/ui-layout  (119 个文件)
-│   │   │   ├── client/  (91 个文件)
+│   │   ├── layout/  # @lfaa/ui-layout  (123 个文件)
+│   │   │   ├── client/  (95 个文件)
 │   │   │   │   ├── navigation/  (33 个文件)
-│   │   │   │   ├── panels/  (17 个文件)
+│   │   │   │   ├── panels/  (21 个文件)
 │   │   │   │   └── shell/  (33 个文件)
 │   │   │   ├── contract/  (3 个文件)
 │   │   │   ├── src/  (1 个文件)
@@ -1259,8 +1278,8 @@ lfaa/
 - `ChatAnchorBar.module.css` — 聊天区左侧导航刻度锚点条样式：Dock 波形悬停放大、液态玻璃预览浮卡与书签高亮。
 - `ChatAnchorBar.tsx` — 中央聊天区左侧「导航刻度锚点条」：按对话轮次展示刻度线、悬停波浪放大、预览浮卡、书签标记与点击平滑跳转。
 - `ChatDeleteDialog.tsx` — 删除当前对话的二次确认弹窗：说明删除不可恢复，并由调用方执行真正的删除。
-- `ChatEmptyState.module.css` — 无打开聊天时的工作区入口，使用当前主题的面板色和焦点色。
-- `ChatEmptyState.tsx` — 展示所有聊天标签关闭后的空工作区，并提供直接新建入口。
+- `ChatEmptyState.module.css` — 无打开聊天时的居中欢迎空态页样式：纯主题语义变量，深浅色自动适配。
+- `ChatEmptyState.tsx` — 所有聊天标签关闭后的居中欢迎空态页：展示品牌标识、引导文案、快捷新建按钮与快捷键提示。
 - `ChatErrorBanner.module.css` — 输入区上方的错误条：单行文案 + 可选的「用工作树并行」动作；只用 ui-theme 语义变量。
 - `ChatErrorBanner.tsx` — 输入区上方的错误条：展示启动失败文案；工作区被占用时提供「用工作树并行」入口。
 - `ChatFlowArea.module.css` — 中间对话会话区盒子：唯一滚动视口（跨至面板最底部，让滚动条直通底缘）+ 不遮挡滚动条的底部渐隐。
@@ -1274,6 +1293,8 @@ lfaa/
 - `ChatSessionTabs.module.css` — 中央顶栏会话标签：沿用右侧工作台标签的选中胶囊与悬停关闭动效。
 - `ChatSessionTabs.tsx` — 展示中间聊天区的会话标签，处理键盘焦点、标签关闭与未发送内容确认。
 - `ChatSuggestions.tsx` — 三条建议盒子：空会话引导区下方那一行建议，独立成件，改动它不会牵动会话区与输入区。
+- `ChatTabContextMenu.module.css` — 会话标签右键菜单样式：遵循 floating-cards.md，纯主题语义色变量，无硬编码色值。
+- `ChatTabContextMenu.tsx` — 会话标签右键菜单：支持在终端继续、固定标签、复制 ID、关闭/关闭其他、更改标题与标签颜色。
 - `ChatTopBar.module.css` — 中间区域顶栏盒子：对话 / 轨迹切换条与右侧协作 Agent 成员入口。
 - `ChatTopBar.tsx` — 中间区域顶栏盒子：对话 / 轨迹视图切换与右侧协作 Agent 成员入口。
 - `ChatWorkspace.attachments.module.css` — 输入区附件行与芯片样式：文件/路径标签、图片缩略图（可点开大图）与移除按钮，双主题变量适配。
@@ -1322,6 +1343,7 @@ lfaa/
 - `activity-label.ts` — 将 Host 的工具步骤转换为聊天活动摘要，保留可区分的动作和状态。
 - `advice-options.ts` — 从助手最终回答的「建议/下一步」段落提取可选后续项，供界面编号展示、用户点选发送。
 - `chat-scroll-model.ts` — 会话滚动的纯逻辑：贴底判定、scroll 来源分类、跟随开关与滚动记忆存取。
+- `chat-tab-prefs.ts` — 会话标签本地偏好存储：管理标签固定（pinned）、自定义语义色（color）与非会话标签标题覆盖。
 - `code-highlight.tsx` — 为右工作台 VS Code 代码查看器提供多语言词法高亮、嵌套标签/括号彩虹配对着色、语言徽标及面包屑路径解析。
 - `markdown-parser.ts` — 轻量流式安全 Markdown 块级解析与代码语法分词器，用于渲染助手消息中的标题、列表、表格、引用与高亮代码块。
 - `prior-suggestions.ts` — 历史追问建议前缀：算出「每条消息之前已经出现过哪些建议」，供消息行去重。
@@ -1394,8 +1416,20 @@ lfaa/
 - `AgentSettingsView.module.css` — 设置中心「模型与规则」页样式：只保留标签切换与只读规则块；页面骨架、分组与表单字段由 @lfaa/ui-primitives 提供。
 - `AgentSettingsView.tsx` — 渲染设置中心「模型与规则」页：模型提供商网格、规则与长期记忆；表单按上下排字段组织，删除动作单独成组。
 - `CliAgentAccountEditor.tsx` — 单个官方 CLI 代理的本地隔离账户与附加参数编辑区（从 CliAgentsPanel 拆出以保持小文件职责边界）。
+- `CliAgentMoreMenu.module.css` — 已安装 CLI 代理行尾「…」菜单样式：消费 --popover-* 与 --z-popover 令牌，无硬编码颜色。
+- `CliAgentMoreMenu.tsx` — 已安装 CLI 代理行尾「…」操作菜单：提供「设置为默认值 / 清除默认代理」与「文档」入口。
 - `CliAgentsPanel.module.css` — 设置中心「CLI 代理」面板样式：遵循 docs/standards/settings-ui.md，纯主题语义变量，不套外层卡片框。
-- `CliAgentsPanel.tsx` — 设置中心「CLI 代理」面板：探测本机已安装/可安装的官方 CLI，管理启用状态、附加参数与本地隔离订阅账户。
+- `CliAgentsPanel.tsx` — 设置中心「CLI 代理」面板：提供聊天/终端双模式默认选择、已安装代理行内模式覆盖与本地隔离账户管理。
+- `CliAvailableAgentRow.tsx` — 设置中心「可安装 CLI 代理」单行条目：支持一键受管安装、实时安装日志与复制命令兜底。
+- `CliInstallLogBar.module.css` — CLI 代理安装/升级/卸载流式日志条样式：纯主题语义变量，兼容深色与浅色主题。
+- `CliInstallLogBar.tsx` — CLI 代理安装/升级/卸载流式日志条：展示实时进度、可折叠终端输出、取消与关闭操作。
+- `CliInstalledAgentRow.tsx` — 设置中心「已安装 CLI 代理」单行条目：展示来源/版本/更新徽章、行内打开方式开关、安装日志与配置折叠区。
+- `CliOpenModePicker.module.css` — 设置中心「智能体打开方式」双模式选择器样式：纯语义色变量、容器查询响应、:has(:checked) 状态驱动。
+- `CliOpenModePicker.tsx` — 设置中心「智能体打开方式」双模式选择器：提供「聊天」与「终端」两张带迷你界面预览的单选卡片。
+- `CliOpenModePreviews.module.css` — 智能体打开方式迷你预览样式：纯主题语义变量，深色与浅色主题自动成对适配。
+- `CliOpenModePreviews.tsx` — 智能体打开方式迷你预览画布：分别渲染「聊天」与「终端」两种模式的主题自适应界面示意图。
+- `CliOpenModeToast.module.css` — 切换全局智能体打开方式后的右下角提示浮层样式：使用主题语义变量与 --z-popover 层级。
+- `CliOpenModeToast.tsx` — 切换全局智能体打开方式后的右下角提示浮层：展示仍保留独立覆盖的代理，并提供一键「全部设为终端 / 聊天」。
 - `GeneralSettingsGeneralGroup.tsx` — 渲染设置中心「常规」页的主体分组：位置、运行环境、界面、历史与性能、启动与扩展；每组只放同类设置。
 - `GeneralSettingsSecondary.tsx` — 渲染设置中心「常规」页下半部分分组：编辑器、Agent 行为、弹出窗口与趣味实验。
 - `GeneralSettingsView.overlays.module.css` — 设置中心「常规」页的浮层样式：许可证详情弹窗与庆祝叠层，页面外观由 @lfaa/ui-primitives 的 SettingsSurface 提供。
@@ -2943,11 +2977,13 @@ lfaa/
 - `codex-thread-check.ts` — 只读核验 Codex provider 线程仍可访问，避免对过期映射提供错误的 CLI 续接入口。
 - `codex-thread-store.ts` — Codex app-server 线程映射：以 LFAA 会话和 CLI 账户为键保存 Codex 持久 threadId。
 - `detector.ts` — 本机官方 CLI 代理探测器：跨平台定位可执行文件、读取版本号并只读判定系统默认登录态。
+- `installer.ts` — LFAA 受管 CLI 代理安装、一键升级与安全卸载任务管理器：所有受管包隔离在 ~/.lfaa/cli-runtime/npm/<agentId>。
 - `login-manager.ts` — 官方 CLI 代理的真实交互式 OAuth 登录会话管理：启动真实登录子进程、捕获官方授权链接并拉起浏览器、支持授权码 stdin 回填。
 - `models.ts` — 官方 CLI 代理的实时模型目录拉取与缓存：Codex 走 app-server model/list，Antigravity 走 agy models，Claude 提供官方别名。
 - `runner.ts` — 官方 CLI 代理执行器：Codex 使用持久 app-server，Claude/Antigravity 保留原生 CLI 流程。
 - `store.ts` — CLI 代理配置与本地隔离账户持久化：保存在 ~/.lfaa/cli-agents.json，账户目录隔离在 ~/.lfaa/cli-accounts/。
 - `terminal-handler.ts` — CLI 智能体终端入口：服务端按已登记的项目、工作树和账户创建独立 PTY。
+- `version-check.ts` — CLI 代理版本号解析、语义化比较与 npm 最新版本查询缓存。
 
 ### packages/host/web-server/src/delegation
 
@@ -2977,6 +3013,7 @@ lfaa/
 
 - `agent-terminal.test.ts` — 智能体终端 Host 测试：覆盖可信工作区解析、禁用拦截、fork 身份和回收。
 - `backgrounds.test.ts` — 验证个人背景图接口：上传、列表、读图、删除；直接放进目录的文件也会被发现；非图片与超大内容被拒绝。
+- `cli-agents-installer.test.ts` — 验证 CLI 代理版本比较、受管目录探测优先级、安装/升级/卸载路径安全与 HTTP/SSE 接口。
 - `cli-agents.test.ts` — 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
 - `codex-app-server-fixture.ts` — 为 Codex app-server Host 测试提供可控 JSON-RPC 子进程与输入夹具。
 - `codex-app-server.test.ts` — 验收 Codex app-server 的会话续接、模型、审批和取消契约。
@@ -3346,6 +3383,8 @@ lfaa/
 
 ### packages/ui/layout/client/panels
 
+- `CollapsibleRegion.module.css` — 侧栏平滑折叠过渡样式：单一 0fr/1fr 轨道驱动，避免与 @starting-style 叠加造成闪烁。
+- `CollapsibleRegion.tsx` — 侧栏平滑折叠容器：纯 CSS Grid 0fr/1fr 状态驱动，零定时器与零重排闪烁，快速连点自动平滑反转。
 - `ContextPanel.module.css` — 四栏右侧菜单栏样式，使用统一主题变量并与左二栏视觉一致。
 - `ContextPanel.tsx` — 呈现四栏布局的右侧上下文菜单栏，渲染插件注册的上下文面板。
 - `SearchDialog.module.css` — 搜索弹层为 Shell 导航提供聚焦后的快速入口。
@@ -3353,6 +3392,8 @@ lfaa/
 - `SettingsDialog.module.css` — 设置中心弹窗样式：压暗背景、居中玻璃卡片、左栏目录与右内容滚动区；颜色全部取自主题变量。
 - `SettingsDialog.tsx` — 设置中心弹窗：把原先占满工作区的设置页收敛为居中卡片（左栏目录 + 右内容区），
 - `SettingsMenu.tsx` — 将设置中心目录映射为通用 SidebarSectionList 配置，复用同一套左二菜单栏组件与样式。
+- `SidebarBranchItems.tsx` — 侧栏项目分支渲染器：将可折叠父行与其归属子项（工作区卡片、子会话）组合进平滑折叠容器。
+- `SidebarRowIcon.tsx` — 侧栏行首图标与状态标记：支持工作区会话并排「智能体状态图标 + 品牌图标」及普通行状态占位。
 - `SidebarSectionList.badge.module.css` — 会话行工作树分支标签样式；与侧栏主样式分开，避免单文件继续膨胀。
 - `SidebarSectionList.controls.module.css`
 - `SidebarSectionList.create.module.css` — 左二列表末尾弱化操作行的样式（如「+ 创建新项目」），与主列表样式分文件以控制单文件行数。
@@ -3771,6 +3812,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 529 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 530 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |

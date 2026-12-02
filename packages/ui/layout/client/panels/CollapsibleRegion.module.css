@@ -1,0 +1,29 @@
+/* 侧栏平滑折叠过渡样式：单一 0fr/1fr 轨道驱动，避免与 @starting-style 叠加造成闪烁。 */
+.region {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 220ms var(--motion-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    opacity 160ms ease;
+}
+
+.region[data-collapsed="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.inner {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region {
+    transition: none;
+  }
+}

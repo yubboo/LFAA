@@ -10,7 +10,8 @@ import {
   saveCurrentAntigravityAccount,
   switchAntigravityVaultAccount,
 } from "../cli-agents/antigravity-keyring";
-import type { CliAgentOpenModePreference } from "../cli-agents/catalog";
+import type { CliAgentInstallTaskSnapshot, CliAgentOpenModePreference } from "../cli-agents/catalog";
+import { CliAgentInstaller } from "../cli-agents/installer";
 import { CliLoginManager } from "../cli-agents/login-manager";
 import { listCliAgentModels } from "../cli-agents/models";
 import type { CliAgentsStore } from "../cli-agents/store";
@@ -53,8 +54,20 @@ function formatShellCommand(
   return `${prefix} ${fullCmd}`;
 }
 
-export function createCliAgentsHandler(store: CliAgentsStore): ApiHandler {
+export function createCliAgentsHandler(
+  store: CliAgentsStore,
+  options?: { installer?: CliAgentInstaller },
+): ApiHandler {
   const loginManager = new CliLoginManager();
+  const installer = options?.installer ?? new CliAgentInstaller({
+    runtimeRoot: store.getRuntimeRoot(),
+    onComplete: async () => {
+      store.invalidateDetectionCache();
+      await store.getOverview({ refresh: true });
+    },
+  });
+  store.setActiveTaskResolver((agentId) => installer.getActiveTaskForAgent(agentId));
+
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const pathname = (req.url ?? "").split("?")[0] ?? "";
     if (!pathname.startsWith("/api/cli-agents")) return false;
@@ -71,10 +84,82 @@ export function createCliAgentsHandler(store: CliAgentsStore): ApiHandler {
         return true;
       }
 
+      if (method === "POST" && pathname === "/api/cli-agents/check-updates") {
+        sendJson(res, 200, await store.checkUpdates({ force: true }));
+        return true;
+      }
+
+      const taskEventsMatch = /^\/api\/cli-agents\/tasks\/([^/]+)\/events$/u.exec(pathname);
+      if (method === "GET" && taskEventsMatch?.[1]) {
+        const taskId = decodeURIComponent(taskEventsMatch[1]);
+        const current = installer.getTask(taskId);
+        if (!current) {
+          sendJson(res, 404, { error: "未找到安装任务。" });
+          return true;
+        }
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+
+        const sendTask = (task: CliAgentInstallTaskSnapshot) => {
+          res.write(`data: ${JSON.stringify(task)}\n\n`);
+          if (task.status !== "running") {
+            unsubscribe();
+            res.end();
+          }
+        };
+        let unsubscribe = () => {};
+        if (current.status === "running") {
+          unsubscribe = installer.subscribe(taskId, sendTask);
+          req.on("close", () => unsubscribe());
+        }
+        sendTask(current);
+        return true;
+      }
+
+      const taskCancelMatch = /^\/api\/cli-agents\/tasks\/([^/]+)\/cancel$/u.exec(pathname);
+      if (method === "POST" && taskCancelMatch?.[1]) {
+        const taskId = decodeURIComponent(taskCancelMatch[1]);
+        sendJson(res, 200, { task: installer.cancelTask(taskId) });
+        return true;
+      }
+
+      const taskGetMatch = /^\/api\/cli-agents\/tasks\/([^/]+)$/u.exec(pathname);
+      if (method === "GET" && taskGetMatch?.[1]) {
+        const taskId = decodeURIComponent(taskGetMatch[1]);
+        const task = installer.getTask(taskId);
+        if (!task) {
+          sendJson(res, 404, { error: "未找到安装任务。" });
+          return true;
+        }
+        sendJson(res, 200, { task });
+        return true;
+      }
+
+      const installMatch = /^\/api\/cli-agents\/([^/]+)\/(install|update|uninstall)$/u.exec(pathname);
+      if (method === "POST" && installMatch?.[1] && installMatch?.[2]) {
+        const agentId = decodeURIComponent(installMatch[1]);
+        const action = installMatch[2];
+        const task = action === "install"
+          ? await installer.startInstall(agentId)
+          : action === "update"
+            ? await installer.startUpdate(agentId)
+            : await installer.startUninstall(agentId);
+        sendJson(res, 200, { task });
+        return true;
+      }
+
       if (method === "PATCH" && pathname === "/api/cli-agents/settings") {
         const body = await readJsonBody(req);
         const mode = body.defaultOpenMode === "terminal" ? "terminal" : body.defaultOpenMode === "chat" ? "chat" : undefined;
-        sendJson(res, 200, await store.updateGlobal(mode ? { defaultOpenMode: mode } : {}));
+        const applyToAll = body.applyToAll === true;
+        const hasDefaultAgent = "defaultAgentId" in body && (body.defaultAgentId === null || typeof body.defaultAgentId === "string");
+        sendJson(res, 200, await store.updateGlobal({
+          ...(mode ? { defaultOpenMode: mode } : {}),
+          ...(hasDefaultAgent ? { defaultAgentId: body.defaultAgentId as string | null } : {}),
+          ...(applyToAll ? { applyToAll: true } : {}),
+        }));
         return true;
       }
 

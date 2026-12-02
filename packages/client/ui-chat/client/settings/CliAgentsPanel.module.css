@@ -24,7 +24,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
   padding: 0.72rem 0;
 }
 
@@ -82,8 +83,39 @@
 .controls {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   flex: 0 0 auto;
+}
+
+.overridePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border: 1px solid rgb(var(--color-accent-rgb) / 0.35);
+  border-radius: 999px;
+  background: rgb(var(--color-accent-rgb) / 0.12);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) ease;
+}
+
+.overridePill:hover {
+  background: rgb(var(--color-accent-rgb) / 0.22);
+}
+
+.modeToggleWrap,
+.modeToggleHighlight {
+  display: inline-flex;
+  border-radius: 999px;
+  transition: box-shadow var(--motion-duration-base) ease;
+}
+
+.modeToggleHighlight {
+  box-shadow: 0 0 0 2px rgb(var(--color-accent-rgb) / 0.55);
 }
 
 .smallBtn {
@@ -109,6 +141,39 @@
 .smallBtn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.primaryBtn {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 88%, var(--color-ink));
+}
+
+.updateBtn {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line));
+  background: rgb(var(--color-accent-rgb) / 0.12);
+  color: var(--color-accent);
+}
+
+.updateBtn:hover:not(:disabled) {
+  background: rgb(var(--color-accent-rgb) / 0.22);
+}
+
+.spinIcon {
+  animation: lfaaCliPanelSpin 900ms linear infinite;
+}
+
+@keyframes lfaaCliPanelSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .detail {

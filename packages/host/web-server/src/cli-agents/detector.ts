@@ -10,6 +10,28 @@ import { CLI_AGENT_CATALOG, type CliAgentDefinition, type CliAgentDetection } fr
 const execFileAsync = promisify(execFile);
 const PROBE_TIMEOUT_MS = 3_000;
 
+/** 返回 LFAA 受管 CLI 运行时根目录（默认 ~/.lfaa/cli-runtime）。 */
+export function resolveManagedRuntimeRoot(customRoot?: string): string {
+  return customRoot ? customRoot : join(homedir(), ".lfaa", "cli-runtime");
+}
+
+/** 查找指定代理在 LFAA 受管 npm 目录中的可执行文件。 */
+export function locateManagedBinary(
+  agentId: string,
+  names: readonly string[],
+  runtimeRoot?: string,
+): string | null {
+  const binDir = join(resolveManagedRuntimeRoot(runtimeRoot), "npm", agentId, "node_modules", ".bin");
+  const suffixes = process.platform === "win32" ? [".cmd", ".exe", ".bat", ""] : [""];
+  for (const name of names) {
+    for (const suffix of suffixes) {
+      const candidate = join(binDir, `${name}${suffix}`);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
 /** 查找可执行文件在系统 PATH 中的真实路径；Windows 优先 .cmd/.exe。 */
 async function locateBinary(name: string): Promise<string | null> {
   const cmd = process.platform === "win32" ? "where.exe" : "which";
@@ -122,18 +144,28 @@ function detectSystemAccountLabel(agentId: string): string | null {
   return null;
 }
 
-export async function detectSingleCliAgent(def: CliAgentDefinition): Promise<CliAgentDetection> {
+export async function detectSingleCliAgent(
+  def: CliAgentDefinition,
+  options?: { runtimeRoot?: string },
+): Promise<CliAgentDetection> {
   const names = [def.binary, ...(def.aliases ?? [])];
-  let binaryPath: string | null = null;
+  const managedBinaryPath = locateManagedBinary(def.id, names, options?.runtimeRoot);
+  let systemBinaryPath: string | null = null;
   for (const name of names) {
-    binaryPath = await locateBinary(name);
-    if (binaryPath) break;
+    systemBinaryPath = await locateBinary(name);
+    if (systemBinaryPath) break;
   }
+
+  const binaryPath = managedBinaryPath ?? systemBinaryPath;
+  const installSource = managedBinaryPath ? "managed" : systemBinaryPath ? "system" : "none";
   const version = binaryPath ? await probeVersion(binaryPath) : null;
   const systemLoginDetected = detectSystemLogin(def.id);
   return {
     installed: Boolean(binaryPath),
+    installSource,
     binaryPath,
+    managedBinaryPath,
+    systemBinaryPath,
     version,
     systemLoginDetected,
     systemAccountLabel: systemLoginDetected ? detectSystemAccountLabel(def.id) : null,
@@ -141,9 +173,11 @@ export async function detectSingleCliAgent(def: CliAgentDefinition): Promise<Cli
   };
 }
 
-export async function detectAllCliAgents(): Promise<Record<string, CliAgentDetection>> {
+export async function detectAllCliAgents(
+  options?: { runtimeRoot?: string },
+): Promise<Record<string, CliAgentDetection>> {
   const entries = await Promise.all(
-    CLI_AGENT_CATALOG.map(async (def) => [def.id, await detectSingleCliAgent(def)] as const),
+    CLI_AGENT_CATALOG.map(async (def) => [def.id, await detectSingleCliAgent(def, options)] as const),
   );
   return Object.fromEntries(entries);
 }

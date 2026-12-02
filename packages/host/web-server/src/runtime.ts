@@ -24,7 +24,7 @@ import { createTrashHandler } from "./handlers/handlers-trash";
 import { createCliAgentsHandler } from "./handlers/handlers-cli-agents";
 import { createHostsHandler } from "./handlers/handlers-hosts";
 import { CliAgentsStore } from "./cli-agents/store";
-import { createCliAgentBackendRunner } from "./cli-agents/runner";
+import { createCliAgentBackendRunner, prewarmCodexBackend } from "./cli-agents/runner";
 import { createAgentTerminalHandler } from "./cli-agents/terminal-handler";
 import { WorkerDelegationService } from "./delegation/worker-delegation-service";
 import { createDelegationHttpHandler } from "./delegation/handlers-delegation";
@@ -108,6 +108,7 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
   const cliAgentsStore = new CliAgentsStore();
   if (agentService) {
     agentService.setExternalBackendRunner(createCliAgentBackendRunner(cliAgentsStore));
+    prewarmCodexBackend(cliAgentsStore, options.projectRoot);
   }
   const delegationService = agentService && memoryService
     ? new WorkerDelegationService({

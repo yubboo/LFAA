@@ -8,6 +8,7 @@ import { ModalDialog, UiSwitch } from "@lfaa/ui-primitives/client";
 import type { LocalProjectStore } from "../store/local-project-store";
 import type { WorkspaceLocaleMessages } from "../locales";
 import type { ProjectRepositoryInfo, ProjectWorktreeItem } from "../shared/worktree-types";
+import { ProjectDialog } from "../project/ProjectDialog";
 import { AddHostModal, type RemoteHostKind, type RemoteHostPublic } from "./AddHostModal";
 import { WorktreeAdvancedPanel } from "./WorktreeAdvancedPanel";
 import { WorktreeAgentPicker, type WorktreeAgentSelection } from "./WorktreeAgentPicker";
@@ -62,10 +63,18 @@ export function WorktreeDialog({
   onCreated: (targetProject: WorkbenchProjectItem, worktree: ProjectWorktreeItem) => void;
 }) {
   const isZh = locale.close === "关闭";
+  const [addedProjects, setAddedProjects] = useState<WorkbenchProjectItem[]>([]);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const gitProjects = useMemo(() => {
-    const list = (projects ?? [project]).filter((item) => item.kind !== "canvas" && Boolean(item.rootPath));
+    const merged = [...(projects ?? [project]), ...addedProjects];
+    const seen = new Set<string>();
+    const list = merged.filter((item) => {
+      if (seen.has(item.id) || item.kind === "canvas" || !item.rootPath) return false;
+      seen.add(item.id);
+      return true;
+    });
     return list.some((item) => item.id === project.id) ? list : [project, ...list];
-  }, [project, projects]);
+  }, [addedProjects, project, projects]);
 
   const [projectId, setProjectId] = useState(project.id);
   const selectedProject = gitProjects.find((item) => item.id === projectId) ?? project;
@@ -220,13 +229,18 @@ export function WorktreeDialog({
   };
 
   return (
-    <ModalDialog
-      open
-      title={isZh ? "创建工作树" : "Create worktree"}
-      closeLabel={locale.close}
-      size="md"
-      onClose={() => { if (!busy) onClose(); }}
-    >
+    <>
+      <ModalDialog
+        open
+        title={isZh ? "创建工作树" : "Create worktree"}
+        closeLabel={locale.close}
+        size="md"
+        onClose={() => {
+          if (createProjectOpen) { setCreateProjectOpen(false); return; }
+          if (addHostKind) { setAddHostKind(null); return; }
+          if (!busy) onClose();
+        }}
+      >
       <form
         className={styles.form}
         onSubmit={handleSubmit}
@@ -245,6 +259,7 @@ export function WorktreeDialog({
           selectedHostId={selectedHostId}
           disabled={busy}
           onSelectProject={setProjectId}
+          onOpenCreateProject={() => setCreateProjectOpen(true)}
           onSelectHost={setSelectedHostId}
           onOpenAddHost={setAddHostKind}
           onDeleteHost={(hostId) => {
@@ -351,6 +366,7 @@ export function WorktreeDialog({
           </button>
         </footer>
       </form>
+      </ModalDialog>
 
       {addHostKind && (
         <AddHostModal
@@ -363,6 +379,19 @@ export function WorktreeDialog({
           }}
         />
       )}
-    </ModalDialog>
+
+      {createProjectOpen && (
+        <ProjectDialog
+          locale={locale}
+          store={store}
+          onClose={() => setCreateProjectOpen(false)}
+          onCreated={(created) => {
+            setAddedProjects((prev) => [...prev, created]);
+            setProjectId(created.id);
+            setCreateProjectOpen(false);
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -5,6 +5,20 @@ import { fetchJson } from "../store/chat-http";
 export type CliAgentMode = "chat" | "terminal";
 /** 单项打开方式可以跟随全局默认或显式覆盖。 */
 export type CliAgentOpenModePreference = CliAgentMode | "inherit";
+/** CLI 安装来源：LFAA 受管目录、系统 PATH 或未安装。 */
+export type CliAgentInstallSource = "managed" | "system" | "none";
+
+export interface CliAgentInstallTaskSnapshot {
+  id: string;
+  agentId: string;
+  action: "install" | "update" | "uninstall";
+  status: "running" | "succeeded" | "failed" | "cancelled";
+  command: string;
+  logs: string[];
+  error: string | null;
+  startedAt: number;
+  updatedAt: number;
+}
 
 export type AntigravityAuthMethod =
   | "oauth-personal"
@@ -56,8 +70,16 @@ export interface CliAgentSnapshot {
   installHint: string;
   docsUrl: string;
   installed: boolean;
+  installSource?: CliAgentInstallSource;
   binaryPath: string | null;
+  managedBinaryPath?: string | null;
+  systemBinaryPath?: string | null;
+  canAutoInstall?: boolean;
+  packageName?: string | null;
   version: string | null;
+  latestVersion?: string | null;
+  hasUpdate?: boolean;
+  activeTask?: CliAgentInstallTaskSnapshot | null;
   systemLoginDetected: boolean;
   systemAccountLabel?: string | null;
   enabled: boolean;
@@ -100,6 +122,7 @@ export interface CliAgentModelsResult {
 
 export interface CliAgentsOverview {
   defaultOpenMode: CliAgentMode;
+  defaultAgentId?: string | null;
   agents: CliAgentSnapshot[];
 }
 
@@ -220,7 +243,11 @@ export async function refreshCliAgentsOverview(): Promise<CliAgentsOverview> {
   return overview;
 }
 
-export async function updateCliAgentsGlobal(patch: { defaultOpenMode: CliAgentMode }): Promise<CliAgentsOverview> {
+export async function updateCliAgentsGlobal(patch: {
+  defaultOpenMode?: CliAgentMode;
+  defaultAgentId?: string | null;
+  applyToAll?: boolean;
+}): Promise<CliAgentsOverview> {
   const overview = await fetchJson<CliAgentsOverview>("/api/cli-agents/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -346,4 +373,71 @@ export function removeAntigravityVaultAccount(snapshotId: string): Promise<Antig
     `/api/cli-agents/agy/accounts/${encodeURIComponent(snapshotId)}`,
     { method: "DELETE" },
   );
+}
+
+export async function checkCliAgentUpdates(): Promise<CliAgentsOverview> {
+  const overview = await fetchJson<CliAgentsOverview>("/api/cli-agents/check-updates", {
+    method: "POST",
+  });
+  notifyCliAgentsChanged(overview);
+  return overview;
+}
+
+export async function startCliAgentInstall(agentId: string): Promise<CliAgentInstallTaskSnapshot> {
+  const res = await fetchJson<{ task: CliAgentInstallTaskSnapshot }>(
+    `/api/cli-agents/${encodeURIComponent(agentId)}/install`,
+    { method: "POST" },
+  );
+  return res.task;
+}
+
+export async function startCliAgentUpdate(agentId: string): Promise<CliAgentInstallTaskSnapshot> {
+  const res = await fetchJson<{ task: CliAgentInstallTaskSnapshot }>(
+    `/api/cli-agents/${encodeURIComponent(agentId)}/update`,
+    { method: "POST" },
+  );
+  return res.task;
+}
+
+export async function startCliAgentUninstall(agentId: string): Promise<CliAgentInstallTaskSnapshot> {
+  const res = await fetchJson<{ task: CliAgentInstallTaskSnapshot }>(
+    `/api/cli-agents/${encodeURIComponent(agentId)}/uninstall`,
+    { method: "POST" },
+  );
+  return res.task;
+}
+
+export async function cancelCliAgentTask(taskId: string): Promise<CliAgentInstallTaskSnapshot> {
+  const res = await fetchJson<{ task: CliAgentInstallTaskSnapshot }>(
+    `/api/cli-agents/tasks/${encodeURIComponent(taskId)}/cancel`,
+    { method: "POST" },
+  );
+  return res.task;
+}
+
+/** 订阅受管 CLI 安装/升级/卸载任务的 SSE 实时日志流，任务终态时自动关闭连接。 */
+export function subscribeCliAgentTask(
+  taskId: string,
+  onUpdate: (task: CliAgentInstallTaskSnapshot) => void,
+  onError?: () => void,
+): () => void {
+  const source = new EventSource(`/api/cli-agents/tasks/${encodeURIComponent(taskId)}/events`);
+  source.onmessage = (event) => {
+    try {
+      const task = JSON.parse(event.data) as CliAgentInstallTaskSnapshot;
+      onUpdate(task);
+      if (task.status !== "running") {
+        source.close();
+      }
+    } catch {
+      // 忽略格式异常的事件块
+    }
+  };
+  source.onerror = () => {
+    source.close();
+    onError?.();
+  };
+  return () => {
+    source.close();
+  };
 }

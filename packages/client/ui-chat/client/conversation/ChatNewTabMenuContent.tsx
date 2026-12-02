@@ -316,6 +316,9 @@ export function ChatNewTabMenuContent({
                 {!agent.installed && (
                   <span className={styles.installHint}>{isZh ? "需要安装" : "Install"}</span>
                 )}
+                {agent.installed && agent.isCli && agent.openMode === "terminal" && (
+                  <span className={styles.installHint}>CLI</span>
+                )}
                 <IconChevronRight size={14} className={styles.chevron} aria-hidden="true" />
               </button>
             ))}

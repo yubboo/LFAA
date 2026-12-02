@@ -3,10 +3,17 @@ import type { AgentStepItem } from "../store/chat-types";
 import { fileActivityTools, getActivityArgumentPath, getActivityFilePath, getFileActivityKind } from "../shared/file-activity";
 import { activityUnits, activityVerbs, timelineMessages, toolCallNames, toolDisplayNames } from "../locales";
 
+/** 归一化内部与外部 CLI 工具名，使 Codex 步骤复用统一动词与图标，不暴露 codex.commandExecution 等内部名。 */
+function normalizeActivityToolName(toolName: string | undefined): string | undefined {
+  if (toolName === "patch_file" || toolName === "codex.fileChange") return "edit_file";
+  if (toolName === "codex.commandExecution") return "run_command";
+  return toolName;
+}
+
 /** 工具动作的三态动词：中性主体、进行中、已完成；未登记的工具没有动词表。 */
 function verbForms(step: AgentStepItem, isZh: boolean) {
   const language = isZh ? "zh" : "en";
-  const name = step.toolName === "patch_file" ? "edit_file" : step.toolName;
+  const name = normalizeActivityToolName(step.toolName);
   return name && Object.hasOwn(activityVerbs, name)
     ? activityVerbs[name as keyof typeof activityVerbs][language]
     : undefined;
@@ -14,7 +21,7 @@ function verbForms(step: AgentStepItem, isZh: boolean) {
 
 export function getActivityKind(step: AgentStepItem) {
   if (step.subagent) return "subagent";
-  const name = step.toolName;
+  const name = normalizeActivityToolName(step.toolName);
   if (name === "run_command") return "command";
   if (step.id === "skills-loaded" || (name && /(?:^|_)skills?(?:_|$)/u.test(name))) return "skill";
   if (name === "read_file" || name === "list_dir" || name === "search_files" || name === "glob" || name === "grep") return "read";
@@ -24,7 +31,7 @@ export function getActivityKind(step: AgentStepItem) {
 /** 中性动作主体（正式名词短语），用于「某项活动失败」这类不带完成状态的摘要。 */
 export function getActivitySubject(step: AgentStepItem, isZh: boolean): string {
   const language = isZh ? "zh" : "en";
-  const name = step.toolName === "patch_file" ? "edit_file" : step.toolName;
+  const name = normalizeActivityToolName(step.toolName);
   const verbs = verbForms(step, isZh);
   const displayName = name ? toolDisplayNames[name]?.[language] : undefined;
   return verbs?.[0] ?? displayName ?? name ?? step.title;
@@ -35,7 +42,7 @@ export function getActivityLabel(step: AgentStepItem, isZh: boolean, includePath
   const language = isZh ? "zh" : "en";
   const labels = timelineMessages[language];
   if (step.subagent) return labels.subagentStates[step.subagent.status](step.subagent.role);
-  const name = step.toolName === "patch_file" ? "edit_file" : step.toolName;
+  const name = normalizeActivityToolName(step.toolName);
   const verbs = verbForms(step, isZh);
   // 未登记动词的工具使用正式显示名，界面上不直接暴露 fetch_url 这类内部工具名。
   const displayName = name ? toolDisplayNames[name]?.[language] : undefined;
@@ -96,7 +103,7 @@ function describeActivityRun(steps: readonly AgentStepItem[], isZh: boolean, det
   // 有失败项时用中性动作名，避免出现「已完成：…」却挂着失败徽标的矛盾摘要。
   if (steps.some((step) => step.status === "error")) return getActivitySubject(latest, isZh);
   if (latest.status !== "done") return getActivityLabel(latest, isZh);
-  const name = latest.toolName === "patch_file" ? "edit_file" : latest.toolName;
+  const name = normalizeActivityToolName(latest.toolName);
   const unit = name ? activityUnits[name] : undefined;
   const verb = verbForms(latest, isZh)?.[2] ?? getActivitySubject(latest, isZh);
   // 清单、技能等没有自然量词的动作只说动作：任务清单保留真实进度，其余用正式动作名。
@@ -133,7 +140,7 @@ export function summarizeActivityGroup(steps: readonly AgentStepItem[], isZh: bo
   for (const step of steps) {
     const category = step.subagent
       ? `subagent:${step.subagent.role}`
-      : step.toolName === "patch_file" ? "edit_file" : step.toolName ?? `step:${step.id}`;
+      : normalizeActivityToolName(step.toolName) ?? `step:${step.id}`;
     const last = runs.at(-1);
     if (last?.category === category) last.steps.push(step);
     else runs.push({ category, steps: [step] });

@@ -1,7 +1,7 @@
 /* 创建项目与目录信任确认弹窗样式，复用 LFAA 液态玻璃主题变量与强调色。 */
 .backdrop {
   position: fixed;
-  z-index: 110;
+  z-index: 140;
   inset: 0;
   display: grid;
   place-items: center;

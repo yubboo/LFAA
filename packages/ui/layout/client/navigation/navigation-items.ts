@@ -293,11 +293,12 @@ export function createProjectWithChatItems(
     const isExpanded = deps.isProjectExpanded(rowId);
     const treeState = deps.projectProvider?.getWorktrees?.(project.id);
     if (isExpanded && treeState?.status === "ready") {
-      const projectSessions = chatSessions.filter((session) => !session.archived && session.projectId === project.id);
+      // 工作区卡片展示真实会话及已绑定智能体的活动草稿（如 Codex Chat），不混入无身份空草稿。
+      const projectSessions = chatSessions.filter((session) => !session.archived && (!session.draft || Boolean(session.agentId)) && session.projectId === project.id);
       const trees = treeState.items.filter((tree) => tree.projectId === project.id);
       const knownTrees = new Set(trees.map((tree) => tree.id));
       const groups = [
-        { id: "main", label: treeState.mainBranch?.trim() || deps.mainWorkspaceLabel || "主工作区", sessions: projectSessions.filter((session) => !session.worktree), worktree: undefined },
+        { id: "main", label: treeState.mainBranch?.trim() || "main", sessions: projectSessions.filter((session) => !session.worktree), worktree: undefined },
         ...trees.map((worktree) => ({ id: worktree.id, label: worktree.branch, sessions: projectSessions.filter((session) => session.worktree?.id === worktree.id), worktree })),
       ];
       const grouped = groups.map((group): SidebarItemConfig => {
@@ -327,6 +328,7 @@ export function createProjectWithChatItems(
         const customLabel = readWorkspaceDetails(workspaceKey).displayName || group.label;
         return {
             id: workspaceRowId,
+            parentId: rowId,
             label: unavailable ? `${customLabel} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : customLabel,
             icon: cardStatus.working ? "working" : "codeReview",
             ...(worktreeHint ? { trailingHint: worktreeHint } : {}),
@@ -351,8 +353,15 @@ export function createProjectWithChatItems(
                     groupId: groupKey,
                     ...(isChild ? { nested: true } : {}),
                   });
-                  // 工作区卡片内每条会话统一展示 Agent 品牌图标，对标 Orca WorktreeCard 视觉。
-                  if (!session.draft && !item.agentId) item.agentId = "xiaoyu";
+                  // 工作区卡片内每条会话（含已绑定智能体的草稿）展示真实智能体状态图标（✓ / ? / × / 运行中）+ Agent 品牌图标。
+                  if (!item.agentId) item.agentId = session.agentId || "xiaoyu";
+                  item.agentStatus = item.icon === "working"
+                    ? "working"
+                    : item.attention
+                      ? "attention"
+                      : session.delegationStatus === "failed"
+                        ? "failed"
+                        : "done";
                   // 工作树已由卡片标题说明，改由该徽标位展示外部执行器或委派异常状态。
                   const executorBadge = formatSessionExecutorBadge(session);
                   if (executorBadge) {
@@ -377,19 +386,12 @@ export function createProjectWithChatItems(
             onClick: () => {
               if (!unavailable && deps.chatProvider?.activateWorkspace) {
                 deps.onRowActivate(groupKey);
-                deps.onExpandProject(workspaceRowId);
                 void deps.chatProvider.activateWorkspace({
                   projectId: project.id,
                   ...(group.worktree ? { worktree: group.worktree } : {}),
                 });
-                return;
               }
-              deps.onToggleProjectExpanded(workspaceRowId);
             },
-            ...(!unavailable && deps.chatProvider ? {
-              newChatLabel: `${deps.newChatLabel ?? "新聊天"}: ${group.label}`,
-              onNewChat: () => void deps.chatProvider?.startNewChat({ projectId: project.id, ...(group.worktree ? { worktree: group.worktree } : {}) }),
-            } : {}),
         };
       });
       // 已移除或暂时不在索引中的工作树会话仍保留入口，由 Host 校验实际目录。
@@ -397,11 +399,11 @@ export function createProjectWithChatItems(
       return [
         createProjectSidebarItem(project, groupKey, deps),
         ...grouped,
-        ...unlisted.map((session) => createSessionSidebarItem(session, deps, { idPrefix: `${rowId}:unlisted:`, groupId: groupKey, nested: true, hideIcon: true })),
+        ...unlisted.map((session) => ({ ...createSessionSidebarItem(session, deps, { idPrefix: `${rowId}:unlisted:`, groupId: groupKey, nested: true, hideIcon: true }), parentId: rowId })),
       ];
     }
     const childSessions = isExpanded
-      ? chatSessions.filter((s) => !s.archived && s.projectId === project.id)
+      ? chatSessions.filter((s) => !s.archived && !s.draft && s.projectId === project.id)
       : [];
     // 子会话超过一批时只渲染窗口内的行，末尾追加「展开其余 / 收起」控件。
     const visibleCount = deps.sessionVisibleCount?.(rowId, childSessions.length);
@@ -413,19 +415,12 @@ export function createProjectWithChatItems(
     return [
       createProjectSidebarItem(project, groupKey, deps),
       ...(isExpanded && treeState?.status === "error" ? [{
-        id: `${rowId}:worktrees-error`, label: deps.worktreesLoadFailedLabel ?? "工作树加载失败，点击重试",
+        id: `${rowId}:worktrees-error`, parentId: rowId, label: deps.worktreesLoadFailedLabel ?? "工作树加载失败，点击重试",
         icon: "project" as const, nested: true, hideIcon: true,
         onClick: () => void deps.projectProvider?.loadWorktrees?.(project.id),
       }] : []),
-      ...visibleSessions.map((sessionObj) =>
-        createSessionSidebarItem(sessionObj, deps, {
-          idPrefix: `${groupKey}:${project.id}:`,
-          groupId: groupKey,
-          nested: true,
-          hideIcon: true,
-        }),
-      ),
-      ...(control ? [createSessionWindowItem(`${rowId}:session-window`, control, true)] : []),
+      ...visibleSessions.map((sessionObj) => ({ ...createSessionSidebarItem(sessionObj, deps, { idPrefix: `${groupKey}:${project.id}:`, groupId: groupKey, nested: true, hideIcon: true }), parentId: rowId })),
+      ...(control ? [{ ...createSessionWindowItem(`${rowId}:session-window`, control, true), parentId: rowId }] : []),
     ];
   });
 }
