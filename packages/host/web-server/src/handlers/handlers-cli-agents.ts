@@ -2,6 +2,7 @@
 // 关联：packages/host/web-server/src/cli-agents/store.ts；运行环境：Node Host。
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ApiHandler } from "@lfaa/api-gateway";
+import { sharedAcpClientPool } from "../cli-agents/adapters/acp-client-pool";
 import { agyAcpPool } from "../cli-agents/agy-acp-pool";
 import type { AntigravityAuthConfig } from "../cli-agents/antigravity-auth";
 import {
@@ -10,7 +11,11 @@ import {
   saveCurrentAntigravityAccount,
   switchAntigravityVaultAccount,
 } from "../cli-agents/antigravity-keyring";
-import type { CliAgentInstallTaskSnapshot, CliAgentOpenModePreference } from "../cli-agents/catalog";
+import type {
+  CliAgentInstallTaskSnapshot,
+  CliAgentOpenModePreference,
+  CliAgentPermissionOverride,
+} from "../cli-agents/catalog";
 import { CliAgentInstaller } from "../cli-agents/installer";
 import { CliLoginManager } from "../cli-agents/login-manager";
 import { listCliAgentModels } from "../cli-agents/models";
@@ -86,6 +91,37 @@ export function createCliAgentsHandler(
 
       if (method === "POST" && pathname === "/api/cli-agents/check-updates") {
         sendJson(res, 200, await store.checkUpdates({ force: true }));
+        return true;
+      }
+
+      if (method === "POST" && pathname === "/api/cli-agents/custom") {
+        const body = await readJsonBody(req);
+        const rawAcpArgs = Array.isArray(body.acpArgs)
+          ? body.acpArgs.map((s) => String(s).trim()).filter(Boolean)
+          : typeof body.acpArgs === "string"
+            ? body.acpArgs.trim().split(/\s+/u).filter(Boolean)
+            : undefined;
+        const overview = await store.addCustomAgent({
+          ...(typeof body.id === "string" ? { id: body.id } : {}),
+          name: typeof body.name === "string" ? body.name : "",
+          binary: typeof body.binary === "string" ? body.binary : "",
+          ...(typeof body.vendor === "string" ? { vendor: body.vendor } : {}),
+          protocol: body.protocol === "pty-only" ? "pty-only" : "acp",
+          ...(rawAcpArgs ? { acpArgs: rawAcpArgs } : {}),
+          ...(typeof body.terminalCommand === "string" ? { terminalCommand: body.terminalCommand } : {}),
+          ...(typeof body.loginCommand === "string" ? { loginCommand: body.loginCommand } : {}),
+          ...(typeof body.description === "string" ? { description: body.description } : {}),
+        });
+        sendJson(res, 200, overview);
+        return true;
+      }
+
+      const customDelMatch = /^\/api\/cli-agents\/custom\/([^/]+)$/u.exec(pathname);
+      if (method === "DELETE" && customDelMatch?.[1]) {
+        const agentId = decodeURIComponent(customDelMatch[1]);
+        const overview = await store.removeCustomAgent(agentId);
+        sharedAcpClientPool.invalidateByAgent(agentId);
+        sendJson(res, 200, overview);
         return true;
       }
 
@@ -181,12 +217,28 @@ export function createCliAgentsHandler(
           : body.openMode === "chat"
             ? "chat"
             : body.openMode === "inherit" ? "inherit" : undefined;
+        const permissionMode: CliAgentPermissionOverride | undefined =
+          body.permissionMode === "inherit"
+          || body.permissionMode === "ask"
+          || body.permissionMode === "smart"
+          || body.permissionMode === "full"
+          || body.permissionMode === "agent-default"
+            ? body.permissionMode
+            : undefined;
+        const envVars = typeof body.envVars === "object" && body.envVars !== null && !Array.isArray(body.envVars)
+          ? (body.envVars as Record<string, string>)
+          : undefined;
         const rawAgyAuth = typeof body.antigravityAuth === "object" && body.antigravityAuth !== null
           ? (body.antigravityAuth as Partial<AntigravityAuthConfig>)
           : undefined;
         const overview = await store.updateAgent(agentId, {
           ...(typeof body.enabled === "boolean" ? { enabled: body.enabled } : {}),
           ...(openMode ? { openMode } : {}),
+          ...(body.commandOverride === null || typeof body.commandOverride === "string"
+            ? { commandOverride: body.commandOverride }
+            : {}),
+          ...(permissionMode ? { permissionMode } : {}),
+          ...(envVars ? { envVars } : {}),
           ...(typeof body.extraArgs === "string" ? { extraArgs: body.extraArgs } : {}),
           ...(body.selectedModel === null || typeof body.selectedModel === "string"
             ? { selectedModel: body.selectedModel }

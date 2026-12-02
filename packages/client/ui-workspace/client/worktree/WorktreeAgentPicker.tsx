@@ -1,6 +1,6 @@
 // 创建工作树弹窗的「代理 [可选]」选择器：对标 Orca 结构，含顶部代理切换条、实时模型搜索、推理强度档位、快速档与聊天/终端双按钮。
 // 关联：packages/client/ui-workspace/client/worktree/WorktreeDialog.tsx；运行环境：浏览器。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   IconAdjustmentsHorizontal,
   IconBolt,
@@ -11,6 +11,7 @@ import {
   IconTerminal2,
 } from "@tabler/icons-react";
 import { AgentBrandIcon } from "@lfaa/ui-icons/client";
+import { WorktreeQuickInstallStrip, type InstallableCliOption } from "./WorktreeQuickInstallStrip";
 import dialogStyles from "./WorktreeDialog.module.css";
 import styles from "./WorktreeAgentPicker.module.css";
 
@@ -62,14 +63,14 @@ export function WorktreeAgentPicker({
   const [agents, setAgents] = useState<AgentItem[]>([
     { id: "xiaoyu", name: isZh ? "小鱼" : "Xiaoyu", supportsChat: true },
   ]);
+  const [installableClis, setInstallableClis] = useState<InstallableCliOption[]>([]);
   const [modelsByCli, setModelsByCli] = useState<Record<string, ModelOption[]>>({});
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    let alive = true;
+  const loadAgents = useCallback((selectCliId?: string) => {
     void fetch("/api/cli-agents")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: {
@@ -78,13 +79,14 @@ export function WorktreeAgentPicker({
           name: string;
           installed?: boolean;
           enabled?: boolean;
+          canAutoInstall?: boolean;
           supportsChat?: boolean;
           selectedModel?: string | null;
           selectedReasoningEffort?: string | null;
           selectedServiceTier?: string | null;
         }>;
       } | null) => {
-        if (!alive || !data?.agents) return;
+        if (!data?.agents) return;
         const enabledClis: AgentItem[] = data.agents
           .filter((item) => item.installed && item.enabled)
           .map((item) => ({
@@ -96,11 +98,33 @@ export function WorktreeAgentPicker({
             selectedReasoningEffort: item.selectedReasoningEffort ?? null,
             selectedServiceTier: item.selectedServiceTier ?? null,
           }));
-        setAgents([{ id: "xiaoyu", name: isZh ? "小鱼" : "Xiaoyu", supportsChat: true }, ...enabledClis]);
+        const nextAgents = [{ id: "xiaoyu", name: isZh ? "小鱼" : "Xiaoyu", supportsChat: true }, ...enabledClis];
+        setAgents(nextAgents);
+        setInstallableClis(
+          data.agents
+            .filter((item) => !item.installed && item.canAutoInstall)
+            .sort((a, b) => Number(Boolean(b.supportsChat)) - Number(Boolean(a.supportsChat)))
+            .map((item) => ({ id: item.id, name: item.name, supportsChat: Boolean(item.supportsChat) })),
+        );
+        if (selectCliId) {
+          const matched = enabledClis.find((item) => item.cliId === selectCliId);
+          if (matched) {
+            onChange({
+              agentId: matched.id,
+              openMode: matched.supportsChat ? "chat" : "terminal",
+              modelId: matched.selectedModel ?? null,
+              reasoningEffort: matched.selectedReasoningEffort ?? null,
+              serviceTier: matched.selectedServiceTier ?? null,
+            });
+          }
+        }
       })
       .catch(() => undefined);
-    return () => { alive = false; };
-  }, [isZh]);
+  }, [isZh, onChange]);
+
+  useEffect(() => {
+    loadAgents();
+  }, [loadAgents]);
 
   const current = agents.find((a) => a.id === value.agentId) ?? agents[0]!;
 
@@ -290,6 +314,12 @@ export function WorktreeAgentPicker({
                 <span>{isZh ? "以聊天方式打开" : "Open in chat"}</span>
               </button>
             </div>
+
+            <WorktreeQuickInstallStrip
+              isZh={isZh}
+              items={installableClis}
+              onInstalled={(cliId) => loadAgents(cliId)}
+            />
           </div>
         )}
       </div>

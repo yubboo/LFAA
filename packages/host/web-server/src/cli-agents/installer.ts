@@ -56,6 +56,50 @@ export function buildNpmManagedInstallCommand(
   };
 }
 
+/** 构造跨平台官方脚本（PowerShell/Bash）或 Python pip 安装命令。 */
+export function buildExternalInstallCommand(
+  def: CliAgentDefinition,
+  platform: NodeJS.Platform = process.platform,
+): { command: string; args: string[]; displayCommand: string } | null {
+  const spec = def.installSpec;
+  if (!spec) return null;
+  if (spec.strategy === "script") {
+    const raw = platform === "win32" ? spec.win32Command : spec.unixCommand;
+    if (!raw?.trim()) return null;
+    if (platform === "win32") {
+      return {
+        command: "powershell.exe",
+        args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", raw.trim()],
+        displayCommand: raw.trim(),
+      };
+    }
+    return {
+      command: "bash",
+      args: ["-c", raw.trim()],
+      displayCommand: raw.trim(),
+    };
+  }
+  if (spec.strategy === "pip" && spec.packageName) {
+    const post = spec.postInstallCommand?.trim();
+    const displayCommand = post
+      ? `python -m pip install -U ${spec.packageName} && ${post}`
+      : `python -m pip install -U ${spec.packageName}`;
+    if (platform === "win32") {
+      return {
+        command: "cmd.exe",
+        args: ["/d", "/s", "/c", displayCommand],
+        displayCommand,
+      };
+    }
+    return {
+      command: "bash",
+      args: ["-c", displayCommand],
+      displayCommand,
+    };
+  }
+  return null;
+}
+
 function defaultSpawn(
   command: string,
   args: string[],
@@ -193,31 +237,51 @@ export class CliAgentInstaller {
     action: "install" | "update",
   ): Promise<CliAgentInstallTaskSnapshot> {
     const def = this.requireAgent(agentId);
-    if (def.installSpec?.strategy !== "npm" || !def.installSpec.packageName) {
+    const spec = def.installSpec;
+    if (!spec || spec.strategy === "manual") {
       throw new Error(`${def.name} 暂不支持自动安装，请按官方说明手动安装。`);
     }
     const active = this.getActiveTaskForAgent(agentId);
     if (active) return active;
 
-    const targetDir = resolve(this.npmRoot, def.id);
-    if (!isPathStrictlyInside(this.npmRoot, targetDir)) {
-      throw new Error("受管安装目标路径异常。");
+    let command: string;
+    let args: string[];
+    let displayCommand: string;
+    let cwd: string;
+
+    if (spec.strategy === "npm") {
+      if (!spec.packageName) {
+        throw new Error(`${def.name} 缺少 npm 包名配置。`);
+      }
+      const targetDir = resolve(this.npmRoot, def.id);
+      if (!isPathStrictlyInside(this.npmRoot, targetDir)) {
+        throw new Error("受管安装目标路径异常。");
+      }
+      await mkdir(targetDir, { recursive: true });
+      const pkgJsonPath = join(targetDir, "package.json");
+      if (!existsSync(pkgJsonPath)) {
+        await writeFile(pkgJsonPath, JSON.stringify({ name: `lfaa-cli-${def.id}`, private: true }, null, 2), "utf8");
+      }
+      ({ command, args, displayCommand } = buildNpmManagedInstallCommand(targetDir, spec.packageName));
+      cwd = targetDir;
+    } else {
+      const built = buildExternalInstallCommand(def);
+      if (!built) {
+        throw new Error(`${def.name} 当前系统暂不支持自动脚本安装，请复制命令手动执行。`);
+      }
+      ({ command, args, displayCommand } = built);
+      cwd = this.runtimeRoot;
+      await mkdir(cwd, { recursive: true });
     }
 
-    await mkdir(targetDir, { recursive: true });
-    const pkgJsonPath = join(targetDir, "package.json");
-    if (!existsSync(pkgJsonPath)) {
-      await writeFile(pkgJsonPath, JSON.stringify({ name: `lfaa-cli-${def.id}`, private: true }, null, 2), "utf8");
-    }
-
-    const { command, args, displayCommand } = buildNpmManagedInstallCommand(targetDir, def.installSpec.packageName);
     const rec = this.createTaskRecord(def.id, action, displayCommand);
-    this.appendLog(rec, `开始${action === "update" ? "升级" : "安装"} ${def.name}（${def.installSpec.packageName}）…`);
+    const pkgTag = spec.packageName ? `（${spec.packageName}）` : "";
+    this.appendLog(rec, `开始${action === "update" ? "升级" : "安装"} ${def.name}${pkgTag}…`);
     this.appendLog(rec, `$ ${displayCommand}`);
 
     let child: ChildProcess;
     try {
-      child = this.spawnImpl(command, args, { cwd: targetDir, windowsHide: true });
+      child = this.spawnImpl(command, args, { cwd, windowsHide: true });
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.appendLog(rec, `启动安装进程失败：${msg}`);

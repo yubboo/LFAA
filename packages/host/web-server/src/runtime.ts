@@ -107,7 +107,9 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
   const worktreeService = hostContext.get("worktree");
   const cliAgentsStore = new CliAgentsStore();
   if (agentService) {
-    agentService.setExternalBackendRunner(createCliAgentBackendRunner(cliAgentsStore));
+    agentService.setExternalBackendRunner(createCliAgentBackendRunner(cliAgentsStore, {
+      ...(memoryService ? { getSession: (sessionId) => memoryService.getSession(sessionId) } : {}),
+    }));
     prewarmCodexBackend(cliAgentsStore, options.projectRoot);
   }
   const delegationService = agentService && memoryService

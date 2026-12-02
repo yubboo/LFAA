@@ -1,0 +1,121 @@
+/* 设置中心「添加自定义 CLI 代理」纵向表单样式（遵循 settings-ui.md 表单规范与语义色令牌）。 */
+/* 关联：packages/client/ui-chat/client/settings/CliCustomAgentForm.tsx；运行环境：浏览器。 */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.9rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.toggleBtn:hover {
+  background: var(--color-active);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.85rem 0 0.25rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.input {
+  height: 2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.4rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+}
+
+.input:user-invalid {
+  border-color: var(--color-danger);
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--color-danger);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.2rem;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.9rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.45rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancelBtn {
+  height: 1.9rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.cancelBtn:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}

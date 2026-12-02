@@ -5,8 +5,23 @@ import { fetchJson } from "../store/chat-http";
 export type CliAgentMode = "chat" | "terminal";
 /** 单项打开方式可以跟随全局默认或显式覆盖。 */
 export type CliAgentOpenModePreference = CliAgentMode | "inherit";
+/** 单个智能体权限覆盖模式。 */
+export type CliAgentPermissionOverride = "inherit" | "ask" | "smart" | "full" | "agent-default";
 /** CLI 安装来源：LFAA 受管目录、系统 PATH 或未安装。 */
 export type CliAgentInstallSource = "managed" | "system" | "none";
+/** CLI 代理聊天协议轨：原生 app-server、通用 ACP、Pi RPC、stream-json 或仅终端 PTY。 */
+export type CliAgentProtocol = "native-app-server" | "acp" | "pi-rpc" | "stream-json" | "pty-only";
+
+export interface CustomCliAgentInput {
+  id?: string;
+  name: string;
+  binary: string;
+  protocol: "acp" | "pty-only";
+  acpArgs?: string[];
+  terminalCommand?: string;
+  loginCommand?: string;
+  description?: string;
+}
 
 export interface CliAgentInstallTaskSnapshot {
   id: string;
@@ -63,6 +78,9 @@ export interface CliAgentSnapshot {
   descriptionZh: string;
   descriptionEn: string;
   supportsChat: boolean;
+  protocol?: CliAgentProtocol;
+  acpArgs?: string[];
+  isCustom?: boolean;
   supportsAccounts: boolean;
   accountEnvVar: string | null;
   loginCommand: string;
@@ -85,6 +103,9 @@ export interface CliAgentSnapshot {
   enabled: boolean;
   openMode: CliAgentMode;
   openModePreference: CliAgentOpenModePreference;
+  commandOverride?: string | null;
+  permissionMode?: CliAgentPermissionOverride;
+  envVars?: Record<string, string>;
   extraArgs: string;
   selectedModel: string | null;
   selectedReasoningEffort: string | null;
@@ -262,6 +283,9 @@ export async function updateCliAgentConfig(
   patch: Partial<{
     enabled: boolean;
     openMode: CliAgentOpenModePreference;
+    commandOverride: string | null;
+    permissionMode: CliAgentPermissionOverride;
+    envVars: Record<string, string>;
     extraArgs: string;
     selectedModel: string | null;
     selectedReasoningEffort: string | null;
@@ -379,6 +403,25 @@ export async function checkCliAgentUpdates(): Promise<CliAgentsOverview> {
   const overview = await fetchJson<CliAgentsOverview>("/api/cli-agents/check-updates", {
     method: "POST",
   });
+  notifyCliAgentsChanged(overview);
+  return overview;
+}
+
+export async function addCustomCliAgent(input: CustomCliAgentInput): Promise<CliAgentsOverview> {
+  const overview = await fetchJson<CliAgentsOverview>("/api/cli-agents/custom", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  notifyCliAgentsChanged(overview);
+  return overview;
+}
+
+export async function removeCustomCliAgent(agentId: string): Promise<CliAgentsOverview> {
+  const overview = await fetchJson<CliAgentsOverview>(
+    `/api/cli-agents/custom/${encodeURIComponent(agentId)}`,
+    { method: "DELETE" },
+  );
   notifyCliAgentsChanged(overview);
   return overview;
 }

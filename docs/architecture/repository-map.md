@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3607 个文件、573 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3625 个文件、574 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -87,15 +87,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (629 个文件)
+├── docs/  (631 个文件)
 │   ├── architecture/  (12 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
 │   ├── plans/  (39 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (530 个文件)
-├── packages/  (2506 个文件)
+│   └── updata-log/  (532 个文件)
+├── packages/  (2522 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -120,7 +120,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (769 个文件)
+│   ├── client/  (777 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -148,13 +148,13 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (417 个文件)
-│   │   │   ├── client/  (340 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (423 个文件)
+│   │   │   ├── client/  (346 个文件)
 │   │   │   │   ├── composer/  (53 个文件)
 │   │   │   │   ├── conversation/  (94 个文件)
 │   │   │   │   ├── models/  (24 个文件)
 │   │   │   │   ├── session/  (19 个文件)
-│   │   │   │   ├── settings/  (32 个文件)
+│   │   │   │   ├── settings/  (38 个文件)
 │   │   │   │   ├── shared/  (6 个文件)
 │   │   │   │   ├── store/  (26 个文件)
 │   │   │   │   └── workbench/  (77 个文件)
@@ -208,12 +208,12 @@ lfaa/
 │   │   │   │   └── thumbs/  (3 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (7 个文件)
-│   │   └── ui-workspace/  # @lfaa/client-ui-workspace  (50 个文件)
-│   │       ├── client/  (42 个文件)
+│   │   └── ui-workspace/  # @lfaa/client-ui-workspace  (52 个文件)
+│   │       ├── client/  (44 个文件)
 │   │       │   ├── project/  (21 个文件)
 │   │       │   ├── shared/  (2 个文件)
 │   │       │   ├── store/  (3 个文件)
-│   │       │   └── worktree/  (13 个文件)
+│   │       │   └── worktree/  (15 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (2 个文件)
 │   ├── compaction/  (14 个文件)
@@ -509,19 +509,20 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── host/  (64 个文件)
+│   ├── host/  (72 个文件)
 │   │   ├── terminal/  # @lfaa/terminal  (12 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (4 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   └── web-server/  # @lfaa/web-server  (52 个文件)
-│   │       ├── src/  (37 个文件)
-│   │       │   ├── cli-agents/  (18 个文件)
+│   │   └── web-server/  # @lfaa/web-server  (60 个文件)
+│   │       ├── src/  (43 个文件)
+│   │       │   ├── cli-agents/  (24 个文件)
+│   │       │   │   └── adapters/  (4 个文件)
 │   │       │   ├── delegation/  (2 个文件)
 │   │       │   ├── handlers/  (8 个文件)
 │   │       │   ├── hosts/  (1 个文件)
 │   │       │   └── trash/  (1 个文件)
-│   │       └── tests/  (10 个文件)
+│   │       └── tests/  (12 个文件)
 │   ├── interaction/  (9 个文件)
 │   │   └── commands/  # @lfaa/commands  (9 个文件)
 │   │       ├── locale/  (2 个文件)
@@ -1418,9 +1419,14 @@ lfaa/
 - `CliAgentAccountEditor.tsx` — 单个官方 CLI 代理的本地隔离账户与附加参数编辑区（从 CliAgentsPanel 拆出以保持小文件职责边界）。
 - `CliAgentMoreMenu.module.css` — 已安装 CLI 代理行尾「…」菜单样式：消费 --popover-* 与 --z-popover 令牌，无硬编码颜色。
 - `CliAgentMoreMenu.tsx` — 已安装 CLI 代理行尾「…」操作菜单：提供「设置为默认值 / 清除默认代理」与「文档」入口。
+- `CliAgentRuntimeDropdowns.tsx` — 单代理展开面板的三组下拉菜单：模型（含「更多模型」折叠）、Reasoning effort 与权限覆盖。
+- `CliAgentRuntimeSettings.module.css` — 单个已安装 CLI 代理的展开运行配置区样式（命令/模型/推理强度/权限/参数标签/环境变量，纯语义色令牌）。
+- `CliAgentRuntimeSettings.tsx` — 单代理展开运行配置面板：提供命令覆盖、模型/推理强度/权限下拉、参数标签化编辑与环境变量设置。
 - `CliAgentsPanel.module.css` — 设置中心「CLI 代理」面板样式：遵循 docs/standards/settings-ui.md，纯主题语义变量，不套外层卡片框。
-- `CliAgentsPanel.tsx` — 设置中心「CLI 代理」面板：提供聊天/终端双模式默认选择、已安装代理行内模式覆盖与本地隔离账户管理。
+- `CliAgentsPanel.tsx` — 设置中心「CLI 代理」面板：提供聊天/终端双模式默认选择、已安装代理行内模式覆盖、一键安装与自定义代理注册。
 - `CliAvailableAgentRow.tsx` — 设置中心「可安装 CLI 代理」单行条目：支持一键受管安装、实时安装日志与复制命令兜底。
+- `CliCustomAgentForm.module.css` — 设置中心「添加自定义 CLI 代理」纵向表单样式（遵循 settings-ui.md 表单规范与语义色令牌）。
+- `CliCustomAgentForm.tsx` — 设置中心「添加自定义 CLI 代理」纵向表单：支持注册自定义 ACP 或终端 CLI 代理到 ~/.lfaa/cli-agents.json。
 - `CliInstallLogBar.module.css` — CLI 代理安装/升级/卸载流式日志条样式：纯主题语义变量，兼容深色与浅色主题。
 - `CliInstallLogBar.tsx` — CLI 代理安装/升级/卸载流式日志条：展示实时进度、可折叠终端输出、取消与关闭操作。
 - `CliInstalledAgentRow.tsx` — 设置中心「已安装 CLI 代理」单行条目：展示来源/版本/更新徽章、行内打开方式开关、安装日志与配置折叠区。
@@ -1445,6 +1451,7 @@ lfaa/
 - `coding-settings-client.ts` — 客户端访问「设置 → 编码（Git 与代码审查）」与内置 Git / 审查接口的类型与请求函数。
 - `general-settings-client.ts` — 兼容重导出通用设置契约与辅助函数，实体定义统一收敛于 shared/general-settings.ts。
 - `memory-view.ts` — 记忆库的纯筛选与展示辅助：供设置中心记忆页与单测共用，不触碰 DOM 与网络。
+- `useCliAgentsPanel.ts` — 设置中心「CLI 代理」面板状态与操作 Hook：封装总览加载、安装任务订阅、模式切换、账户与自定义代理 CRUD。
 
 ### packages/client/ui-chat/client/shared
 
@@ -1999,6 +2006,8 @@ lfaa/
 - `WorktreeDialog.module.css` — 创建工作树弹窗样式：对标 Orca「创建工作树」结构，仅消费 @lfaa/ui-theme 语义变量。
 - `WorktreeDialog.tsx` — 创建工作树弹窗：对标 Orca 结构，支持项目切换、4 种创建来源、代理选择、高级配置（分支/父工作树/备注）与连续创建。
 - `WorktreeHeaderSelectors.tsx` — 创建工作树弹窗顶部双列自定义下拉选择器：项目（带快捷添加图标）与运行于（本地主机 + 远程 SSH/LFAA 主机 + 「+ 添加主机」二级菜单）。
+- `WorktreeQuickInstallStrip.module.css` — 工作树代理选择器底部「一键安装 CLI 代理」紧凑条样式（纯语义色令牌）。
+- `WorktreeQuickInstallStrip.tsx` — 创建工作树弹窗内的「一键安装未安装 CLI 代理」快捷条：支持直接触发受管安装、监听 SSE 完成后自动启用并选中。
 - `WorktreeRowActions.module.css` — 左二工作树卡片行内动作按钮样式，与项目行动作按钮尺寸一致并消费主题变量。
 - `WorktreeRowActions.tsx` — 渲染左二工作树卡片右侧的行内管理图标（复制合并命令、删除工作树），复用项目行动作按钮视觉风格。
 - `WorktreeSection.module.css` — 项目详情的工作树区块样式：与工作树弹窗共用主题变量。
@@ -2966,7 +2975,7 @@ lfaa/
 
 ### packages/host/web-server/src/cli-agents
 
-- `agy-acp-pool.ts` — Antigravity（agy acp）常驻 JSON-RPC 2.0 进程池与流式会话执行器：消除每轮冷启动，支持 4 种登录方式与多轮会话复用。
+- `agy-acp-pool.ts` — Antigravity（agy acp）兼容包装层：复用通用 AcpClientPool，保留 agy 模型强度后缀与外部调用签名。
 - `antigravity-auth.ts` — Antigravity（agy）四种登录方式配置、gcloud ADC 自动探测与运行时参数/环境变量构建。
 - `antigravity-keyring.ts` — Antigravity（agy）本机多 Google 账户凭据快照仓库：读写 Windows 凭据管理器（gemini:antigravity）或降级文件，支持一键保存与切号。
 - `catalog.ts` — 官方外部 CLI 代理目录与公共类型定义：供本机探测、账户隔离、终端启动与聊天后端路由共用。
@@ -2976,14 +2985,23 @@ lfaa/
 - `codex-session-runner.ts` — 通过 Codex app-server 为每条 LFAA 会话续接原生线程，并把流、审批和取消接回 Host。
 - `codex-thread-check.ts` — 只读核验 Codex provider 线程仍可访问，避免对过期映射提供错误的 CLI 续接入口。
 - `codex-thread-store.ts` — Codex app-server 线程映射：以 LFAA 会话和 CLI 账户为键保存 Codex 持久 threadId。
+- `custom-agents.ts` — 自定义 CLI 代理校验与清洗：确保 ~/.lfaa/cli-agents.json 中的自定义记录合法且不与内置官方目录冲突。
 - `detector.ts` — 本机官方 CLI 代理探测器：跨平台定位可执行文件、读取版本号并只读判定系统默认登录态。
+- `handoff.ts` — 跨 Agent 无损上下文交接包（Lossless Handoff）：在会话中途切换外部 CLI Agent 时自动注入最近对话摘要、待办与工作区 Git 变更。
 - `installer.ts` — LFAA 受管 CLI 代理安装、一键升级与安全卸载任务管理器：所有受管包隔离在 ~/.lfaa/cli-runtime/npm/<agentId>。
 - `login-manager.ts` — 官方 CLI 代理的真实交互式 OAuth 登录会话管理：启动真实登录子进程、捕获官方授权链接并拉起浏览器、支持授权码 stdin 回填。
 - `models.ts` — 官方 CLI 代理的实时模型目录拉取与缓存：Codex 走 app-server model/list，Antigravity 走 agy models，Claude 提供官方别名。
-- `runner.ts` — 官方 CLI 代理执行器：Codex 使用持久 app-server，Claude/Antigravity 保留原生 CLI 流程。
+- `runner.ts` — 官方 CLI 代理执行器：按协议适配器路由至 Codex app-server、通用 ACP（agy/opencode/goose/dsh/自定义）与 Claude stream-json。
 - `store.ts` — CLI 代理配置与本地隔离账户持久化：保存在 ~/.lfaa/cli-agents.json，账户目录隔离在 ~/.lfaa/cli-accounts/。
 - `terminal-handler.ts` — CLI 智能体终端入口：服务端按已登记的项目、工作树和账户创建独立 PTY。
 - `version-check.ts` — CLI 代理版本号解析、语义化比较与 npm 最新版本查询缓存。
+
+### packages/host/web-server/src/cli-agents/adapters
+
+- `acp-client-pool.ts` — 通用 ACP（Agent Client Protocol）常驻 JSON-RPC 2.0 进程池：统一承接 Antigravity、OpenCode、Goose、DSH 及用户自定义 ACP 代理。
+- `pi-rpc-client-pool.ts` — Pi（pi --mode rpc）常驻 JSONL 进程池：严格按 LF 分帧，支持多轮会话复用、文本/思考流式输出与中断取消。
+- `registry.ts` — CLI 代理协议适配器注册表：统一按 protocol 路由至 native-app-server、通用 ACP、stream-json 或终端提示。
+- `types.ts` — CLI 代理统一协议适配器契约：定义所有外部 CLI 代理执行后端的公共接口与上下文结构。
 
 ### packages/host/web-server/src/delegation
 
@@ -3013,6 +3031,8 @@ lfaa/
 
 - `agent-terminal.test.ts` — 智能体终端 Host 测试：覆盖可信工作区解析、禁用拦截、fork 身份和回收。
 - `backgrounds.test.ts` — 验证个人背景图接口：上传、列表、读图、删除；直接放进目录的文件也会被发现；非图片与超大内容被拒绝。
+- `cli-agents-acp.test.ts` — 通用 ACP 进程池、协议适配器注册表与自定义 CLI 代理注册单元测试。
+- `cli-agents-handoff.test.ts` — 跨 Agent 无损上下文交接（Handoff）单元测试：验证交接包装配、历史去重、Git 状态附加与首轮注入后不再重复注入。
 - `cli-agents-installer.test.ts` — 验证 CLI 代理版本比较、受管目录探测优先级、安装/升级/卸载路径安全与 HTTP/SSE 接口。
 - `cli-agents.test.ts` — 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
 - `codex-app-server-fixture.ts` — 为 Codex app-server Host 测试提供可控 JSON-RPC 子进程与输入夹具。
@@ -3812,6 +3832,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 530 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 532 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |

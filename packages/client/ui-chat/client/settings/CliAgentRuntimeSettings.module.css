@@ -1,0 +1,223 @@
+/* 单个已安装 CLI 代理的展开运行配置区样式（命令/模型/推理强度/权限/参数标签/环境变量，纯语义色令牌）。 */
+/* 关联：packages/client/ui-chat/client/settings/CliAgentRuntimeSettings.tsx；运行环境：浏览器。 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 0.35rem 0 0.85rem;
+}
+
+.runtimeHead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.runtimeTitle {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.runtimeSub {
+  font-size: 0.74rem;
+  color: var(--color-muted);
+}
+
+.fieldBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.fieldLabel {
+  font-size: 0.76rem;
+  color: var(--color-ink-soft);
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+}
+
+.textInput {
+  width: 100%;
+  height: 2.1rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.52rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--code-font-family, monospace);
+  font-size: 0.78rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.textInput:focus {
+  border-color: var(--color-accent);
+}
+
+.chipBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.1rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.52rem;
+  background: var(--color-surface);
+}
+
+.chipBox:focus-within {
+  border-color: var(--color-accent);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.38rem;
+  background: var(--color-active);
+  color: var(--color-ink);
+  font-family: var(--code-font-family, monospace);
+  font-size: 0.74rem;
+}
+
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  color: var(--color-danger);
+}
+
+.chipInput {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  height: 1.5rem;
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--code-font-family, monospace);
+  font-size: 0.76rem;
+  outline: none;
+}
+
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.9rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dropdownTrigger:hover {
+  background: var(--color-active);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover, 60);
+  background: transparent;
+}
+
+.menu {
+  position: fixed;
+  z-index: calc(var(--z-popover, 60) + 1);
+  min-width: 12.5rem;
+  max-width: 21.5rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: var(--popover-pad, 0.45rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--popover-radius, 0.85rem);
+  background: var(--color-popover);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: var(--popover-row-height, 1.9rem);
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--popover-row-size, 0.8rem);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--color-active);
+}
+
+.menuItemLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.menuDot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+  flex-shrink: 0;
+}
+
+.menuDotEmpty {
+  width: 0.4rem;
+  height: 0.4rem;
+  flex-shrink: 0;
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 0.22rem 0.35rem;
+  background: var(--color-line);
+}
+
+.permWarn {
+  color: var(--color-warning);
+}
+
+.mutedText {
+  font-size: 0.74rem;
+  color: var(--color-muted);
+  padding: 0.25rem 0.55rem;
+}

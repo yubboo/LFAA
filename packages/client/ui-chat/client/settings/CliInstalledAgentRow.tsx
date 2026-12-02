@@ -4,6 +4,7 @@ import { IconArrowUpCircle, IconChevronDown, IconChevronRight, IconTerminal2 } f
 import { HoverTip, SettingSegmented, SettingSwitch } from "@lfaa/ui-primitives/client";
 import { CliAgentAccountEditor } from "./CliAgentAccountEditor";
 import { CliAgentMoreMenu } from "./CliAgentMoreMenu";
+import { CliAgentRuntimeSettings, type CliAgentRuntimePatch } from "./CliAgentRuntimeSettings";
 import { CliInstallLogBar } from "./CliInstallLogBar";
 import type {
   CliAgentInstallTaskSnapshot,
@@ -37,7 +38,9 @@ interface CliInstalledAgentRowProps {
   onSelectAccount: (accountId: string | null) => void;
   onAddAccount: () => void;
   onRemoveAccount: (accountId: string) => void;
+  onPatchRuntime: (patch: CliAgentRuntimePatch) => void;
   onSaveExtraArgs: () => void;
+  onRemoveCustom?: () => void;
 }
 
 export function CliInstalledAgentRow({
@@ -65,7 +68,9 @@ export function CliInstalledAgentRow({
   onSelectAccount,
   onAddAccount,
   onRemoveAccount,
+  onPatchRuntime,
   onSaveExtraArgs,
+  onRemoveCustom,
 }: CliInstalledAgentRowProps) {
   const isOverridden = agent.supportsChat && agent.openModePreference !== "inherit";
   const isTaskRunning = task?.status === "running";
@@ -77,6 +82,15 @@ export function CliInstalledAgentRow({
         <div className={styles.main}>
           <div className={styles.titleLine}>
             <span className={styles.name}>{agent.name}</span>
+            {agent.isCustom && (
+              <span className={styles.badge}>{isZh ? "自定义" : "Custom"}</span>
+            )}
+            {agent.protocol === "acp" && (
+              <span className={`${styles.badge} ${styles.badgeAccent}`}>ACP</span>
+            )}
+            {agent.protocol === "pi-rpc" && (
+              <span className={`${styles.badge} ${styles.badgeAccent}`}>RPC</span>
+            )}
             {isDefault && (
               <span className={styles.badge}>{isZh ? "默认" : "Default"}</span>
             )}
@@ -119,7 +133,7 @@ export function CliInstalledAgentRow({
               </span>
             </button>
           )}
-          {agent.supportsChat && (
+          {agent.supportsChat ? (
             <div className={highlightOverrides ? styles.modeToggleHighlight : styles.modeToggleWrap}>
               <SettingSegmented
                 value={agent.openMode}
@@ -131,6 +145,10 @@ export function CliInstalledAgentRow({
                 onChange={(mode) => onChangeMode(mode)}
               />
             </div>
+          ) : (
+            <span className={styles.modeStaticPill}>
+              {isZh ? "仅 CLI" : "CLI only"}
+            </span>
           )}
           <button
             type="button"
@@ -161,11 +179,13 @@ export function CliInstalledAgentRow({
             isDefault={isDefault}
             canAutoInstall={Boolean(agent.canAutoInstall)}
             isManaged={isManaged}
+            isCustom={Boolean(agent.isCustom)}
             taskRunning={isTaskRunning}
             onSetDefault={onSetDefault}
             onClearDefault={onClearDefault}
             onUpdate={onUpdate}
             onUninstall={onUninstall}
+            {...(onRemoveCustom ? { onRemoveCustom } : {})}
           />
         </div>
       </div>
@@ -180,19 +200,26 @@ export function CliInstalledAgentRow({
       )}
 
       {expanded && (
-        <CliAgentAccountEditor
-          agent={agent}
-          isZh={isZh}
-          newAccountLabel={newAccountLabel}
-          extraArgsDraft={extraArgsDraft}
-          onNewAccountLabelChange={onNewAccountLabelChange}
-          onExtraArgsChange={onExtraArgsChange}
-          onSelectAccount={onSelectAccount}
-          onAddAccount={onAddAccount}
-          onRemoveAccount={onRemoveAccount}
-          onSaveExtraArgs={onSaveExtraArgs}
-          onCopyLoginCommand={onCopyLoginCommand}
-        />
+        <>
+          <CliAgentRuntimeSettings
+            agent={agent}
+            isZh={isZh}
+            onPatch={onPatchRuntime}
+          />
+          <CliAgentAccountEditor
+            agent={agent}
+            isZh={isZh}
+            newAccountLabel={newAccountLabel}
+            extraArgsDraft={extraArgsDraft}
+            onNewAccountLabelChange={onNewAccountLabelChange}
+            onExtraArgsChange={onExtraArgsChange}
+            onSelectAccount={onSelectAccount}
+            onAddAccount={onAddAccount}
+            onRemoveAccount={onRemoveAccount}
+            onSaveExtraArgs={onSaveExtraArgs}
+            onCopyLoginCommand={onCopyLoginCommand}
+          />
+        </>
       )}
     </div>
   );

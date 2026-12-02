@@ -12,11 +12,13 @@ interface CliAgentMoreMenuProps {
   isDefault: boolean;
   canAutoInstall: boolean;
   isManaged: boolean;
+  isCustom?: boolean;
   taskRunning: boolean;
   onSetDefault: () => void;
   onClearDefault: () => void;
   onUpdate: () => void;
   onUninstall: () => void;
+  onRemoveCustom?: () => void;
 }
 
 /** 遵循悬浮卡片统一规范：Portal 到 body、透明遮罩拦截首次点击、Esc 关闭并回焦触发按钮。 */
@@ -27,11 +29,13 @@ export function CliAgentMoreMenu({
   isDefault,
   canAutoInstall,
   isManaged,
+  isCustom,
   taskRunning,
   onSetDefault,
   onClearDefault,
   onUpdate,
   onUninstall,
+  onRemoveCustom,
 }: CliAgentMoreMenuProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -105,17 +109,19 @@ export function CliAgentMoreMenu({
               </span>
             </button>
 
-            <a
-              role="menuitem"
-              className={styles.item}
-              href={docsUrl}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              <span>{isZh ? "文档" : "Docs"}</span>
-              <IconExternalLink size={13} className={styles.extIcon} aria-hidden="true" />
-            </a>
+            {docsUrl && (
+              <a
+                role="menuitem"
+                className={styles.item}
+                href={docsUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setOpen(false)}
+              >
+                <span>{isZh ? "文档" : "Docs"}</span>
+                <IconExternalLink size={13} className={styles.extIcon} aria-hidden="true" />
+              </a>
+            )}
 
             {canAutoInstall && (
               <>
@@ -152,6 +158,23 @@ export function CliAgentMoreMenu({
               >
                 <span>{isZh ? "卸载受管版本" : "Uninstall managed"}</span>
               </button>
+            )}
+
+            {isCustom && onRemoveCustom && (
+              <>
+                <div className={styles.divider} role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${styles.item} ${styles.itemDanger}`}
+                  onClick={() => {
+                    setOpen(false);
+                    onRemoveCustom();
+                  }}
+                >
+                  <span>{isZh ? "移除自定义代理" : "Remove custom agent"}</span>
+                </button>
+              </>
             )}
           </div>
         </>,

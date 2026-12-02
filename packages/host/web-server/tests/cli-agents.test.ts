@@ -31,7 +31,8 @@ describe("CLI agents store & streaming parsers", () => {
       assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openMode, "terminal");
       overview = await store.updateGlobal({ defaultOpenMode: "chat" });
       assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openMode, "chat");
-      assert.equal(overview.agents.find((agent) => agent.id === "opencode")?.openMode, "terminal");
+      assert.equal(overview.agents.find((agent) => agent.id === "opencode")?.openMode, "chat");
+      assert.equal(overview.agents.find((agent) => agent.id === "aider")?.openMode, "terminal");
 
       overview = await store.updateAgent("codex", { openMode: "terminal" });
       assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openModePreference, "terminal");

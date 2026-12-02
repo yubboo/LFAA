@@ -31,7 +31,7 @@
 
 .main {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 14rem;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -287,4 +287,21 @@
   margin: 0.4rem 0;
   font-size: 0.84rem;
   color: var(--color-muted);
+}
+
+/* 仅支持终端或仅支持手动安装的只读占位胶囊：与操作按钮同高对齐，消除行内视觉留白。 */
+.modeStaticPill,
+.manualPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.9rem;
+  padding: 0 0.68rem;
+  border: 1px dashed var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  user-select: none;
 }

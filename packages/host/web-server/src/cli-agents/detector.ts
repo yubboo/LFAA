@@ -144,16 +144,50 @@ function detectSystemAccountLabel(agentId: string): string | null {
   return null;
 }
 
+/** 在常见用户级安装目录兜底定位二进制（如官方脚本刚安装完但当前进程尚未刷新 PATH）。 */
+function locateUserInstallBinary(names: readonly string[]): string | null {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA ?? join(home, "AppData", "Local");
+  const dirs = process.platform === "win32"
+    ? [
+        join(localAppData, "agy", "bin"),
+        join(localAppData, "Programs", "cursor-agent"),
+        join(localAppData, "cursor-agent"),
+        join(home, ".local", "bin"),
+        join(home, ".cargo", "bin"),
+      ]
+    : [join(home, ".local", "bin"), join(home, ".cargo", "bin"), "/usr/local/bin"];
+  const suffixes = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
+  for (const dir of dirs) {
+    for (const name of names) {
+      for (const suffix of suffixes) {
+        const candidate = join(dir, `${name}${suffix}`);
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 export async function detectSingleCliAgent(
   def: CliAgentDefinition,
   options?: { runtimeRoot?: string },
 ): Promise<CliAgentDetection> {
   const names = [def.binary, ...(def.aliases ?? [])];
-  const managedBinaryPath = locateManagedBinary(def.id, names, options?.runtimeRoot);
+  const managedBinaryPath = def.isCustom
+    ? null
+    : locateManagedBinary(def.id, names, options?.runtimeRoot);
   let systemBinaryPath: string | null = null;
   for (const name of names) {
+    if ((name.includes("/") || name.includes("\\")) && existsSync(name)) {
+      systemBinaryPath = name;
+      break;
+    }
     systemBinaryPath = await locateBinary(name);
     if (systemBinaryPath) break;
+  }
+  if (!systemBinaryPath) {
+    systemBinaryPath = locateUserInstallBinary(names);
   }
 
   const binaryPath = managedBinaryPath ?? systemBinaryPath;
@@ -174,10 +208,11 @@ export async function detectSingleCliAgent(
 }
 
 export async function detectAllCliAgents(
-  options?: { runtimeRoot?: string },
+  options?: { runtimeRoot?: string; definitions?: readonly CliAgentDefinition[] },
 ): Promise<Record<string, CliAgentDetection>> {
+  const defs = options?.definitions ?? CLI_AGENT_CATALOG;
   const entries = await Promise.all(
-    CLI_AGENT_CATALOG.map(async (def) => [def.id, await detectSingleCliAgent(def, options)] as const),
+    defs.map(async (def) => [def.id, await detectSingleCliAgent(def, options)] as const),
   );
   return Object.fromEntries(entries);
 }

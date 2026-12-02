@@ -113,7 +113,15 @@ describe("CLI agents version-check & managed installer", () => {
         },
       });
 
-      await assert.rejects(() => installer.startInstall("agy"), /暂不支持自动安装/u);
+      const agyTask = await installer.startInstall("agy");
+      assert.equal(agyTask.agentId, "agy");
+      await new Promise((r) => setTimeout(r, 30));
+      assert.equal(installer.getTask(agyTask.id)?.status, "succeeded");
+
+      const aiderTask = await installer.startInstall("aider");
+      assert.equal(aiderTask.agentId, "aider");
+      await new Promise((r) => setTimeout(r, 30));
+      assert.equal(installer.getTask(aiderTask.id)?.status, "succeeded");
 
       const task = await installer.startInstall("dsh");
       assert.equal(task.agentId, "dsh");
