@@ -1,17 +1,16 @@
-// 渲染左二项目行右侧的快捷操作图标（··· 详情/操作菜单、新建工作树 与 ✎ 项目内新建聊天）。
+// 渲染左二项目行右侧的快捷操作图标（仅保留 ··· 更多菜单与 + 新建工作树，保持行尾清爽不拥挤）。
 import { useSyncExternalStore } from "react";
-import { IconDots, IconEdit, IconGitBranch } from "@tabler/icons-react";
+import { IconDots, IconPlus } from "@tabler/icons-react";
 import type { WorkbenchProjectItem } from "@lfaa/ui-layout";
 import type { WorkspaceLocaleMessages } from "../locales";
 import type { ProjectMenuStore } from "../store/project-menu-store";
 import styles from "./ProjectRowActions.module.css";
 
-/** 为项目列表行提供独立的操作菜单、快捷新建工作树与绑定项目的新聊天入口。 */
+/** 为项目列表行提供清爽的「··· 更多操作」与「+ 新建工作树」双快捷入口。 */
 export function ProjectRowActions({
   locale,
   project,
   menuStore,
-  onNewChatInProject,
 }: {
   locale: WorkspaceLocaleMessages;
   project: WorkbenchProjectItem;
@@ -55,22 +54,9 @@ export function ProjectRowActions({
             menuStore.openWorktree(project.id);
           }}
         >
-          <IconGitBranch aria-hidden="true" />
+          <IconPlus aria-hidden="true" />
         </button>
       )}
-      <button
-        type="button"
-        className={styles.actionBtn}
-        aria-label={`${locale.newChatInProject}: ${project.name}`}
-        title={locale.newChatInProject}
-        onClick={(event) => {
-          event.stopPropagation();
-          menuStore.closeAll();
-          onNewChatInProject(project);
-        }}
-      >
-        <IconEdit aria-hidden="true" />
-      </button>
     </>
   );
 }

@@ -16,6 +16,7 @@ import type { ChatSearchResult, ChatStoreSnapshot, ChatWorkspaceTab } from "../s
 import { useChatSelector } from "../store/use-chat-selector";
 import { useTeamMemberOptions } from "../composer/SessionMembersPicker";
 import { fetchCliAgentsOverview, type CliAgentSnapshot } from "../settings/cli-agents-client";
+import { startAgentTerminal } from "../store/agent-terminal";
 import { timelineMessages } from "../locales";
 import {
   filterTabsForWorkspace,
@@ -23,6 +24,7 @@ import {
   resolveActiveWorkspaceKey,
   resolveActiveWorkspaceWorktree,
   sessionWorkspaceKey,
+  workspaceKeyFor,
 } from "../store/workspace-scope";
 import styles from "./ChatNewTabMenuContent.module.css";
 
@@ -31,25 +33,32 @@ interface LauncherAgentItem {
   name: string;
   installed: boolean;
   isCli: boolean;
+  enabled?: boolean;
+  openMode?: "chat" | "terminal";
 }
 
-function selectLauncherState(snapshot: ChatStoreSnapshot) {
+export function selectLauncherState(snapshot: ChatStoreSnapshot) {
   const workspaceKey = resolveActiveWorkspaceKey(snapshot);
   const parsed = parseWorkspaceKey(workspaceKey);
   const activeWorktree = resolveActiveWorkspaceWorktree(snapshot);
+  const activeTab = snapshot.chatTabs.find((tab) => tab.id === snapshot.activeChatTabId);
+  const sectionId = activeTab?.kind === "draft" ? activeTab.sectionId
+    : snapshot.activeSession && sessionWorkspaceKey(snapshot.activeSession) === workspaceKey ? snapshot.activeSession.sectionId
+      : workspaceKeyFor(snapshot.draftProjectId, snapshot.draftWorktree?.id) === workspaceKey ? snapshot.draftSectionId : null;
   return {
     workspaceKey,
     tabs: filterTabsForWorkspace(snapshot.chatTabs, workspaceKey, snapshot.sessions, snapshot.activeSession),
     activeTabId: snapshot.activeChatTabId,
     sessions: snapshot.sessions,
-    activeProjectId: parsed.projectId ?? snapshot.activeSession?.projectId ?? snapshot.draftProjectId,
-    activeSectionId: snapshot.activeSession?.sectionId ?? snapshot.draftSectionId,
+    activeProjectId: parsed.projectId,
+    activeSectionId: sectionId,
     activeWorktree,
   };
 }
 
 function tabTitle(tab: ChatWorkspaceTab, sessions: ChatStoreSnapshot["sessions"], newChatLabel: string, isZh: boolean): string {
   if (tab.kind === "tool") {
+    if (tab.agentTerminal) return tab.agentTerminal.agentName;
     return tab.contentType === "terminal" ? (isZh ? "终端" : "Terminal")
       : tab.contentType === "diff" ? (isZh ? "代码审查" : "Diff")
         : (isZh ? "浏览器" : "Browser");
@@ -87,6 +96,9 @@ export function ChatNewTabMenuContent({
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<ChatSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState("");
+  const launchingRef = useRef(false);
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -106,6 +118,8 @@ export function ChatNewTabMenuContent({
       name: cli.name,
       installed: cli.installed,
       isCli: true,
+      enabled: cli.enabled,
+      openMode: cli.openMode,
     }));
     const seen = new Set(cliItems.map((item) => item.id));
     const roleItems: LauncherAgentItem[] = teamAgents
@@ -168,10 +182,41 @@ export function ChatNewTabMenuContent({
     close();
   };
 
-  const handleChooseAgent = (agent: LauncherAgentItem) => {
+  const handleChooseAgent = async (agent: LauncherAgentItem) => {
+    if (launchingRef.current) return;
     if (!agent.installed) {
       onOpenAgentSettings();
       close();
+      return;
+    }
+    if (agent.isCli && agent.openMode === "terminal") {
+      if (!agent.enabled) {
+        setLaunchError(isZh ? `请先在代理设置中启用 ${agent.name}。` : `Enable ${agent.name} in agent settings first.`);
+        return;
+      }
+      launchingRef.current = true;
+      setLaunching(true);
+      setLaunchError("");
+      try {
+        const result = await startAgentTerminal({
+          agentId: agent.id.replace(/^cli:/u, ""),
+          projectId: state.activeProjectId,
+          ...(state.activeWorktree ? { worktreeId: state.activeWorktree.id } : {}),
+        });
+        store.openAgentTerminalTab({
+          terminalId: result.terminalId,
+          agentId: agent.id,
+          agentName: agent.name,
+          projectId: state.activeProjectId,
+          ...(state.activeWorktree ? { worktree: state.activeWorktree } : {}),
+        });
+        close();
+      } catch (error) {
+        setLaunchError(error instanceof Error ? error.message : String(error));
+      } finally {
+        launchingRef.current = false;
+        setLaunching(false);
+      }
       return;
     }
     createChat(agent.id);
@@ -254,6 +299,7 @@ export function ChatNewTabMenuContent({
       </div>
 
       <div className={styles.results}>
+        {launchError && <p className={styles.empty} role="alert">{launchError}</p>}
         {visibleAgents.length > 0 && (
           <section className={styles.group} aria-label={labels.agentsHeading}>
             {visibleAgents.map((agent) => (
@@ -262,7 +308,8 @@ export function ChatNewTabMenuContent({
                 type="button"
                 className={styles.result}
                 data-uninstalled={!agent.installed || undefined}
-                onClick={() => handleChooseAgent(agent)}
+                disabled={launching}
+                onClick={() => void handleChooseAgent(agent)}
               >
                 <AgentBrandIcon agentId={agent.id} size={16} />
                 <span className={styles.resultTitle}>{agent.name}</span>
@@ -280,7 +327,9 @@ export function ChatNewTabMenuContent({
             <h2 className={styles.heading}>{labels.openChatsHeading}</h2>
             {openTabs.map((tab) => (
               <button key={tab.id} type="button" className={styles.result} data-active={tab.id === state.activeTabId} onClick={() => openTab(tab)}>
-                {tab.kind === "tool" ? (
+                {tab.kind === "tool" && tab.agentTerminal ? (
+                  <AgentBrandIcon agentId={tab.agentTerminal.agentId} size={15} />
+                ) : tab.kind === "tool" ? (
                   tab.contentType === "terminal" ? <IconTerminal2 size={15} aria-hidden="true" />
                     : tab.contentType === "diff" ? <IconGitPullRequest size={15} aria-hidden="true" />
                       : <IconBrandChrome size={15} aria-hidden="true" />

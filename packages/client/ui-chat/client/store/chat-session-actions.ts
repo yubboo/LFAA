@@ -302,8 +302,14 @@ export class ChatSessionActions {
     if (!current) {
       writeStoredDraftProjectId(projectId);
       const draftSession = state.draftSession;
+      const nextWorktree = state.draftWorktree && state.draftWorktree.projectId === projectId
+        ? state.draftWorktree
+        : undefined;
+      const nextWorkspaceKey = workspaceKeyFor(projectId, nextWorktree?.id);
       this.port.patchState({
         draftProjectId: projectId,
+        activeWorkspaceKey: nextWorkspaceKey,
+        activeWorkspaceWorktree: nextWorktree,
         // 工作树属于特定项目，改绑到其他项目时不能继续沿用旧工作树。
         ...(state.draftWorktree && state.draftWorktree.projectId !== projectId ? { draftWorktree: undefined } : {}),
         // 草稿行跟着项目上下文走；没有草稿行（用户只是选了项目）时保持不出现。
@@ -334,9 +340,17 @@ export class ChatSessionActions {
   }
 
   async deleteSession(sessionId: string): Promise<void> {
+    const prev = this.port.getState();
+    const deleting = prev.activeSession?.id === sessionId
+      ? prev.activeSession
+      : prev.sessions.find((s) => s.id === sessionId);
     await fetchJson(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
     if (this.port.getState().activeSessionId === sessionId) {
-      this.startNewChatDraft();
+      this.startNewChatDraft({
+        projectId: deleting?.projectId ?? null,
+        sectionId: deleting?.sectionId ?? null,
+        ...(deleting?.worktree ? { worktree: deleting.worktree } : {}),
+      });
     }
     await this.port.refreshMeta();
   }
@@ -348,7 +362,11 @@ export class ChatSessionActions {
     );
     const updated = res.session;
     if (updated && updated.archived && this.port.getState().activeSessionId === sessionId) {
-      this.startNewChatDraft();
+      this.startNewChatDraft({
+        projectId: updated.projectId,
+        sectionId: updated.sectionId,
+        ...(updated.worktree ? { worktree: updated.worktree } : {}),
+      });
     } else if (updated && this.port.getState().activeSessionId === sessionId) {
       writeStoredDraftProjectId(updated.projectId);
       writeStoredDraftSectionId(updated.sectionId);

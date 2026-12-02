@@ -22,8 +22,10 @@ import { createCommonHandlers } from "./handlers/handlers";
 import { createCanvasHandler } from "./handlers/handlers-canvas";
 import { createTrashHandler } from "./handlers/handlers-trash";
 import { createCliAgentsHandler } from "./handlers/handlers-cli-agents";
+import { createHostsHandler } from "./handlers/handlers-hosts";
 import { CliAgentsStore } from "./cli-agents/store";
 import { createCliAgentBackendRunner } from "./cli-agents/runner";
+import { createAgentTerminalHandler } from "./cli-agents/terminal-handler";
 import { WorkerDelegationService } from "./delegation/worker-delegation-service";
 import { createDelegationHttpHandler } from "./delegation/handlers-delegation";
 import { createBackgroundsHttpHandler } from "./handlers/handlers-backgrounds";
@@ -120,6 +122,7 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
     : null;
   const delegationHandler = delegationService ? createDelegationHttpHandler(delegationService) : null;
   const cliAgents = createCliAgentsHandler(cliAgentsStore);
+  const hostsHandler = createHostsHandler();
   const groupHandler = agentService && memoryService
     ? createGroupHttpHandler({
         memory: memoryService,
@@ -180,10 +183,30 @@ export async function createHostRuntime(options: HostRuntimeOptions): Promise<Ho
     resolveMediaAllowedRoots: common.resolveMediaAllowedRoots,
   });
 
+  // CLI 工作区只接受登记的可信项目和工作树，禁止客户端提供真实 cwd 或启动命令。
+  const agentTerminals = createAgentTerminalHandler({
+    getTerminal: () => hostContext.get("terminal") ?? null,
+    store: cliAgentsStore,
+    getSession: (id) => chatService.getSession(id),
+    resolveDirectory: async (projectId, worktreeId) => {
+      const roots = await common.resolveWorkspaceRoots(projectId);
+      if (worktreeId) {
+        if (!projectId) throw new Error("工作树必须属于已授权项目。");
+        const worktree = await hostContext.worktree.get(worktreeId);
+        if (!worktree?.exists || worktree.projectId !== projectId) throw new Error("工作树不可用或不属于当前项目。");
+        return worktree.path;
+      }
+      if (!roots[0]) throw new Error("工作区没有可用目录，请先选择项目或设置项目外聊天目录。");
+      return roots[0];
+    },
+  });
+
   // 接口边界：所有 Host API 在此集中登记，顺序有语义（具体路由先于宽泛路由）。
   const gateway = createApiGateway([
     { id: "trash", handle: trash },
+    { id: "agent-terminals", handle: agentTerminals },
     { id: "cli-agents", handle: cliAgents },
+    { id: "hosts", handle: hostsHandler },
     ...(delegationHandler ? [{ id: "delegations", handle: delegationHandler }] : []),
     { id: "sections", handle: common.sections },
     { id: "workspace", handle: common.workspace },

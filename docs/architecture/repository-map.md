@@ -3,7 +3,7 @@
 > 本文件由 `pnpm map:sync`（[scripts/gen-repository-map.mjs](../../scripts/gen-repository-map.mjs)）按真实文件系统生成，**不要手改**。
 > 骨架发生变化（新增/删除/移动文件、包或目录）后，必须在同一轮运行 `pnpm map:sync` 并提交，否则 `pnpm check` 会失败。
 
-当前快照：**69 个包、3332 个文件、554 个子目录**（不含 node_modules、构建产物与运行数据）。
+当前快照：**69 个包、3367 个文件、555 个子目录**（不含 node_modules、构建产物与运行数据）。
 
 ## 1. 快速索引
 
@@ -68,15 +68,15 @@ lfaa/
 │   └── web/  (10 个文件)
 │       ├── public/  (2 个文件)
 │       └── src/  (3 个文件)
-├── docs/  (625 个文件)
-│   ├── architecture/  (11 个文件)
+├── docs/  (627 个文件)
+│   ├── architecture/  (12 个文件)
 │   ├── dev-log/  (5 个文件)
 │   ├── features/  (35 个文件)
 │   ├── plans/  (38 个文件)
 │   ├── standards/  (4 个文件)
 │   ├── templates/  (2 个文件)
-│   └── updata-log/  (528 个文件)
-├── packages/  (2452 个文件)
+│   └── updata-log/  (529 个文件)
+├── packages/  (2484 个文件)
 │   ├── api/  (7 个文件)
 │   │   └── gateway/  # @lfaa/api-gateway  (7 个文件)
 │   │       ├── src/  (1 个文件)
@@ -101,7 +101,7 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (7 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── client/  (738 个文件)
+│   ├── client/  (754 个文件)
 │   │   ├── ui-agent-group/  # @lfaa/client-ui-agent-group  (17 个文件)
 │   │   │   ├── client/  (11 个文件)
 │   │   │   │   ├── group/  (1 个文件)
@@ -129,19 +129,19 @@ lfaa/
 │   │   │   │   └── projects/  (13 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (4 个文件)
-│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (393 个文件)
-│   │   │   ├── client/  (317 个文件)
+│   │   ├── ui-chat/  # @lfaa/client-ui-chat  (402 个文件)
+│   │   │   ├── client/  (325 个文件)
 │   │   │   │   ├── composer/  (53 个文件)
 │   │   │   │   ├── conversation/  (91 个文件)
-│   │   │   │   ├── models/  (17 个文件)
+│   │   │   │   ├── models/  (24 个文件)
 │   │   │   │   ├── session/  (19 个文件)
 │   │   │   │   ├── settings/  (20 个文件)
 │   │   │   │   ├── shared/  (6 个文件)
-│   │   │   │   ├── store/  (25 个文件)
+│   │   │   │   ├── store/  (26 个文件)
 │   │   │   │   └── workbench/  (77 个文件)
 │   │   │   │       └── pane/  (4 个文件)
 │   │   │   ├── src/  (1 个文件)
-│   │   │   └── tests/  (70 个文件)
+│   │   │   └── tests/  (71 个文件)
 │   │   ├── ui-connectors/  # @lfaa/client-ui-connectors  (26 个文件)
 │   │   │   ├── client/  (20 个文件)
 │   │   │   │   ├── api/  (2 个文件)
@@ -189,12 +189,12 @@ lfaa/
 │   │   │   │   └── thumbs/  (3 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (7 个文件)
-│   │   └── ui-workspace/  # @lfaa/client-ui-workspace  (43 个文件)
-│   │       ├── client/  (35 个文件)
+│   │   └── ui-workspace/  # @lfaa/client-ui-workspace  (50 个文件)
+│   │       ├── client/  (42 个文件)
 │   │       │   ├── project/  (21 个文件)
 │   │       │   ├── shared/  (2 个文件)
 │   │       │   ├── store/  (3 个文件)
-│   │       │   └── worktree/  (6 个文件)
+│   │       │   └── worktree/  (13 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (2 个文件)
 │   ├── compaction/  (14 个文件)
@@ -490,18 +490,19 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── host/  (50 个文件)
+│   ├── host/  (61 个文件)
 │   │   ├── terminal/  # @lfaa/terminal  (12 个文件)
 │   │   │   ├── locale/  (2 个文件)
 │   │   │   ├── src/  (4 个文件)
 │   │   │   └── tests/  (1 个文件)
-│   │   └── web-server/  # @lfaa/web-server  (38 个文件)
-│   │       ├── src/  (25 个文件)
-│   │       │   ├── cli-agents/  (8 个文件)
+│   │   └── web-server/  # @lfaa/web-server  (49 个文件)
+│   │       ├── src/  (35 个文件)
+│   │       │   ├── cli-agents/  (16 个文件)
 │   │       │   ├── delegation/  (2 个文件)
-│   │       │   ├── handlers/  (7 个文件)
+│   │       │   ├── handlers/  (8 个文件)
+│   │       │   ├── hosts/  (1 个文件)
 │   │       │   └── trash/  (1 个文件)
-│   │       └── tests/  (8 个文件)
+│   │       └── tests/  (9 个文件)
 │   ├── interaction/  (9 个文件)
 │   │   └── commands/  # @lfaa/commands  (9 个文件)
 │   │       ├── locale/  (2 个文件)
@@ -556,16 +557,16 @@ lfaa/
 │   │       ├── locale/  (2 个文件)
 │   │       ├── src/  (1 个文件)
 │   │       └── tests/  (1 个文件)
-│   ├── ui/  (250 个文件)
-│   │   ├── icons/  # @lfaa/ui-icons  (17 个文件)
+│   ├── ui/  (254 个文件)
+│   │   ├── icons/  # @lfaa/ui-icons  (18 个文件)
 │   │   │   ├── LICENSES/  (1 个文件)
-│   │   │   ├── client/  (5 个文件)
+│   │   │   ├── client/  (6 个文件)
 │   │   │   ├── contract/  (2 个文件)
 │   │   │   ├── src/  (1 个文件)
 │   │   │   └── tests/  (2 个文件)
-│   │   ├── layout/  # @lfaa/ui-layout  (116 个文件)
-│   │   │   ├── client/  (88 个文件)
-│   │   │   │   ├── navigation/  (30 个文件)
+│   │   ├── layout/  # @lfaa/ui-layout  (119 个文件)
+│   │   │   ├── client/  (91 个文件)
+│   │   │   │   ├── navigation/  (33 个文件)
 │   │   │   │   ├── panels/  (17 个文件)
 │   │   │   │   └── shell/  (33 个文件)
 │   │   │   ├── contract/  (3 个文件)
@@ -593,7 +594,7 @@ lfaa/
 │   │       │   ├── fetch/  (1 个文件)
 │   │       │   └── tool/  (2 个文件)
 │   │       └── tests/  (4 个文件)
-│   └── workspace/  (50 个文件)
+│   └── workspace/  (51 个文件)
 │       ├── sections/  # @lfaa/sections  (12 个文件)
 │       │   ├── contract/  (1 个文件)
 │       │   ├── locale/  (2 个文件)
@@ -603,13 +604,13 @@ lfaa/
 │       │   ├── locale/  (2 个文件)
 │       │   ├── src/  (11 个文件)
 │       │   └── tests/  (2 个文件)
-│       └── worktree/  # @lfaa/worktree  (16 个文件)
+│       └── worktree/  # @lfaa/worktree  (17 个文件)
 │           ├── contract/  (1 个文件)
 │           ├── locale/  (2 个文件)
-│           ├── src/  (5 个文件)
+│           ├── src/  (6 个文件)
 │           └── tests/  (2 个文件)
 ├── patches/  (1 个文件)
-├── scripts/  (41 个文件)
+├── scripts/  (42 个文件)
 └── vendor/  (14 个文件)
     └── loader/  (13 个文件)
         └── src/  (9 个文件)
@@ -794,6 +795,7 @@ lfaa/
 ### docs/architecture
 
 - `README.md` — 架构文档索引
+- `agent-open-modes.md` — 智能体聊天与 CLI 打开方式
 - `dependency-rules.json`
 - `dsh-package-reuse.md` — DSH 包跨仓库复用评估
 - `engineering-foundation.md` — 构建、测试与分包地基（对齐 DSH）
@@ -1340,22 +1342,29 @@ lfaa/
 
 ### packages/client/ui-chat/client/models
 
+- `AgentSingleSelectPanel.tsx` — 图一风格的极简单选 Agent 列表视图：纯图标 + 名称 + 选中勾 + 折叠「更多 Agent」，点选即切，无多选与分工表单。
+- `AntigravityAuthSection.module.css` — Antigravity 四种登录方式下拉选择器与多账户快照切换区样式（仅消费 @lfaa/ui-theme 语义变量）。
+- `AntigravityAuthSection.tsx` — Antigravity 专属认证配置区：支持 4 种登录方式下拉切换（Google 账户 / Gemini Enterprise / Gemini API 密钥 / Google Agent Platform ADC）与多 Google 账户凭据快照切换。
+- `AntigravityMethodFields.tsx` — Antigravity 企业版（Gemini Enterprise）、API 密钥与 Google Agent Platform（ADC）三种模式的表单字段区。
 - `Ark-Models.module.css` — 方舟套餐目录沿用模型表单的主题变量，为窄屏保留可换行的模型 ID。
 - `Ark-Models.tsx` — 浏览器端方舟套餐模型目录：仅在已配置凭据时展示；按用途 → 品牌分组，并标注模型能力。
-- `CliAgentPickerSection.tsx` — 聊天模型选择器的「CLI 代理」订阅 Hook 与选项分区：联动设置中心开关，支持一键在 API 模型与本机 CLI 间切换。
+- `CliAgentModelPicker.tsx` — 外部 CLI 智能体专属模型与推理强度选择器：仅在选中 Codex / Claude Code / Antigravity 等 CLI 时渲染，严格按模型真实能力展示档位与加速开关。
 - `ModelProviderFooter.tsx` — 模型配置弹窗底部操作栏：左侧返回与删除，右侧测试连接、保存与保存并启用，窄屏下可分行。
 - `ModelProviderForm.tsx` — 模型提供商配置弹窗的表单主体：渲染协议、地址、模型目录、上下文窗口、成本单价与 API Key 字段。
 - `ModelProviderGrid.module.css` — 模型管理卡片网格与弹窗表单样式，配合 @lfaa/ui-primitives 居中弹窗使用。
-- `ModelProviderGrid.tsx` — 渲染「模型管理」多提供商卡片网格：支持识别已配置状态与当前激活标识，点击任意卡片弹出居中配置弹窗。
+- `ModelProviderGrid.tsx` — 渲染「模型管理」多提供商卡片网格：使用真实品牌 SVG 图标与克制的高级双层卡片布局，支持识别 API/套餐/本地订阅状态。
 - `ModelProviderModal.tsx` — 浏览器端模型配置弹窗：持有表单状态与初始化回填，处理模型同步、保存、测试、删除，并组合表单主体与底部操作栏。
 - `ModelReasoningList.tsx` — 模型选择弹层的列表行：渲染可选模型行与已配置品牌卡槽行，复用选择器样式与目录状态文案。
 - `ModelReasoningPicker.module.css` — 底部输入栏模型选择与推理强度弹窗组件样式，与 @lfaa/ui-primitives 的 PopoverCard / StepSliderPopover 配合使用。
 - `ModelReasoningPicker.tsx` — 浏览器端聊天输入栏的模型选择器，连接当前模型档案、品牌切换和思考强度调节。
-- `ModelReasoningTrigger.tsx` — 模型选择器的触发胶囊：分为「未配置模型」与「已选模型」两种展示，弹层由父级控制。
+- `ModelReasoningTrigger.tsx` — 统一的 Agent 与模型纯图标触发器：底栏只保留一个当前 Agent 品牌图标按钮，点击打开 Agent 单选切换 + 真实模型配置浮窗。
 - `Provider-Access.module.css` — 提供商接入方式选择弹窗，复用工作台的浅色和深色主题变量。
-- `Provider-Access.tsx` — 浏览器端模型接入选择弹窗，根据品牌套餐目录和已保存档案显示可用入口。
+- `Provider-Access.tsx` — 浏览器端模型接入选择弹窗，根据品牌套餐目录、本机官方 CLI 订阅和已保存档案显示可用入口。
+- `ProviderCliAccountModal.tsx` — 品牌卡片下的「本地订阅 / CLI 账号接入」弹窗：支持真实浏览器 OAuth 登录、授权码回填、启用开关与隔离账户管理。
+- `cli-agent-model-labels.ts` — 外部 CLI 模型文案、分组与能力本地化：负责把 Codex / Antigravity / Claude 的模型分类、中文描述、思考档位与加速倍率转为清晰展示。
 - `model-reasoning-options.ts` — 模型选择器的档位常量与纯计算：解析当前模型档案、可选模型清单、生效模型与推理档位，不涉及 React。
 - `provider-catalog.ts` — 定义「模型管理」提供商卡片目录与官方 API 协议格式映射（OpenAI Chat / Responses / Anthropic Messages / Gemini generateContent）。
+- `provider-cli-links.ts` — 品牌卡片与本机官方 CLI 订阅账号的关联映射：让 OpenAI / Gemini / Claude / Grok 像火山方舟一样在同一卡片下选择 API 或本地订阅。
 - `provider-plans.ts` — 定义模型管理中可直接用专属 API Key 接入的官方套餐，供浏览器选择与档案匹配。
 
 ### packages/client/ui-chat/client/session
@@ -1414,6 +1423,7 @@ lfaa/
 
 ### packages/client/ui-chat/client/store
 
+- `agent-terminal.ts` — CLI 智能体终端客户端：使用受控 Agent 身份和项目上下文创建、关闭 Host 终端。
 - `chat-background-runs.ts` — 后台运行与待处理跟踪：维护运行中会话、需要用户确认/回答的会话，并在收尾或升级为待处理时触发通知。
 - `chat-data-actions.ts` — 数据动作：资料库与存储、常规设置、模型档案、用户规则与长期记忆的读写。
 - `chat-file-actions.ts` — 文件预览与右栏舞台动作：打开/切换/关闭文件标签、右栏面板请求与文件内容读取。
@@ -1534,6 +1544,7 @@ lfaa/
 - `activity-label.test.ts` — 验证活动与阶段文案：负责人指定的 19 条中文状态短语必须逐条对应真实状态，且不暴露内部工具名。
 - `activity-summary.test.ts` — 验证多步活动摘要：用真实动作和对象说明这一轮做了什么，不再出现「N 项操作」这类空话。
 - `advice-options.test.ts` — 验证智能追问提取：只从「建议/下一步」段落的列表项生成可选项，普通列表或不足两条时不出选项。
+- `agent-terminal-tabs.test.ts` — 验证 CLI 标签的工作区隔离、持久化及受控 Host 请求。
 - `agent-workbench-sync.test.ts` — 验证 Agent 步骤到右侧工作台自动跟随动作的映射规则（浏览器、DevTools、文件、后台任务与子智能体）。
 - `ark-models.test.tsx` — 验证方舟套餐目录：未配置凭据不显示模型；配置后四类模型统一用 chip，并标记非接口返回的「目录」条目。
 - `blank-tab-policy.test.ts` — 右栏空白占位标签策略单测：空面板才补「新标签页」，切到真实内容标签后必须让位。
@@ -1926,7 +1937,7 @@ lfaa/
 - `ProjectHoverCard.tsx` — 渲染项目行“···”触发的液态玻璃悬浮信息卡：展示项目名、置顶开关、聊天次数、源文件夹路径与“编辑项目”入口。
 - `ProjectOverlays.tsx` — 宿主工作区项目悬浮卡片、操作下拉菜单与“编辑项目”整页弹窗的统一挂载宿主。
 - `ProjectRowActions.module.css` — 左二项目行尾“···”与新建聊天操作按钮样式。
-- `ProjectRowActions.tsx` — 渲染左二项目行右侧的快捷操作图标（··· 详情/操作菜单、新建工作树 与 ✎ 项目内新建聊天）。
+- `ProjectRowActions.tsx` — 渲染左二项目行右侧的快捷操作图标（仅保留 ··· 更多菜单与 + 新建工作树，保持行尾清爽不拥挤）。
 - `ProjectSourcePicker.tsx` — 项目创建对话框的「来源文件夹」区域：已选目录的更换/清除，或选择目录 + 手填路径；远端来源显示未接入说明。
 - `ProjectTrustPrompt.tsx` — 项目创建前的信任确认视图：展示目标路径与风险说明，确认后才真正落盘。
 - `ProjectWorkspace.module.css` — 工作区插件贡献的主工作区视图与真实项目文件树样式，复用液态玻璃变量。
@@ -1947,12 +1958,19 @@ lfaa/
 
 ### packages/client/ui-workspace/client/worktree
 
-- `WorktreeDialog.module.css` — 新建工作树会话弹窗：复用主题语义变量，深浅色共用同一套结构。
-- `WorktreeDialog.tsx` — 新建工作树会话弹窗：填写分支与可选起点，创建同级工作树后直接打开绑定的新会话。
+- `AddHostModal.tsx` — 添加远程执行主机弹窗：支持添加 SSH 主机与远程 LFAA 服务器，内置真实连通性测试与本地加密保存。
+- `WorktreeAdvancedPanel.tsx` — 创建工作树弹窗的「高级」折叠区：分支名称、父工作树、备注、本地设置脚本与 Git 部分检出（sparse-checkout）预设。
+- `WorktreeAgentPicker.module.css` — 创建工作树弹窗的代理选择器下拉菜单样式：含顶部横向图标条、模型搜索、推理强度档位与终端/聊天双按钮。
+- `WorktreeAgentPicker.tsx` — 创建工作树弹窗的「代理 [可选]」选择器：对标 Orca 结构，含顶部代理切换条、实时模型搜索、推理强度档位、快速档与聊天/终端双按钮。
+- `WorktreeDialog.module.css` — 创建工作树弹窗样式：对标 Orca「创建工作树」结构，仅消费 @lfaa/ui-theme 语义变量。
+- `WorktreeDialog.tsx` — 创建工作树弹窗：对标 Orca 结构，支持项目切换、4 种创建来源、代理选择、高级配置（分支/父工作树/备注）与连续创建。
+- `WorktreeHeaderSelectors.tsx` — 创建工作树弹窗顶部双列自定义下拉选择器：项目（带快捷添加图标）与运行于（本地主机 + 远程 SSH/LFAA 主机 + 「+ 添加主机」二级菜单）。
 - `WorktreeRowActions.module.css` — 左二工作树卡片行内动作按钮样式，与项目行动作按钮尺寸一致并消费主题变量。
 - `WorktreeRowActions.tsx` — 渲染左二工作树卡片右侧的行内管理图标（复制合并命令、删除工作树），复用项目行动作按钮视觉风格。
 - `WorktreeSection.module.css` — 项目详情的工作树区块样式：与工作树弹窗共用主题变量。
 - `WorktreeSection.tsx` — 项目详情里的工作树区块：列出分支/目录/绑定会话与未提交改动，并提供受保护的删除入口。
+- `WorktreeSourcePicker.tsx` — 创建工作树弹窗的「创建来源」分区：支持基础分支选择与 智能 / GitHub / 分支 / 名称 4 种来源切换。
+- `worktree-presets.ts` — 创建工作树高级配置（每项目设置脚本与部分检出预设）的本地持久化。
 
 ### packages/client/ui-workspace/src
 
@@ -2914,14 +2932,22 @@ lfaa/
 
 ### packages/host/web-server/src/cli-agents
 
+- `agy-acp-pool.ts` — Antigravity（agy acp）常驻 JSON-RPC 2.0 进程池与流式会话执行器：消除每轮冷启动，支持 4 种登录方式与多轮会话复用。
+- `antigravity-auth.ts` — Antigravity（agy）四种登录方式配置、gcloud ADC 自动探测与运行时参数/环境变量构建。
+- `antigravity-keyring.ts` — Antigravity（agy）本机多 Google 账户凭据快照仓库：读写 Windows 凭据管理器（gemini:antigravity）或降级文件，支持一键保存与切号。
 - `catalog.ts` — 官方外部 CLI 代理目录与公共类型定义：供本机探测、账户隔离、终端启动与聊天后端路由共用。
 - `codex-app-server-client.ts` — Codex app-server 的最小 JSON-RPC stdio 客户端：承接请求、通知及服务端审批请求。
 - `codex-app-server-events.ts` — 解析 Codex app-server 的消息片段、执行轨迹与审批请求，映射到 LFAA Host 契约。
+- `codex-client-pool.ts` — Codex app-server 常驻连接池：按「工作区 + 账户」复用已初始化的 stdio 进程，消除每轮对话的冷启动延迟。
 - `codex-session-runner.ts` — 通过 Codex app-server 为每条 LFAA 会话续接原生线程，并把流、审批和取消接回 Host。
+- `codex-thread-check.ts` — 只读核验 Codex provider 线程仍可访问，避免对过期映射提供错误的 CLI 续接入口。
 - `codex-thread-store.ts` — Codex app-server 线程映射：以 LFAA 会话和 CLI 账户为键保存 Codex 持久 threadId。
 - `detector.ts` — 本机官方 CLI 代理探测器：跨平台定位可执行文件、读取版本号并只读判定系统默认登录态。
+- `login-manager.ts` — 官方 CLI 代理的真实交互式 OAuth 登录会话管理：启动真实登录子进程、捕获官方授权链接并拉起浏览器、支持授权码 stdin 回填。
+- `models.ts` — 官方 CLI 代理的实时模型目录拉取与缓存：Codex 走 app-server model/list，Antigravity 走 agy models，Claude 提供官方别名。
 - `runner.ts` — 官方 CLI 代理执行器：Codex 使用持久 app-server，Claude/Antigravity 保留原生 CLI 流程。
 - `store.ts` — CLI 代理配置与本地隔离账户持久化：保存在 ~/.lfaa/cli-agents.json，账户目录隔离在 ~/.lfaa/cli-accounts/。
+- `terminal-handler.ts` — CLI 智能体终端入口：服务端按已登记的项目、工作树和账户创建独立 PTY。
 
 ### packages/host/web-server/src/delegation
 
@@ -2934,9 +2960,14 @@ lfaa/
 - `handlers-canvas.ts` — Host 网关内的项目画布路由，所有操作先通过本机令牌及项目登记校验。
 - `handlers-chat.ts` — @lfaa/web-server：构造会话与运行相关处理器（聊天、编码会话、媒体直连生成、Agent 运行）。
 - `handlers-cli-agents.ts` — @lfaa/web-server：官方 CLI 代理管理 HTTP 路由（本机探测、配置、多账户隔离与终端命令生成）。
+- `handlers-hosts.ts` — @lfaa/web-server：远程主机（SSH / 远程 LFAA 服务器）管理、连通性测试与远端工作树创建 HTTP 路由。
 - `handlers-notifications.ts` — @lfaa/web-server：提供自定义通知提示音的上传、列表、读取与删除接口；文件保存在本机 ~/.lfaa/notification-sounds。
 - `handlers-trash.ts` — 统一回收站 HTTP 处理器：提供 /api/trash/* 列表/预览/恢复/彻底删除/清空接口，并拦截画布、项目、素材与资料库资产的默认 DELETE 请求转入 30 天回收站。
 - `handlers.ts` — @lfaa/web-server：构造常规能力 HTTP 处理器（工作区、技能、插件、模型、记忆、媒体文件等），并集中提供
+
+### packages/host/web-server/src/hosts
+
+- `hosts-store.ts` — 远程执行主机存储与实测服务：管理 SSH 主机与远程 LFAA 服务器（保存于 ~/.lfaa/hosts.json），支持连通性校验与远端创建工作树。
 
 ### packages/host/web-server/src/trash
 
@@ -2944,6 +2975,7 @@ lfaa/
 
 ### packages/host/web-server/tests
 
+- `agent-terminal.test.ts` — 智能体终端 Host 测试：覆盖可信工作区解析、禁用拦截、fork 身份和回收。
 - `backgrounds.test.ts` — 验证个人背景图接口：上传、列表、读图、删除；直接放进目录的文件也会被发现；非图片与超大内容被拒绝。
 - `cli-agents.test.ts` — 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
 - `codex-app-server-fixture.ts` — 为 Codex app-server Host 测试提供可控 JSON-RPC 子进程与输入夹具。
@@ -3236,6 +3268,7 @@ lfaa/
 - `css-modules.d.ts` — 为图标包 Client 侧 CSS Modules 提供类型声明。
 - `glyphs.ts` — 彩色文件 / 文件夹类型图标数据：从 @iconify-json/vscode-icons@1.2.30（MIT，见同目录 LICENSES/）提取，只保留文件树用到的图标。
 - `index.tsx` — 文件类型图标组件：按扩展名或目录职责取彩色字形，渲染为内联 SVG；文件树、标签栏、面包屑与变更列表共用。
+- `provider-brand-icons.tsx` — 模型提供商真实品牌 SVG 图标集：用于设置中心「LLM 大脑配置」卡片网格，告别字母占位方块。
 
 ### packages/ui/icons/contract
 
@@ -3292,6 +3325,8 @@ lfaa/
 - `Toolbar-Tip.tsx` — 左二栏工具栏与列表行的浮层提示：用 portal 渲染到 body，避免被左栏层叠上下文与胶囊裁切。
 - `UserMenu.module.css` — 用户菜单固定在一级图标栏左下角，并跟随 Shell 主题变量。
 - `UserMenu.tsx` — 展示本地用户菜单，并复用现有外观设置入口与主题插件提供的头部快捷操作。
+- `WorkspaceDetailsModal.module.css` — 工作区详情弹窗样式：1:1 对标 Orca「工作区详情」结构，仅消费 @lfaa/ui-theme 语义变量。
+- `WorkspaceDetailsModal.tsx` — 工作区详情弹窗：支持自定义侧栏显示名称、关联工作（智能搜索/链接 + GitHub 引用）与 Markdown 备注。
 - `app-menu-geometry.ts` — 更多应用菜单几何：卡片贴着左二会话栏内侧展开，宽度跟随该栏而不盖住中间会话区。
 - `chat-time-buckets.ts` — 聊天模式的会话时间分桶：今天 / 昨天 / 最近 7 天内；7 天以外不进列表（不删除，搜索仍可找到）。
 - `chat-time-groups.ts` — 聊天模式左二栏：把会话按「今天 / 昨天 / 最近（7 天内）」分组，复用工作模式的会话行与分组外观。
@@ -3307,6 +3342,7 @@ lfaa/
 - `user-menu-geometry.ts` — 用户菜单浮层几何：让账号卡片贴着左二会话栏内侧展开，宽度跟随该栏而不压到中间会话区。
 - `workbench-domains.ts` — 集中定义四栏/三栏工作台域配置、共用导航目标与视图标题解析，避免各组件分散硬编码。
 - `workspace-card-helpers.ts` — 工作区卡片辅助函数：汇总卡片运行/待处理状态、父子谱系排序与子会话执行器徽标。
+- `workspace-details-store.ts` — 工作区详情（自定义显示名称、关联评审/任务/GitHub 引用与 Markdown 备注）本地持久化与订阅通知。
 
 ### packages/ui/layout/client/panels
 
@@ -3673,6 +3709,7 @@ lfaa/
 - `http-handler.ts` — 为本机 Web 服务提供 /api/worktrees 工作树列出、创建、检查与删除接口；鉴权与内容类型由网关统一处理。
 - `index.ts` — @lfaa/worktree Host 入口：注册工作树服务并默认导出插件本体，供 Cordis Loader 按包名装载。
 - `store.ts` — 持久化工作树索引：只保存创建记录，真实目录与变更状态每次向文件系统和 Git 询问。
+- `worktree-post-create.ts` — 工作树创建后的可选步骤：Git 部分检出（sparse-checkout cone）与本地设置脚本执行。
 - `worktree-service.ts` — Host 侧工作树服务：在项目仓库同级创建独立检出目录，提供状态查询与带安全校验的清理。
 
 ### packages/workspace/worktree/tests
@@ -3698,6 +3735,7 @@ lfaa/
 - `check-logs.test.mjs` — 验证日志体检：同类日志重号判错、基线可登记历史重号、基线外的重号仍然判错、基线条目过期提示，
 - `check-workspace.mjs` — 仓库边界检查：校验包命名、跨包子路径、Host/Client 隔离、依赖一致性、锁文件顺序、循环依赖、中文文件头与文件规模。
 - `check-workspace.test.mjs` — 验证 check-workspace 的新增规则本身：文件规模、client 越界相对导入、写死颜色与豁免清单棘轮。
+- `ensure-dependencies-format.mjs` — 依赖预检脚本的终端彩色排版与摘要折叠工具：避免大仓缺链接时把几十个包的明细刷满屏幕。
 - `ensure-dependencies.mjs` — 仓库依赖状态预检与安全增量安装脚本：核对 workspace/lockfile，缺依赖时只补装缺失的包并自愈依赖链接。
 - `ensure-dependencies.test.mjs` — 依赖预检脚本的回归测试：覆盖 Windows 换行、BOM 与「仅包块顺序不同」的锁文件兼容性。
 - `ensure-lib.mjs` — 开发启动前产物自检：关键包 lib 缺失时自动重建，避免“tsbuildinfo 还在但产物没了”导致的启动失败。
@@ -3733,6 +3771,6 @@ lfaa/
 | 目录 | 文件数 | 子目录数 | 说明 |
 | --- | --- | --- | --- |
 | `docs/dev-log` | 5 | 1 | 按每 200 条任务编号汇总的开发日志卷 |
-| `docs/updata-log` | 528 | 1 | 面向用户的单条更新说明 |
+| `docs/updata-log` | 529 | 1 | 面向用户的单条更新说明 |
 | `vendor` | 14 | 4 | 内嵌的上游运行时源码 |
 | `packages/extension/skills/src/builtin-skills` | 639 | 153 |  |

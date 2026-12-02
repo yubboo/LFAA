@@ -10,10 +10,17 @@ import {
   type CliAgentAccount,
   type CliAgentDetection,
   type CliAgentMode,
+  type CliAgentOpenModePreference,
   type CliAgentSnapshot,
   type CliAgentsOverview,
   type CliAgentUserConfig,
 } from "./catalog";
+import {
+  buildAntigravityExecutionOverrides,
+  normalizeAntigravityAuthMethod,
+  toAntigravityAuthSnapshot,
+  type AntigravityAuthConfig,
+} from "./antigravity-auth";
 import { detectAllCliAgents } from "./detector";
 
 interface PersistedCliAgentsFile {
@@ -28,14 +35,22 @@ const DEFAULT_PERSISTED: PersistedCliAgentsFile = {
   agents: {},
 };
 
-function defaultAgentConfig(supportsChat: boolean): CliAgentUserConfig {
+function defaultAgentConfig(): CliAgentUserConfig {
   return {
     enabled: false,
-    openMode: supportsChat ? "chat" : "terminal",
+    openMode: "inherit",
     extraArgs: "",
+    selectedModel: null,
+    selectedReasoningEffort: null,
+    selectedServiceTier: null,
     activeAccountId: null,
     accounts: [],
   };
+}
+
+/** 旧配置中的显式聊天或终端选择保留，缺失或无效值回退为跟随默认。 */
+function resolveModePreference(value: unknown): CliAgentOpenModePreference {
+  return value === "chat" || value === "terminal" ? value : "inherit";
 }
 
 /** 管理 CLI 代理配置、本机探测缓存与隔离账户目录。 */
@@ -74,9 +89,13 @@ export class CliAgentsStore {
       this.detectionCache = await detectAllCliAgents();
     }
     const persisted = await this.readConfig();
-    const agents: CliAgentSnapshot[] = CLI_AGENT_CATALOG.map((def) => {
+    const agents: CliAgentSnapshot[] = await Promise.all(CLI_AGENT_CATALOG.map(async (def) => {
       const det = this.detectionCache?.[def.id];
-      const saved = persisted.agents[def.id] ?? defaultAgentConfig(def.supportsChat);
+      const saved = persisted.agents[def.id] ?? defaultAgentConfig();
+      const openModePreference = resolveModePreference(saved.openMode);
+      const antigravityAuth = def.id === "agy"
+        ? await toAntigravityAuthSnapshot(saved.antigravityAuth)
+        : undefined;
       return {
         id: def.id,
         name: def.name,
@@ -95,13 +114,25 @@ export class CliAgentsStore {
         binaryPath: det?.binaryPath ?? null,
         version: det?.version ?? null,
         systemLoginDetected: det?.systemLoginDetected ?? false,
+        systemAccountLabel: det?.systemAccountLabel ?? null,
         enabled: saved.enabled,
-        openMode: saved.openMode,
+        openMode: def.supportsChat
+          ? openModePreference === "inherit" ? persisted.defaultOpenMode : openModePreference
+          : "terminal",
+        openModePreference,
         extraArgs: saved.extraArgs,
+        selectedModel: typeof saved.selectedModel === "string" && saved.selectedModel.trim() ? saved.selectedModel.trim() : null,
+        selectedReasoningEffort: typeof saved.selectedReasoningEffort === "string" && saved.selectedReasoningEffort.trim()
+          ? saved.selectedReasoningEffort.trim()
+          : null,
+        selectedServiceTier: typeof saved.selectedServiceTier === "string" && saved.selectedServiceTier.trim()
+          ? saved.selectedServiceTier.trim()
+          : null,
         activeAccountId: saved.activeAccountId,
         accounts: saved.accounts,
+        ...(antigravityAuth ? { antigravityAuth } : {}),
       };
-    });
+    }));
     return { defaultOpenMode: persisted.defaultOpenMode, agents };
   }
 
@@ -116,17 +147,40 @@ export class CliAgentsStore {
 
   async updateAgent(
     agentId: string,
-    patch: Partial<Pick<CliAgentUserConfig, "enabled" | "openMode" | "extraArgs" | "activeAccountId">>,
+    patch: Partial<Pick<CliAgentUserConfig, "enabled" | "openMode" | "extraArgs" | "selectedModel" | "selectedReasoningEffort" | "selectedServiceTier" | "activeAccountId">> & {
+      antigravityAuth?: Partial<AntigravityAuthConfig>;
+    },
   ): Promise<CliAgentsOverview> {
     const def = findCliAgentDefinition(agentId);
     if (!def) throw new Error(`未知的 CLI 代理：${agentId}`);
     const data = await this.readConfig();
-    const current = data.agents[agentId] ?? defaultAgentConfig(def.supportsChat);
+    const current = data.agents[agentId] ?? defaultAgentConfig();
     const next: CliAgentUserConfig = {
       ...current,
       ...(typeof patch.enabled === "boolean" ? { enabled: patch.enabled } : {}),
-      ...(patch.openMode === "chat" || patch.openMode === "terminal" ? { openMode: patch.openMode } : {}),
+      ...(patch.openMode === "chat" || patch.openMode === "terminal" || patch.openMode === "inherit" ? { openMode: patch.openMode } : {}),
       ...(typeof patch.extraArgs === "string" ? { extraArgs: patch.extraArgs.trim() } : {}),
+      ...(patch.selectedModel !== undefined
+        ? {
+            selectedModel: typeof patch.selectedModel === "string" && patch.selectedModel.trim()
+              ? patch.selectedModel.trim()
+              : null,
+          }
+        : {}),
+      ...(patch.selectedReasoningEffort !== undefined
+        ? {
+            selectedReasoningEffort: typeof patch.selectedReasoningEffort === "string" && patch.selectedReasoningEffort.trim()
+              ? patch.selectedReasoningEffort.trim()
+              : null,
+          }
+        : {}),
+      ...(patch.selectedServiceTier !== undefined
+        ? {
+            selectedServiceTier: typeof patch.selectedServiceTier === "string" && patch.selectedServiceTier.trim()
+              ? patch.selectedServiceTier.trim()
+              : null,
+          }
+        : {}),
       ...(patch.activeAccountId !== undefined
         ? {
             activeAccountId:
@@ -135,6 +189,22 @@ export class CliAgentsStore {
                 : current.accounts.some((a) => a.id === patch.activeAccountId)
                   ? patch.activeAccountId
                   : current.activeAccountId,
+          }
+        : {}),
+      ...(patch.antigravityAuth
+        ? {
+            antigravityAuth: {
+              method: normalizeAntigravityAuthMethod(patch.antigravityAuth.method ?? current.antigravityAuth?.method),
+              gcpProject: patch.antigravityAuth.gcpProject !== undefined
+                ? patch.antigravityAuth.gcpProject.trim()
+                : (current.antigravityAuth?.gcpProject ?? ""),
+              gcpLocation: patch.antigravityAuth.gcpLocation !== undefined
+                ? patch.antigravityAuth.gcpLocation.trim()
+                : (current.antigravityAuth?.gcpLocation ?? "global"),
+              ...(patch.antigravityAuth.apiKey !== undefined
+                ? (patch.antigravityAuth.apiKey.trim() ? { apiKey: patch.antigravityAuth.apiKey.trim() } : {})
+                : (current.antigravityAuth?.apiKey ? { apiKey: current.antigravityAuth.apiKey } : {})),
+            },
           }
         : {}),
     };
@@ -154,7 +224,7 @@ export class CliAgentsStore {
     await mkdir(homeDir, { recursive: true });
 
     const data = await this.readConfig();
-    const current = data.agents[agentId] ?? defaultAgentConfig(def.supportsChat);
+    const current = data.agents[agentId] ?? defaultAgentConfig();
     const account: CliAgentAccount = {
       id: accountId,
       label: cleanLabel,
@@ -209,5 +279,14 @@ export class CliAgentsStore {
       envOverlay[snapshot.accountEnvVar] = activeAccount.homeDir;
     }
     return { snapshot, envOverlay, activeAccount };
+  }
+
+  /** 为 Antigravity（agy）生成当前登录方式所需的 `--settings` 参数与环境变量覆盖。 */
+  async resolveAntigravityExecution(env: NodeJS.ProcessEnv = process.env): Promise<{
+    extraArgs: string[];
+    envOverlay: Record<string, string>;
+  }> {
+    const persisted = await this.readConfig();
+    return buildAntigravityExecutionOverrides(persisted.agents.agy?.antigravityAuth, env);
   }
 }

@@ -26,6 +26,17 @@ export interface TerminalOpenOptions {
   shell?: string;
 }
 
+/** Host 已校验的可执行文件和工作目录；绝不能直接从客户端请求构造。 */
+export interface TrustedTerminalProcessOptions {
+  sessionId: string;
+  cwd: string;
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+  cols?: number;
+  rows?: number;
+}
+
 /** 终端服务配置。 */
 export interface TerminalServiceConfig {
   /** 项目根：cwd 越界一律回退到它。 */

@@ -27,7 +27,7 @@ test("核心品牌 Agent 渲染真实品牌 SVG 字形，未知 Agent 回退首�
   assert.match(codexGlyph, /viewBox="0 0 24 24"/u);
 
   const codexBadge = renderToStaticMarkup(createElement(AgentBrandIcon, { agentId: "cli:codex", size: 16, variant: "badge" }));
-  assert.match(codexBadge, /linearGradient/u);
+  assert.match(codexBadge, /fill="currentColor"/u);
 
   const pi = renderToStaticMarkup(createElement(AgentBrandIcon, { agentId: "cli:pi", size: 16 }));
   assert.match(pi, /viewBox="0 0 800 800"/u);

@@ -8,6 +8,7 @@ import type {
   TerminalOpenOptions,
   TerminalServiceConfig,
   TerminalSessionInfo,
+  TrustedTerminalProcessOptions,
 } from "./types";
 
 const DEFAULT_REPLAY_BYTES = 32 * 1024;
@@ -52,6 +53,19 @@ export class TerminalService extends Service {
 
   /** 起一个终端，或复用该会话已有的那个。 */
   open(options: TerminalOpenOptions): TerminalSessionInfo {
+    const shell = this.resolveShell(options.shell);
+    return this.openProcess({
+      sessionId: options.sessionId,
+      cwd: this.resolveCwd(options.cwd),
+      command: shell,
+      args: shellArgs(shell),
+      ...(options.cols ? { cols: options.cols } : {}),
+      ...(options.rows ? { rows: options.rows } : {}),
+    });
+  }
+
+  /** 仅接收装配层已校验的可执行文件和 cwd；WebSocket 不暴露此入口。 */
+  openProcess(options: TrustedTerminalProcessOptions): TerminalSessionInfo {
     const existing = this.entries.get(options.sessionId);
     if (existing && existing.info.running) {
       if (options.cols && options.rows) this.resize(options.sessionId, options.cols, options.rows);
@@ -60,16 +74,17 @@ export class TerminalService extends Service {
     if (this.entries.size >= this.config.maxSessions) {
       throw new Error(`终端数量已达上限（${this.config.maxSessions}），请先关闭一个`);
     }
-    const shell = this.resolveShell(options.shell);
-    const cwd = this.resolveCwd(options.cwd);
+    const shell = options.command;
+    const cwd = resolve(options.cwd);
+    if (!existsSync(cwd)) throw new Error("终端工作目录不存在。");
     const cols = Math.max(20, Math.min(400, options.cols ?? 100));
     const rows = Math.max(4, Math.min(200, options.rows ?? 30));
-    const child = spawn(shell, shellArgs(shell), {
+    const child = spawn(shell, options.args, {
       name: "xterm-256color",
       cols,
       rows,
       cwd,
-      env: { ...process.env, TERM: "xterm-256color", LFAA_TERMINAL: "1" },
+      env: { ...process.env, ...options.env, TERM: "xterm-256color", LFAA_TERMINAL: "1" },
     });
     const info: TerminalSessionInfo = {
       id: `${options.sessionId}:${child.pid ?? 0}`,
@@ -89,7 +104,7 @@ export class TerminalService extends Service {
     });
     child.onExit(({ exitCode }) => {
       entry.info = { ...entry.info, running: false };
-      this.entries.delete(options.sessionId);
+      if (this.entries.get(options.sessionId) === entry) this.entries.delete(options.sessionId);
       for (const listener of entry.exitListeners) listener(exitCode);
     });
     this.entries.set(options.sessionId, entry);
@@ -104,6 +119,14 @@ export class TerminalService extends Service {
   /** 是否有可复用的活终端。 */
   has(sessionId: string): boolean {
     return this.entries.get(sessionId)?.info.running === true;
+  }
+
+  /** 只连接仍存活的进程，不创建新 shell；同步执行以避免检查后退出的竞态。 */
+  attachExisting(sessionId: string, cols: number, rows: number): TerminalSessionInfo {
+    const entry = this.entries.get(sessionId);
+    if (!entry?.info.running) throw new Error("智能体终端已退出或宿主已重启，请重新启动会话。");
+    this.resize(sessionId, cols, rows);
+    return entry.info;
   }
 
   write(sessionId: string, data: string): void {

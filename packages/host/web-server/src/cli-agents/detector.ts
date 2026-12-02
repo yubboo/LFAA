@@ -1,7 +1,7 @@
 // 本机官方 CLI 代理探测器：跨平台定位可执行文件、读取版本号并只读判定系统默认登录态。
 // 关联：packages/host/web-server/src/cli-agents/catalog.ts；运行环境：Node Host。
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -76,6 +76,52 @@ function detectSystemLogin(agentId: string): boolean {
   }
 }
 
+/** 只读提取 JWT 的非敏感邮箱声明，绝不返回或记录 token 本身。 */
+function extractEmailFromJwt(token: unknown): string | null {
+  if (typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length < 2 || !parts[1]) return null;
+  try {
+    const json = Buffer.from(parts[1], "base64url").toString("utf8");
+    const payload = JSON.parse(json) as Record<string, unknown>;
+    if (typeof payload.email === "string" && payload.email.includes("@")) return payload.email;
+    const profile = payload["https://api.openai.com/profile"];
+    if (profile && typeof profile === "object") {
+      const email = (profile as Record<string, unknown>).email;
+      if (typeof email === "string" && email.includes("@")) return email;
+    }
+  } catch {
+    // 忽略无法解析的非 JWT 内容
+  }
+  return null;
+}
+
+/** 只读提取系统默认登录的非敏感账号标签（如邮箱），供设置中心展示当前登录账号。 */
+function detectSystemAccountLabel(agentId: string): string | null {
+  const home = homedir();
+  try {
+    if (agentId === "codex") {
+      const authPath = join(home, ".codex", "auth.json");
+      if (!existsSync(authPath)) return null;
+      const data = JSON.parse(readFileSync(authPath, "utf8")) as Record<string, unknown>;
+      const tokens = data.tokens && typeof data.tokens === "object" ? (data.tokens as Record<string, unknown>) : null;
+      return extractEmailFromJwt(tokens?.id_token) ?? extractEmailFromJwt(tokens?.access_token);
+    }
+    if (agentId === "claude") {
+      const claudeJson = join(home, ".claude.json");
+      if (!existsSync(claudeJson)) return null;
+      const data = JSON.parse(readFileSync(claudeJson, "utf8")) as Record<string, unknown>;
+      const oauth = data.oauthAccount && typeof data.oauthAccount === "object"
+        ? (data.oauthAccount as Record<string, unknown>)
+        : null;
+      if (typeof oauth?.emailAddress === "string" && oauth.emailAddress.includes("@")) return oauth.emailAddress;
+    }
+  } catch {
+    // 读取失败时静默回退
+  }
+  return null;
+}
+
 export async function detectSingleCliAgent(def: CliAgentDefinition): Promise<CliAgentDetection> {
   const names = [def.binary, ...(def.aliases ?? [])];
   let binaryPath: string | null = null;
@@ -84,11 +130,13 @@ export async function detectSingleCliAgent(def: CliAgentDefinition): Promise<Cli
     if (binaryPath) break;
   }
   const version = binaryPath ? await probeVersion(binaryPath) : null;
+  const systemLoginDetected = detectSystemLogin(def.id);
   return {
     installed: Boolean(binaryPath),
     binaryPath,
     version,
-    systemLoginDetected: detectSystemLogin(def.id),
+    systemLoginDetected,
+    systemAccountLabel: systemLoginDetected ? detectSystemAccountLabel(def.id) : null,
     checkedAt: Date.now(),
   };
 }

@@ -1,136 +1,321 @@
-/* 新建工作树会话弹窗：复用主题语义变量，深浅色共用同一套结构。 */
-.baseInfo {
-  margin: 0 0 0.75rem;
-  color: var(--color-muted);
-  font-size: 0.82em;
-}
+/* 创建工作树弹窗样式：对标 Orca「创建工作树」结构，仅消费 @lfaa/ui-theme 语义变量。 */
+/* 关联：packages/client/ui-workspace/client/worktree/WorktreeDialog.tsx；运行环境：浏览器。 */
 
-.baseInfo code {
-  padding: 0.05rem 0.3rem;
-  border-radius: 0.35rem;
-  background: var(--color-active);
-  color: var(--color-ink);
-  font-family: var(--code-font-family, monospace);
-}
-
-.dirtyWarning {
-  margin: -0.35rem 0 0.8rem;
-  color: var(--color-warning);
-  font-size: 0.8em;
-  line-height: 1.5;
-}
-
-.field {
-  display: grid;
-  gap: 0.35rem;
-  margin-bottom: 0.55rem;
-}
-
-.label {
-  color: var(--color-ink);
-  font-size: 0.86em;
-  font-weight: 600;
-}
-
-.field input {
-  min-height: 2.4rem;
-  padding: 0 0.7rem;
-  border: 1px solid var(--glass-border, var(--color-line));
-  border-radius: 0.7rem;
-  background: var(--glass-control-bg, var(--color-surface));
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 0.88em;
-  font-family: var(--code-font-family, monospace);
-  outline: none;
-}
-
-.field input:focus {
-  border-color: var(--color-accent);
-}
-
-.preview {
+.form {
   display: flex;
-  gap: 0.55rem;
-  margin-top: 0.35rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-muted);
-}
-
-.preview > div {
+  flex-direction: column;
+  gap: 0.9rem;
   min-width: 0;
 }
 
-.preview svg {
-  flex: 0 0 auto;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.1rem;
+.topGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
 }
 
-.preview p {
-  margin: 0 0 0.25rem;
-  color: var(--color-ink);
-  font-size: 0.82em;
-  line-height: 1.5;
-}
-
-.preview small {
-  color: var(--color-muted);
-  font-size: 0.74em;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.error {
-  margin: 0.65rem 0 0;
-  color: var(--color-danger);
-  font-size: 0.82em;
-}
-
-.actions {
+.section {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-width: 0;
 }
 
-.cancel,
-.submit {
-  min-height: 2.3rem;
-  padding: 0.35rem 1rem;
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.optionalTag {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.mutedText {
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.selectBox,
+.hostBox {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  height: 2.3rem;
+  padding: 0 0.68rem;
+  border-radius: 0.55rem;
   border: 1px solid var(--color-line);
-  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  min-width: 0;
+}
+
+.nativeSelect {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
   font: inherit;
-  font-size: 0.88em;
+  font-size: 0.84rem;
+  outline: none;
   cursor: pointer;
 }
 
-.cancel {
-  border-color: transparent;
+.nativeSelect option {
+  background: var(--color-popover);
+  color: var(--color-ink);
+}
+
+.hostMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.hostTitle {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.hostPath {
+  font-size: 0.68rem;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baseBranchWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.7rem;
+  padding: 0 0.5rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink-soft);
+  font-size: 0.74rem;
+}
+
+.baseBranchSelect {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-family: var(--font-mono, monospace);
+  outline: none;
+  cursor: pointer;
+}
+
+.baseBranchSelect option {
+  background: var(--color-popover);
+  color: var(--color-ink);
+}
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.32rem 0.52rem 0.42rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--color-muted);
+  cursor: pointer;
 }
 
-.submit {
-  border-color: transparent;
-  background: var(--color-ink);
-  color: var(--color-shell);
-  font-weight: 550;
+.tabBtn:hover {
+  color: var(--color-ink);
 }
 
-.submit:disabled,
-.cancel:disabled {
-  opacity: 0.55;
-  cursor: default;
+.tabBtnActive {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
 }
 
-@media (max-width: 767px) {
-  .cancel,
-  .submit {
-    min-height: 2.75rem;
-  }
+.tabTextIcon {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.inputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.inputPrefixIcon,
+.inputPrefixText {
+  position: absolute;
+  left: 0.68rem;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.inputPrefixText {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.72rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.inputWithPrefix {
+  padding-left: 2.05rem;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.branchList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  max-height: 8.5rem;
+  overflow-y: auto;
+  padding: 0.28rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.branchOption {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.36rem 0.52rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.branchOption:hover,
+.branchOptionActive {
+  background: var(--color-active);
+}
+
+.advancedToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.advancedToggle:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.advancedPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 0.7rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.dirtyWarning {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-warning);
+  font-size: 0.76rem;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-danger);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.createMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 2.15rem;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kbdHint {
+  font-size: 0.7rem;
+  opacity: 0.8;
 }

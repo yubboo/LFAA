@@ -270,6 +270,26 @@ test("项目按真实工作树分组，并保留失效工作树会话", () => {
   assert.equal(rows.find((row) => row.label.includes("工作树不可用"))?.workspaceCard?.items[0]?.label, "失效会话");
 });
 
+test("折叠摘要使用真实会话的执行者，保留重复并独立于分页", () => {
+  const sessions: WorkbenchChatSessionSummary[] = Array.from({ length: 10 }, (_, index) => ({
+    id: `summary-${index}`, title: `会话 ${index}`, projectId: "p1", messageCount: 1, createdAt: 0, updatedAt: 0,
+    ...(index < 2 ? { agentId: "cli:codex" } : {}),
+  }));
+  sessions.unshift({ ...sessions[0]!, id: "draft", draft: true });
+  sessions.push({ ...sessions[0]!, id: "archived", draft: false, archived: true });
+  const deps = {
+    ...projectDeps, activeView: "workspace" as const, activeChatSessionId: null,
+    isProjectExpanded: (id: string) => !id.includes(":workspace:"), sessionVisibleCount: () => 1,
+    projectProvider: { getWorktrees: () => ({ status: "ready" as const, items: [] }) },
+  } as unknown as Parameters<typeof createProjectWithChatItems>[3];
+  const card = createProjectWithChatItems([project("p1")], "project", sessions, deps)[1]!.workspaceCard!;
+
+  assert.equal(card.countLabel, "11 个会话");
+  assert.deepEqual(card.items, []);
+  assert.deepEqual(card.sessionIcons.map((entry) => entry.id), sessions.slice(1, 9).map((entry) => entry.id));
+  assert.deepEqual(card.sessionIcons.slice(0, 3).map((entry) => entry.agentId), ["cli:codex", "cli:codex", "xiaoyu"]);
+});
+
 test("恢复已展开项目时请求工作树，折叠项目与已请求项目不重复请求", () => {
   const projects = [project("one"), project("two"), project("three", { sectionId: "s1" }), project("four", { pinned: true })];
   const requested = new Set(["four"]);

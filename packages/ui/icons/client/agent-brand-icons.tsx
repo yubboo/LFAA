@@ -50,27 +50,6 @@ function ClaudeGlyph({ size, className }: { size: number; className?: string }) 
   );
 }
 
-function CodexBadgeGlyph({ size, className }: { size: number; className?: string }) {
-  const gradId = `${useId().replace(/:/g, "")}-codex`;
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" className={className} style={BASE_STYLE} aria-hidden="true">
-      <defs>
-        <linearGradient id={gradId} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7C9BFF" />
-          <stop offset="55%" stopColor="#4F6BFF" />
-          <stop offset="100%" stopColor="#2F46E5" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 2.2c2.2 0 4.1 1.2 5.1 3a5.4 5.4 0 014.4 5.3c0 2.5-1.7 4.6-4 5.2a5.5 5.5 0 01-5.5 6.1c-2.2 0-4.1-1.2-5.1-3a5.4 5.4 0 01-4.4-5.3c0-2.5 1.7-4.6 4-5.2A5.5 5.5 0 0112 2.2z"
-        fill={`url(#${gradId})`}
-      />
-      <path d="M8.5 9.6l2.7 2.4-2.7 2.4" fill="none" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12.6 14.4h3.2" fill="none" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function OpenAiGlyph({ size, className }: { size: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" className={className} style={BASE_STYLE} aria-hidden="true">
@@ -136,18 +115,33 @@ function OmpGlyph({ size, className }: { size: number; className?: string }) {
 }
 
 function AntigravityGlyph({ size, className }: { size: number; className?: string }) {
-  const gradId = `${useId().replace(/:/g, "")}-agy`;
+  const baseId = useId().replace(/:/g, "");
+  const topGradId = `${baseId}-agy-top`;
+  const blueGradId = `${baseId}-agy-blue`;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} style={BASE_STYLE} aria-hidden="true">
       <defs>
-        <linearGradient id={gradId} x1="3" y1="20" x2="21" y2="4" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4285F4" />
-          <stop offset="50%" stopColor="#EA4335" />
-          <stop offset="80%" stopColor="#FBBC05" />
-          <stop offset="100%" stopColor="#34A853" />
+        <linearGradient id={topGradId} x1="6" y1="10" x2="18" y2="7" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34A853" />
+          <stop offset="48%" stopColor="#FBBC05" />
+          <stop offset="100%" stopColor="#EA4335" />
+        </linearGradient>
+        <linearGradient id={blueGradId} x1="12" y1="6" x2="12" y2="19.5" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4285F4" stopOpacity="0" />
+          <stop offset="46%" stopColor="#4285F4" stopOpacity="0.88" />
+          <stop offset="72%" stopColor="#2F7DF6" stopOpacity="1" />
+          <stop offset="100%" stopColor="#1A73E8" stopOpacity="1" />
         </linearGradient>
       </defs>
-      <path d="M12 3.2L4.2 20h3.6l1.7-3.9h5l1.7 3.9h3.6L12 3.2zm0 5.6l1.7 4.2h-3.4L12 8.8z" fill={`url(#${gradId})`} />
+      <rect x="1.2" y="1.2" width="21.6" height="21.6" rx="5.8" fill="#FFFFFF" />
+      <path
+        d="M12 4.6c1.55 0 2.72 1.32 3.84 4.12 1.05 2.62 1.98 5.95 3.36 8.38.44.78.18 1.56-.56 1.84-.62.23-1.36-.08-1.92-.82-1.2-1.58-2.64-3.72-4.72-3.72s-3.52 2.14-4.72 3.72c-.56.74-1.3 1.05-1.92.82-.74-.28-1-1.06-.56-1.84 1.38-2.43 2.31-5.76 3.36-8.38C9.28 5.92 10.45 4.6 12 4.6z"
+        fill={`url(#${topGradId})`}
+      />
+      <path
+        d="M12 4.6c1.55 0 2.72 1.32 3.84 4.12 1.05 2.62 1.98 5.95 3.36 8.38.44.78.18 1.56-.56 1.84-.62.23-1.36-.08-1.92-.82-1.2-1.58-2.64-3.72-4.72-3.72s-3.52 2.14-4.72 3.72c-.56.74-1.3 1.05-1.92.82-.74-.28-1-1.06-.56-1.84 1.38-2.43 2.31-5.76 3.36-8.38C9.28 5.92 10.45 4.6 12 4.6z"
+        fill={`url(#${blueGradId})`}
+      />
     </svg>
   );
 }
@@ -228,14 +222,10 @@ function LetterGlyph({ letter, size, className }: { letter: string; size: number
 }
 
 /** 渲染对应 Agent 的品牌内联 SVG 图标；未知自定义 Agent 回退到首字母圆角图标。 */
-export function AgentBrandIcon({ agentId, size = 16, variant = "glyph", className }: AgentBrandIconProps) {
+export function AgentBrandIcon({ agentId, size = 16, className }: AgentBrandIconProps) {
   const id = normalizeAgentIconId(agentId);
   if (id === "claude") return <ClaudeGlyph size={size} {...(className ? { className } : {})} />;
-  if (id === "codex") {
-    return variant === "badge"
-      ? <CodexBadgeGlyph size={size} {...(className ? { className } : {})} />
-      : <OpenAiGlyph size={size} {...(className ? { className } : {})} />;
-  }
+  if (id === "codex") return <OpenAiGlyph size={size} {...(className ? { className } : {})} />;
   if (id === "pi") return <PiGlyph size={size} {...(className ? { className } : {})} />;
   if (id === "dsh") return <DeepSeekGlyph size={size} {...(className ? { className } : {})} />;
   if (id === "copilot") return <CopilotGlyph size={size} {...(className ? { className } : {})} />;

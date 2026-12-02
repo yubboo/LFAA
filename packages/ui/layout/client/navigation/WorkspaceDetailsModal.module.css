@@ -1,0 +1,282 @@
+/* 工作区详情弹窗样式：1:1 对标 Orca「工作区详情」结构，仅消费 @lfaa/ui-theme 语义变量。 */
+/* 关联：packages/ui/layout/client/navigation/WorkspaceDetailsModal.tsx；运行环境：浏览器。 */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.subtitle {
+  margin: -0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.metaText {
+  font-size: 0.74rem;
+  color: var(--color-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--color-muted);
+}
+
+.inputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 2rem 0 0.72rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.searchInput {
+  padding-left: 2.05rem;
+  padding-right: 0.72rem;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.68rem;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.clearBtn {
+  position: absolute;
+  right: 0.48rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.55rem 0.45rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.tabBtn:hover {
+  color: var(--color-ink);
+}
+
+.tabBtnActive {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  padding: 0.28rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.suggestionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.36rem 0.52rem;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestionItem:hover {
+  background: var(--color-active);
+}
+
+.refList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.refChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  max-width: 100%;
+  padding: 0.24rem 0.46rem 0.24rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.76rem;
+}
+
+.refLink {
+  color: var(--color-ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.refLink:hover {
+  text-decoration: underline;
+}
+
+.refRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.refRemove:hover {
+  background: var(--color-active);
+  color: var(--color-danger);
+}
+
+.emptyRefHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.6rem 0.72rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cancelBtn,
+.saveBtn {
+  height: 2.05rem;
+  padding: 0 0.88rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cancelBtn {
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-ink-soft);
+}
+
+.cancelBtn:hover {
+  background: var(--color-active);
+  color: var(--color-ink);
+}
+
+.saveBtn {
+  border: 1px solid transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.saveBtn:hover {
+  filter: brightness(1.06);
+}

@@ -2,6 +2,7 @@
 // 关联：packages/host/web-server/src/cli-agents/store.ts；运行环境：Node Host。
 import { spawn } from "node:child_process";
 import type { AgentRunEvent, ExternalBackendRunInput, ExternalBackendRunResult } from "@lfaa/agent";
+import { agyAcpPool } from "./agy-acp-pool";
 import { runCodexAppServerTurn } from "./codex-session-runner";
 import { CodexThreadStore } from "./codex-thread-store";
 import type { CodexAppServerSpawn } from "./codex-app-server-client";
@@ -46,16 +47,77 @@ export function extractClaudeJsonLine(line: string): { delta?: string; replace?:
   }
 }
 
+/** 从 agy -p --output-format stream-json 的单行 NDJSON 中提取会话 ID、增量正文与终态结果。 */
+export function extractAgyJsonLine(line: string): {
+  conversationId?: string;
+  delta?: string;
+  replace?: string;
+  error?: string;
+} {
+  try {
+    const parsed = JSON.parse(line) as Record<string, unknown>;
+    const event = typeof parsed.event === "string" ? parsed.event : "";
+    const convId = typeof parsed.conversation_id === "string" && parsed.conversation_id.trim()
+      ? parsed.conversation_id.trim()
+      : undefined;
+
+    if (event === "init") {
+      return convId ? { conversationId: convId } : {};
+    }
+    if (event === "step_update") {
+      const step = parsed.step_update && typeof parsed.step_update === "object"
+        ? (parsed.step_update as Record<string, unknown>)
+        : null;
+      const stepConvId = typeof step?.conversation_id === "string" ? step.conversation_id.trim() : convId;
+      if (step?.step_type === "agent_response" && typeof step.text_delta === "string" && step.text_delta) {
+        return { ...(stepConvId ? { conversationId: stepConvId } : {}), delta: step.text_delta };
+      }
+      return stepConvId ? { conversationId: stepConvId } : {};
+    }
+    if (event === "result") {
+      const res = parsed.result && typeof parsed.result === "object"
+        ? (parsed.result as Record<string, unknown>)
+        : null;
+      const resConvId = typeof res?.conversation_id === "string" ? res.conversation_id.trim() : convId;
+      if (res?.status && res.status !== "SUCCESS") {
+        const errMsg = typeof res.error === "string" && res.error ? res.error : `Antigravity 返回状态 ${String(res.status)}`;
+        return { ...(resConvId ? { conversationId: resConvId } : {}), error: errMsg };
+      }
+      if (typeof res?.response === "string" && res.response) {
+        return { ...(resConvId ? { conversationId: resConvId } : {}), replace: res.response };
+      }
+      return resConvId ? { conversationId: resConvId } : {};
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+function hasCliFlag(args: string[], names: readonly string[]): boolean {
+  return args.some((token) => names.some((name) => token === name || token.startsWith(`${name}=`)));
+}
+
 function buildCliInvocation(
   agentId: string,
   binaryPath: string,
   userMessage: string,
   extraArgs: string,
   permissionMode: "ask" | "smart" | "full",
-): { command: string; args: string[]; mode: "claude" | "plain" } {
+  selectedModel?: string | null,
+  reasoningEffort?: ExternalBackendRunInput["reasoningEffort"],
+  resumeConversationId?: string | null,
+): { command: string; args: string[]; mode: "claude" | "agy" | "plain" } {
   const userArgs = splitExtraArgs(extraArgs);
+  const modelArgs = selectedModel?.trim() && !hasCliFlag(userArgs, ["--model", "-m"])
+    ? ["--model", selectedModel.trim()]
+    : [];
+
   if (agentId === "claude") {
     const permArgs = permissionMode === "full" ? ["--dangerously-skip-permissions"] : [];
+    const effortArgs = reasoningEffort && reasoningEffort !== "minimal" && !hasCliFlag(userArgs, ["--effort"])
+      ? ["--effort", reasoningEffort]
+      : [];
     return {
       command: binaryPath,
       args: [
@@ -66,15 +128,49 @@ function buildCliInvocation(
         "--verbose",
         "--include-partial-messages",
         ...permArgs,
+        ...modelArgs,
+        ...effortArgs,
         ...userArgs,
       ],
       mode: "claude",
     };
   }
-  // agy 等官方 CLI：优先非交互文本流输出。
+  if (agentId === "agy") {
+    const agyEffort = reasoningEffort && reasoningEffort !== "minimal" && reasoningEffort !== "ultra"
+      ? reasoningEffort
+      : undefined;
+    let agyModelArgs = modelArgs;
+    if (selectedModel?.trim() && !hasCliFlag(userArgs, ["--model", "-m"])) {
+      const base = selectedModel.trim();
+      const hasSuffix = /-(?:low|medium|high|xhigh|max)$/iu.test(base);
+      const isOrchestrator = /orchestrator/iu.test(base);
+      const resolvedModel = !hasSuffix && !isOrchestrator && agyEffort ? `${base}-${agyEffort}` : base;
+      agyModelArgs = ["--model", resolvedModel];
+    }
+    const agyEffortArgs = agyEffort && !hasCliFlag(userArgs, ["--effort"]) ? ["--effort", agyEffort] : [];
+    const permArgs = permissionMode === "full" ? ["--dangerously-skip-permissions"] : [];
+    const resumeArgs = resumeConversationId && !hasCliFlag(userArgs, ["--resume", "-r", "--conversation", "--continue", "-c"])
+      ? ["--resume", resumeConversationId]
+      : [];
+    return {
+      command: binaryPath,
+      args: [
+        "-p",
+        userMessage,
+        "--output-format",
+        "stream-json",
+        ...resumeArgs,
+        ...permArgs,
+        ...agyModelArgs,
+        ...agyEffortArgs,
+        ...userArgs,
+      ],
+      mode: "agy",
+    };
+  }
   return {
     command: binaryPath,
-    args: [...userArgs, userMessage],
+    args: [...modelArgs, ...userArgs, userMessage],
     mode: "plain",
   };
 }
@@ -87,6 +183,8 @@ export interface CliAgentBackendRunnerOptions {
 /** 构造可供 AgentService 注入的外部 CLI 执行回调。 */
 export function createCliAgentBackendRunner(store: CliAgentsStore, options: CliAgentBackendRunnerOptions = {}) {
   const codexThreadStore = options.codexThreadStore ?? new CodexThreadStore();
+  // 记录每个 LFAA 会话对应的 Antigravity 原生 conversation_id，后续轮次直接 --resume 续接。
+  const agyConversations = new Map<string, string>();
   return async (input: ExternalBackendRunInput): Promise<ExternalBackendRunResult> => {
     const agentId = input.profileId.replace(/^cli:/u, "").trim();
     const { snapshot, envOverlay, activeAccount } = await store.resolveAgentExecution(agentId);
@@ -103,23 +201,48 @@ export function createCliAgentBackendRunner(store: CliAgentsStore, options: CliA
         cwd: input.cwd,
         env: { ...process.env, ...envOverlay },
         extraArgs: splitExtraArgs(snapshot.extraArgs),
+        selectedModel: snapshot.selectedModel,
+        selectedReasoningEffort: snapshot.selectedReasoningEffort,
+        selectedServiceTier: snapshot.selectedServiceTier,
         account: activeAccount,
         threadStore: codexThreadStore,
         ...(options.codexSpawnProcess ? { spawnProcess: options.codexSpawnProcess } : {}),
       });
     }
 
+    if (agentId === "agy") {
+      const agyOverrides = await store.resolveAntigravityExecution();
+      const effectiveEffort = snapshot.selectedReasoningEffort?.trim() || input.reasoningEffort || null;
+      return agyAcpPool.runTurn(input, {
+        binaryPath: snapshot.binaryPath,
+        cwd: input.cwd,
+        env: { ...process.env, ...envOverlay, ...agyOverrides.envOverlay },
+        authMethod: snapshot.antigravityAuth?.method ?? "oauth-personal",
+        extraArgs: splitExtraArgs(snapshot.extraArgs),
+        selectedModel: snapshot.selectedModel,
+        reasoningEffort: effectiveEffort,
+      });
+    }
+
+    const effectiveEffort = (snapshot.selectedReasoningEffort?.trim() || input.reasoningEffort) as ExternalBackendRunInput["reasoningEffort"];
+    const agyConvKey = `${input.sessionId}:${activeAccount?.id ?? "system"}`;
+    const agyOverrides = agentId === "agy" ? await store.resolveAntigravityExecution() : null;
     const { command, args, mode } = buildCliInvocation(
       agentId,
       snapshot.binaryPath,
       input.userMessage,
       snapshot.extraArgs,
       input.permissionMode,
+      snapshot.selectedModel,
+      effectiveEffort,
+      agentId === "agy" ? (agyConversations.get(agyConvKey) ?? null) : null,
     );
+    const finalArgs = agyOverrides ? [...args, ...agyOverrides.extraArgs] : args;
+    const finalEnv = agyOverrides ? { ...process.env, ...envOverlay, ...agyOverrides.envOverlay } : { ...process.env, ...envOverlay };
     const useShell = process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(command);
-    const child = spawn(command, args, {
+    const child = spawn(command, finalArgs, {
       cwd: input.cwd,
-      env: { ...process.env, ...envOverlay },
+      env: finalEnv,
       windowsHide: true,
       shell: useShell,
       stdio: ["ignore", "pipe", "pipe"],
@@ -145,6 +268,22 @@ export function createCliAgentBackendRunner(store: CliAgentsStore, options: CliA
       if (!trimmed) return;
       if (mode === "plain") {
         pushDelta(`${line}\n`);
+        return;
+      }
+      if (mode === "agy") {
+        const parsed = extractAgyJsonLine(trimmed);
+        if (parsed.conversationId) agyConversations.set(agyConvKey, parsed.conversationId);
+        if (parsed.error) {
+          streamError = parsed.error;
+          return;
+        }
+        if (parsed.delta) {
+          pushDelta(parsed.delta);
+          return;
+        }
+        if (parsed.replace && !content) {
+          pushDelta(parsed.replace);
+        }
         return;
       }
       const parsed = extractClaudeJsonLine(trimmed);

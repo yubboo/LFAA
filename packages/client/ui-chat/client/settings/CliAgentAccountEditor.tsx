@@ -9,6 +9,8 @@ export function CliAgentAccountEditor({
   isZh,
   newAccountLabel,
   extraArgsDraft,
+  directLogin = false,
+  addingAccount = false,
   onNewAccountLabelChange,
   onExtraArgsChange,
   onSelectAccount,
@@ -21,17 +23,19 @@ export function CliAgentAccountEditor({
   isZh: boolean;
   newAccountLabel: string;
   extraArgsDraft: string;
+  directLogin?: boolean;
+  addingAccount?: boolean;
   onNewAccountLabelChange: (value: string) => void;
   onExtraArgsChange: (value: string) => void;
   onSelectAccount: (accountId: string | null) => void;
   onAddAccount: () => void;
   onRemoveAccount: (accountId: string) => void;
   onSaveExtraArgs: () => void;
-  onCopyLoginCommand: () => void;
+  onCopyLoginCommand?: () => void;
 }) {
   return (
     <div className={styles.detail}>
-      {agent.supportsAccounts && (
+      {agent.supportsAccounts ? (
         <div className={styles.subSection}>
           <div className={styles.subHeader}>
             <span className={styles.subTitle}>
@@ -39,10 +43,12 @@ export function CliAgentAccountEditor({
                 ? `本地订阅账户（通过 ${agent.accountEnvVar} 隔离，认证仅保留在此设备）`
                 : `Local accounts (isolated via ${agent.accountEnvVar} on this device)`}
             </span>
-            <button type="button" className={styles.smallBtn} onClick={onCopyLoginCommand}>
-              <IconCopy size={13} aria-hidden="true" />
-              <span>{isZh ? "复制当前账户登录命令" : "Copy login cmd"}</span>
-            </button>
+            {!directLogin && onCopyLoginCommand && (
+              <button type="button" className={styles.smallBtn} onClick={onCopyLoginCommand}>
+                <IconCopy size={13} aria-hidden="true" />
+                <span>{isZh ? "复制当前账户登录命令" : "Copy login cmd"}</span>
+              </button>
+            )}
           </div>
 
           <div className={styles.accountList}>
@@ -53,7 +59,9 @@ export function CliAgentAccountEditor({
                   {!agent.activeAccountId && <span className={`${styles.badge} ${styles.badgeAccent}`}>{isZh ? "当前" : "Active"}</span>}
                 </span>
                 <span className={styles.accountPath}>
-                  {isZh ? `直接使用本机默认 ${agent.name} 登录上下文` : `Use default ${agent.name} login on this machine`}
+                  {agent.systemAccountLabel
+                    ? agent.systemAccountLabel
+                    : (isZh ? `直接使用本机默认 ${agent.name} 登录上下文` : `Use default ${agent.name} login on this machine`)}
                 </span>
               </div>
               {agent.activeAccountId && (
@@ -100,7 +108,9 @@ export function CliAgentAccountEditor({
             <input
               type="text"
               className={styles.input}
-              placeholder={isZh ? "输入账户备注（如：个人号 / 工作号）" : "Account label (e.g. Personal / Work)"}
+              placeholder={directLogin
+                ? (isZh ? "账户备注（可选，直接点击右侧添加即跳转浏览器登录）" : "Account label (optional)")
+                : (isZh ? "输入账户备注（如：个人号 / 工作号）" : "Account label (e.g. Personal / Work)")}
               value={newAccountLabel}
               onChange={(e) => onNewAccountLabelChange(e.target.value)}
               onKeyDown={(e) => {
@@ -110,11 +120,44 @@ export function CliAgentAccountEditor({
             <button
               type="button"
               className={styles.smallBtn}
-              disabled={!newAccountLabel.trim()}
+              disabled={directLogin ? addingAccount : !newAccountLabel.trim()}
               onClick={onAddAccount}
             >
               <IconPlus size={14} aria-hidden="true" />
-              <span>{isZh ? "添加账户" : "Add account"}</span>
+              <span>{addingAccount ? (isZh ? "正在跳转登录…" : "Opening login…") : (isZh ? "添加账户" : "Add account")}</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.subSection}>
+          <div className={styles.subHeader}>
+            <span className={styles.subTitle}>
+              {isZh ? "本机共享账户（系统凭据管理器）" : "Shared host account (OS keyring)"}
+            </span>
+          </div>
+          <div className={styles.accountRow}>
+            <div className={styles.accountMeta}>
+              <span className={styles.accountLabel}>
+                {isZh ? `当前 ${agent.binary} 登录账户` : `Current ${agent.binary} account`}
+                {agent.systemLoginDetected && (
+                  <span className={`${styles.badge} ${styles.badgeAccent}`}>{isZh ? "已登录" : "Signed in"}</span>
+                )}
+              </span>
+              <span className={styles.accountPath}>
+                {agent.systemAccountLabel
+                  ? agent.systemAccountLabel
+                  : (isZh
+                    ? `聊天与终端共用本机 ${agent.binary} 登录凭据，点击右侧按钮通过浏览器登录或切换 Google 账户`
+                    : `Shared local ${agent.binary} credentials; sign in or switch Google account via browser`)}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={styles.smallBtn}
+              disabled={addingAccount}
+              onClick={onAddAccount}
+            >
+              <span>{addingAccount ? (isZh ? "正在打开…" : "Opening…") : (isZh ? "登录 / 切换账户" : "Sign in / Switch")}</span>
             </button>
           </div>
         </div>

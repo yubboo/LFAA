@@ -125,11 +125,17 @@ export function createWorktreeHttpHandler(service: WorktreeService) {
 
       if (method === "POST" && pathname === "/api/worktrees") {
         const body = await readJsonBody(req);
+        const sparsePaths = Array.isArray(body.sparsePaths)
+          ? body.sparsePaths.filter((item): item is string => typeof item === "string")
+          : undefined;
         const input: CreateWorktreeInput = {
           projectId: typeof body.projectId === "string" ? body.projectId : "",
           branch: typeof body.branch === "string" ? body.branch : "",
           ...(typeof body.from === "string" ? { from: body.from } : {}),
           ...(typeof body.expectedBaseCommit === "string" ? { expectedBaseCommit: body.expectedBaseCommit } : {}),
+          ...(sparsePaths && sparsePaths.length > 0 ? { sparsePaths } : {}),
+          ...(typeof body.setupCommand === "string" && body.setupCommand.trim() ? { setupCommand: body.setupCommand.trim() } : {}),
+          ...(typeof body.waitForSetup === "boolean" ? { waitForSetup: body.waitForSetup } : {}),
         };
         const worktree = await service.create(input);
         sendJson(res, 201, { worktree });

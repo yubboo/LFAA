@@ -1,5 +1,6 @@
 // 项目工作区卡片：展示工作树、真实会话数量及可折叠会话列表。
 import type { ReactNode } from "react";
+import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import { NavigationIcon } from "../navigation/NavigationIcon";
 import type { SidebarItemConfig } from "./SidebarSectionList";
 import styles from "./SidebarWorkspaceCard.module.css";
@@ -11,14 +12,23 @@ export function SidebarWorkspaceCard({ item, renderRow }: {
 }) {
   const card = item.workspaceCard;
   if (!card) return null;
+  // 对标 Orca WorktreeCard：0 条会话时不显示冗余「0 个会话」，仅 1 条会话时直接展示该会话行不套一层折叠标题。
+  const hideCountToggle = card.sessionCount === 0 || (card.sessionCount === 1 && card.items.length > 0);
+  const showSessions = card.sessionCount === 1 ? card.items.length > 0 : Boolean(item.expanded);
   return (
     <div className={styles.card} data-workspace-card={item.id} data-active={card.active || card.items.some((row) => row.active) || undefined}>
       {renderRow(item)}
-      <button type="button" className={styles.count} aria-expanded={item.expanded} onClick={card.onToggleExpand ?? item.onClick}>
-        <span>{card.countLabel}</span>
-        <NavigationIcon name={item.expanded ? "chevronDown" : "chevronRight"} />
-      </button>
-      {item.expanded && <div className={styles.sessions}>{card.items.map(renderRow)}</div>}
+      {!hideCountToggle && (
+        <button type="button" className={styles.count} aria-expanded={item.expanded} aria-label={card.countLabel} onClick={card.onToggleExpand ?? item.onClick}>
+          {!item.expanded && card.sessionIcons.length > 0 ? (
+            <span className={styles.summary} aria-hidden="true">
+              {card.sessionIcons.map((session) => <AgentBrandIcon key={session.id} agentId={session.agentId} size={16} />)}
+            </span>
+          ) : <span>{card.countLabel}</span>}
+          <NavigationIcon name={item.expanded ? "chevronDown" : "chevronRight"} />
+        </button>
+      )}
+      {showSessions && card.items.length > 0 && <div className={styles.sessions}>{card.items.map(renderRow)}</div>}
     </div>
   );
 }

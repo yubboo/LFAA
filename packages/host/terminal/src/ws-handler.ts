@@ -65,8 +65,10 @@ async function attachSession(ws: WebSocket, service: TerminalService, deps: Term
   let unsubscribe: (() => void) | null = null;
 
   const bind = async (cols: number, rows: number) => {
-    const cwd = await deps.resolveCwd(sessionId);
-    const info = service.open({ sessionId, cwd, cols, rows });
+    // CLI 路径同步附着，不经过异步 cwd 解析或可创建普通 shell 的 open。
+    const info = sessionId.startsWith("agent-cli:")
+      ? service.attachExisting(sessionId, cols, rows)
+      : service.open({ sessionId, cwd: await deps.resolveCwd(sessionId), cols, rows });
     opened = true;
     unsubscribe?.();
     unsubscribe = service.subscribe(

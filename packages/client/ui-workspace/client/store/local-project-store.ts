@@ -330,11 +330,25 @@ export class LocalProjectStore {
     return Array.isArray(data.worktrees) ? data.worktrees : [];
   }
 
-  async createWorktree(projectId: string, branch: string, from?: string, expectedBaseCommit?: string): Promise<ProjectWorktreeItem> {
+  async createWorktree(
+    projectId: string,
+    branch: string,
+    from?: string,
+    expectedBaseCommit?: string,
+    extras?: { sparsePaths?: string[]; setupCommand?: string; waitForSetup?: boolean },
+  ): Promise<ProjectWorktreeItem> {
     const response = await fetch("/api/worktrees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId, branch, ...(from?.trim() ? { from: from.trim() } : {}), ...(expectedBaseCommit ? { expectedBaseCommit } : {}) }),
+      body: JSON.stringify({
+        projectId,
+        branch,
+        ...(from?.trim() ? { from: from.trim() } : {}),
+        ...(expectedBaseCommit ? { expectedBaseCommit } : {}),
+        ...(extras?.sparsePaths && extras.sparsePaths.length > 0 ? { sparsePaths: extras.sparsePaths } : {}),
+        ...(extras?.setupCommand?.trim() ? { setupCommand: extras.setupCommand.trim() } : {}),
+        ...(typeof extras?.waitForSetup === "boolean" ? { waitForSetup: extras.waitForSetup } : {}),
+      }),
     });
     const data = await readJsonSafe<{ worktree?: ProjectWorktreeItem }>(response);
     if (!response.ok || !data?.worktree) {

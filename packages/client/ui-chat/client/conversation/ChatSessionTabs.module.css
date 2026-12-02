@@ -190,3 +190,12 @@
   background: var(--color-active);
   color: var(--color-accent);
 }
+
+.terminalError {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--color-danger);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

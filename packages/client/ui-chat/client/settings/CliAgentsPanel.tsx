@@ -13,6 +13,7 @@ import {
   updateCliAgentConfig,
   updateCliAgentsGlobal,
   type CliAgentMode,
+  type CliAgentOpenModePreference,
   type CliAgentSnapshot,
   type CliAgentsOverview,
 } from "./cli-agents-client";
@@ -68,6 +69,14 @@ export function CliAgentsPanel({
   const handleGlobalMode = async (defaultOpenMode: CliAgentMode) => {
     try {
       setOverview(await updateCliAgentsGlobal({ defaultOpenMode }));
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const handleAgentMode = async (agentId: string, openMode: CliAgentOpenModePreference) => {
+    try {
+      setOverview(await updateCliAgentConfig(agentId, { openMode }));
     } catch (error) {
       onNotify(error instanceof Error ? error.message : String(error));
     }
@@ -231,6 +240,24 @@ export function CliAgentsPanel({
                       />
                     </div>
                   </div>
+
+                  {agent.supportsChat && (
+                    <SettingRow
+                      title={isZh ? "打开方式" : "Open mode"}
+                      control={(
+                        <SettingSegmented
+                          value={agent.openModePreference}
+                          label={isZh ? `${agent.name} 打开方式` : `${agent.name} open mode`}
+                          options={[
+                            { value: "inherit", label: isZh ? "跟随默认" : "Default" },
+                            { value: "chat", label: isZh ? "聊天" : "Chat" },
+                            { value: "terminal", label: isZh ? "终端" : "Terminal" },
+                          ]}
+                          onChange={(mode) => void handleAgentMode(agent.id, mode)}
+                        />
+                      )}
+                    />
+                  )}
 
                   {expanded && (
                     <CliAgentAccountEditor

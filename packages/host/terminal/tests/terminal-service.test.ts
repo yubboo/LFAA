@@ -71,3 +71,21 @@ test("TerminalService 拒绝白名单外的 shell 与越界目录", () => {
     service.disposeAll();
   }
 });
+
+test("智能体终端仅附着既有 PTY，退出后不能创建普通 shell", () => {
+  const service = new TerminalService(new Context(), { projectRoot: process.cwd() });
+  const sessionId = "agent-cli:test";
+  try {
+    assert.throws(() => service.attachExisting(sessionId, 80, 24), /已退出或宿主已重启/u);
+    const started = service.openProcess({ sessionId, cwd: process.cwd(), command: process.execPath, args: ["-i"], cols: 80, rows: 24 });
+    const attached = service.attachExisting(sessionId, 100, 30);
+    assert.equal(attached.id, started.id);
+    assert.equal(service.list().length, 1);
+    assert.equal(attached.cols, 100);
+    service.kill(sessionId);
+    assert.throws(() => service.attachExisting(sessionId, 80, 24), /已退出或宿主已重启/u);
+    assert.equal(service.list().length, 0);
+  } finally {
+    service.disposeAll();
+  }
+});

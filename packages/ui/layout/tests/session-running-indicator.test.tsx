@@ -10,6 +10,7 @@ import type { SessionItemDeps } from "../client/navigation/navigation-items";
 
 const { createRecentSidebarItems, createSessionSidebarItem } = await import("../client/navigation/navigation-items");
 const { SidebarSectionList } = await import("../client/panels/SidebarSectionList");
+const { SidebarWorkspaceCard } = await import("../client/panels/SidebarWorkspaceCard");
 
 /** 构造一条会话摘要，仅覆盖侧栏行用到的字段。 */
 function session(id: string, extra: Partial<WorkbenchChatSessionSummary> = {}): WorkbenchChatSessionSummary {
@@ -50,6 +51,32 @@ function deps(chatProvider: WorkbenchChatProvider<ReactNode>): SessionItemDeps {
     onSelectChatSession: () => {},
   };
 }
+
+test("工作区收起显示执行者图标，展开或无图标时显示数量", () => {
+  const item = {
+    id: "workspace", label: "main", icon: "codeReview" as const, onClick: () => {},
+    workspaceCard: {
+      countLabel: "2 个会话",
+      sessionIcons: [{ id: "first", agentId: "cli:codex" }, { id: "second", agentId: "cli:codex" }],
+      items: [],
+    },
+  };
+  const render = (expanded: boolean, sessionIcons = item.workspaceCard.sessionIcons) => renderToStaticMarkup(
+    createElement(SidebarWorkspaceCard, {
+      item: { ...item, expanded, workspaceCard: { ...item.workspaceCard, sessionIcons } },
+      renderRow: () => null,
+    }),
+  );
+
+  const collapsed = render(false);
+  assert.match(collapsed, /aria-expanded="false" aria-label="2 个会话"/u);
+  assert.match(collapsed, /class="summary" aria-hidden="true"/u);
+  const summary = collapsed.match(/<span class="summary"[^>]*>(.*?)<\/span>/u)?.[1] ?? "";
+  assert.equal((summary.match(/viewBox="0 0 24 24"/gu) ?? []).length, 2);
+  assert.doesNotMatch(collapsed, />2 个会话</u);
+  assert.match(render(true), /aria-expanded="true" aria-label="2 个会话"[^>]*><span>2 个会话<\/span>/u);
+  assert.match(render(false, []), /<span>2 个会话<\/span>/u);
+});
 
 test("运行中的会话行使用旋转图标，切走会话不影响状态", () => {
   const item = createSessionSidebarItem(session("s1"), deps(provider(["s1"])));
@@ -204,7 +231,7 @@ test("工作区卡片包含真实会话数量和可折叠会话", () => {
     ariaLabel: "导航",
     groups: [{ id: "projects", title: "项目", items: [{
       id: "workspace", label: "main", icon: "codeReview", expanded: true, mainWorktreeLabel: "主工作树", onClick: () => {},
-      workspaceCard: { countLabel: "1 个会话", items: [{ id: "session", label: "代码检查", icon: "working", onClick: () => {} }] },
+      workspaceCard: { countLabel: "1 个会话", sessionIcons: [], items: [{ id: "session", label: "代码检查", icon: "working", onClick: () => {} }] },
     }] }],
   }));
   assert.match(markup, /data-workspace-card="workspace"/u);
@@ -219,7 +246,7 @@ test("收起工作区时保留数量而不显示会话", () => {
     ariaLabel: "导航",
     groups: [{ id: "projects", title: "项目", items: [{
       id: "workspace", label: "main", icon: "codeReview", expanded: false, onClick: () => {},
-      workspaceCard: { countLabel: "1 个会话", items: [{ id: "session", label: "代码检查", icon: "newChat", onClick: () => {} }] },
+      workspaceCard: { countLabel: "1 个会话", sessionIcons: [], items: [{ id: "session", label: "代码检查", icon: "newChat", onClick: () => {} }] },
     }] }],
   }));
   assert.match(markup, /1 个会话/u);

@@ -1,0 +1,334 @@
+/* 创建工作树弹窗的代理选择器下拉菜单样式：含顶部横向图标条、模型搜索、推理强度档位与终端/聊天双按钮。 */
+/* 关联：packages/client/ui-workspace/client/worktree/WorktreeAgentPicker.tsx；运行环境：浏览器。 */
+
+.dropdownWrap {
+  position: relative;
+}
+
+.dropdownTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  height: 2.3rem;
+  padding: 0 0.72rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.dropdownTrigger:hover {
+  background: var(--color-active);
+}
+
+.dropdownTriggerMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  right: 0;
+  padding: 0.42rem;
+  border-radius: 0.78rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-shell);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  z-index: var(--z-popover, 60);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.agentTabRow {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  overflow-x: auto;
+  padding-bottom: 0.32rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.agentIconTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 1.95rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0.42rem 0.42rem 0 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.hostOptionText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.hostOptionPath {
+  font-size: 0.7rem;
+  color: var(--color-muted);
+  padding-left: 1.28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 0.16rem 0;
+  background: var(--color-line);
+}
+
+.submenuWrap {
+  position: relative;
+}
+
+.submenuPanel {
+  position: absolute;
+  top: -0.35rem;
+  left: calc(100% + 0.4rem);
+  width: 15.5rem;
+  padding: 0.38rem;
+  border-radius: 0.72rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-shell);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  z-index: var(--z-popover, 60);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.submenuItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 0.48rem;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.submenuItem:hover {
+  background: var(--color-active);
+}
+
+.submenuText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.submenuTitle {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.submenuDesc {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.hostDeleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.hostDeleteBtn:hover {
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.agentIconTab:hover {
+  color: var(--color-ink);
+  background: var(--color-active);
+}
+
+.agentIconTabActive {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.55rem;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 1.95rem;
+  padding: 0 0.6rem 0 1.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.45rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.modelList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  max-height: 9.5rem;
+  overflow-y: auto;
+}
+
+.dropdownOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.58rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdownOption:hover,
+.dropdownOptionActive {
+  background: var(--color-active);
+}
+
+.effortRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  padding-top: 0.32rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.effortPills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  flex-wrap: wrap;
+}
+
+.effortBtn {
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 0.38rem;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.effortBtn:hover {
+  color: var(--color-ink);
+  background: var(--color-active);
+}
+
+.effortBtnActive {
+  background: var(--color-active);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.fastBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  height: 1.55rem;
+  padding: 0 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.fastBtnActive {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-active);
+}
+
+.modeSwitchRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.modeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.05rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-ink-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modeBtnActive {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-on-accent);
+}

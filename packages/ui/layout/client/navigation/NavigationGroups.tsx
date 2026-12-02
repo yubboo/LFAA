@@ -20,6 +20,8 @@ import {
   type SessionItemDeps,
 } from "./navigation-items";
 import { NavigationNewChatButton } from "./NavigationNewChatButton";
+import { WorkspaceDetailsModal } from "./WorkspaceDetailsModal";
+import { subscribeWorkspaceDetails, type WorkspaceDetailsTarget } from "./workspace-details-store";
 import { SidebarSectionList, type SidebarGroupConfig } from "../panels/SidebarSectionList";
 import { useNavigationPrefs } from "./use-navigation-prefs";
 import { useSessionWindow } from "./use-session-window";
@@ -100,6 +102,9 @@ export function NavigationGroups({
   });
   const [openToolMenu, setOpenToolMenu] = useState<"projects" | "recent" | null>(null);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
+  const [detailsTarget, setDetailsTarget] = useState<WorkspaceDetailsTarget | null>(null);
+  const [, setDetailsRev] = useState(0);
+  useEffect(() => subscribeWorkspaceDetails(() => setDetailsRev((n) => n + 1)), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const filterTriggerRef = useRef<HTMLButtonElement>(null);
   const recentFilterTriggerRef = useRef<HTMLButtonElement>(null);
@@ -178,6 +183,7 @@ export function NavigationGroups({
     projectProvider,
     onSelectProjectContext,
     onNewChatInProject,
+    onOpenWorkspaceDetails: setDetailsTarget,
     onSelectChatSession,
     attentionLabels: { approval: locale.awaitingApproval, question: locale.awaitingAnswer },
     isProjectExpanded: (rowId) => effectiveProjects[rowId] ?? true,
@@ -364,6 +370,13 @@ export function NavigationGroups({
         onCreated: handleCreated,
         onClose: () => setProjectDialogOpen(false),
       })}
+      <WorkspaceDetailsModal
+        target={detailsTarget}
+        isZh={locale.newChat === "新聊天"}
+        projectSessions={detailsTarget ? chatSessions.filter((s) => s.projectId === detailsTarget.projectId) : []}
+        onClose={() => setDetailsTarget(null)}
+        onSelectSession={onSelectChatSession}
+      />
     </div>
   );
 }

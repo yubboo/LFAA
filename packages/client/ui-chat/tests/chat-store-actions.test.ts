@@ -387,8 +387,8 @@ test("运行动作：Codex 单聊忽略默认 LLM 档案但保留显式 CLI 选�
   try {
     const defaultModelRun = await sendWithProfile("deepseek-flash");
     assert.equal("profileId" in defaultModelRun, false);
-    const explicitCliRun = await sendWithProfile("cli:claude");
-    assert.equal(explicitCliRun.profileId, "cli:claude");
+    const staleCliProfileRun = await sendWithProfile("cli:claude");
+    assert.equal("profileId" in staleCliProfileRun, false);
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.EventSource = originalEventSource;

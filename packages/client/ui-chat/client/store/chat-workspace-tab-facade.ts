@@ -25,6 +25,16 @@ export abstract class ChatWorkspaceTabFacade {
     this.workspaceTabActions.openToolTab(input);
   }
 
+  openAgentTerminalTab(input: {
+    terminalId: string;
+    agentId: string;
+    agentName: string;
+    projectId: string | null;
+    worktree?: ChatSessionWorktree | undefined;
+  }): void {
+    this.workspaceTabActions.openAgentTerminalTab(input);
+  }
+
   openSessionTab(sessionId: string): Promise<void> {
     return this.workspaceTabActions.openSession(sessionId);
   }

@@ -12,10 +12,12 @@ import {
 import type { ChatClientStore } from "../store/chat-store";
 import type { ChatLocaleMessages } from "../locales";
 import { findProfileForProvider, type ModelProviderPreset } from "../models/provider-catalog";
+import { findProviderCliLink, type ProviderCliLink } from "../models/provider-cli-links";
 import { getProviderPlans } from "../models/provider-plans";
 import { ModelProviderGrid } from "../models/ModelProviderGrid";
 import { ModelProviderModal } from "../models/ModelProviderModal";
 import { ProviderAccess } from "../models/Provider-Access";
+import { ProviderCliAccountModal } from "../models/ProviderCliAccountModal";
 import { CliAgentsPanel } from "./CliAgentsPanel";
 import { MemoryPanel } from "./MemoryPanel";
 import styles from "./AgentSettingsView.module.css";
@@ -24,7 +26,8 @@ type SettingsTab = "models" | "cli-agents" | "rules" | "memory";
 // 选择接入和编辑配置互斥。返回目标保存品牌和刚选过的接入方式。
 type ModelDialog =
   | { step: "access"; provider: ModelProviderPreset; previousPresetId?: string }
-  | { step: "configure"; provider: ModelProviderPreset; parentProvider?: ModelProviderPreset };
+  | { step: "configure"; provider: ModelProviderPreset; parentProvider?: ModelProviderPreset }
+  | { step: "cli"; link: ProviderCliLink; parentProvider: ModelProviderPreset };
 
 /** 渲染设置中心的模型、规则和记忆页，通过聊天 Store 读写 Host 数据。 */
 export function AgentSettingsView({
@@ -124,7 +127,8 @@ export function AgentSettingsView({
             activeProfileId={state.activeProfileId}
             onSelectProvider={(provider) => {
               setStatusNote("");
-              setModelDialog(getProviderPlans(provider.id).length > 0
+              const hasAccessChoices = getProviderPlans(provider.id).length > 0 || Boolean(findProviderCliLink(provider.id));
+              setModelDialog(hasAccessChoices
                 ? { step: "access", provider }
                 : { step: "configure", provider });
             }}
@@ -137,7 +141,24 @@ export function AgentSettingsView({
               profiles={state.profiles}
               focusPresetId={modelDialog.previousPresetId}
               onSelect={(preset) => setModelDialog({ step: "configure", provider: preset, parentProvider: modelDialog.provider })}
+              onSelectCli={(link) => setModelDialog({ step: "cli", link, parentProvider: modelDialog.provider })}
               onClose={() => setModelDialog(null)}
+            />
+          )}
+
+          {modelDialog?.step === "cli" && (
+            <ProviderCliAccountModal
+              open
+              isZh={locale.isZh}
+              providerName={locale.isZh ? modelDialog.parentProvider.nameZh : modelDialog.parentProvider.nameEn}
+              link={modelDialog.link}
+              onBack={() => setModelDialog({
+                step: "access",
+                provider: modelDialog.parentProvider,
+                previousPresetId: `cli:${modelDialog.link.cliAgentId}`,
+              })}
+              onClose={() => setModelDialog(null)}
+              onNotify={(msg) => setStatusNote(msg)}
             />
           )}
 

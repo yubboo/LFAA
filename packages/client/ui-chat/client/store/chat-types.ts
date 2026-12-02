@@ -362,6 +362,8 @@ export type ChatWorkspaceTab =
       workspaceKey: string;
       projectId: string | null;
       worktree?: ChatSessionWorktree | undefined;
+      /** CLI 智能体终端拥有独立进程身份，不与普通终端共用。 */
+      agentTerminal?: { terminalId: string; agentId: string; agentName: string } | undefined;
       hasDraft: false;
     };
 

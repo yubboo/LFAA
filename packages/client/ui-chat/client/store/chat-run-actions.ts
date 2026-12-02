@@ -248,10 +248,12 @@ export class ChatRunActions {
 
     const startingMode = source.permissionMode;
     const selectedProfileId = source.activeProfileId;
-    // 单聊绑定的外部 CLI 不受默认 LLM 覆盖；用户显式选择另一个 CLI 时仍按本轮选择执行。
-    const activeProfileId = session.agentId?.startsWith("cli:") && !selectedProfileId.startsWith("cli:")
+    // 单聊以会话成员为准：外部 CLI 会话不传 API 模型 profileId；普通成员也不受历史残留的 cli:* profileId 劫持。
+    const activeProfileId = session.agentId?.startsWith("cli:")
       ? undefined
-      : selectedProfileId;
+      : selectedProfileId.startsWith("cli:")
+        ? undefined
+        : selectedProfileId;
     const runOptions = {
       ...(activeProfileId ? { profileId: activeProfileId } : {}),
       reasoningEffort: source.reasoningLevel,

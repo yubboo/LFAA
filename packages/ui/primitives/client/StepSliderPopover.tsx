@@ -33,6 +33,13 @@ const SLIDER_METEORS: ReadonlyArray<{
 ];
 
 /** 定义离散档位和当前选择，使滑块不依赖具体业务模型。 */
+export interface StepSliderFastToggle {
+  active: boolean;
+  title: string;
+  subtitle?: string;
+  onToggle: () => void;
+}
+
 export interface StepSliderPopoverProps<T extends string = string> {
   options: Array<StepSliderOption<T>>;
   value: T;
@@ -40,6 +47,8 @@ export interface StepSliderPopoverProps<T extends string = string> {
   onSubtitleClick?: () => void;
   resetLabel?: string;
   onReset?: () => void;
+  /** 仅当模型真实支持加速档位（如 Codex priority / Fast）时传入，否则不渲染闪电按钮。 */
+  fastToggle?: StepSliderFastToggle | undefined;
   onChange: (nextValue: T) => void;
 }
 
@@ -51,6 +60,7 @@ export function StepSliderPopover<T extends string = string>({
   onSubtitleClick,
   resetLabel = "重设默认",
   onReset,
+  fastToggle,
   onChange,
 }: StepSliderPopoverProps<T>) {
   const safeIdx = Math.max(
@@ -58,13 +68,8 @@ export function StepSliderPopover<T extends string = string>({
     options.findIndex((item) => item.id === value),
   );
   const current = options[safeIdx] ?? options[0];
-  const maxOption = options[options.length - 1];
-  const fallbackNonMaxOption = options[Math.max(0, options.length - 2)] ?? options[0];
-  const isMax = Boolean(maxOption && current?.id === maxOption.id && options.length > 1);
-  const prevNonMaxRef = useRef<T | null>(null);
-  if (!isMax && current) {
-    prevNonMaxRef.current = current.id;
-  }
+  const isMax = options.length > 1 && safeIdx === options.length - 1;
+  const showMeteors = isMax || Boolean(fastToggle?.active);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragRatio, setDragRatio] = useState<number | null>(null);
@@ -77,8 +82,9 @@ export function StepSliderPopover<T extends string = string>({
     options.length <= 1
       ? "calc(100% - 0.36rem)"
       : `max(1.68rem, calc((100% - 2.04rem) * ${activeRatio / 100} + 1.68rem))`;
-  // 思考强度越低流星越慢（0.55x），最高强度更快（2.00x）；粒子总数恒定为 14 颗，拖拽时不增减闪烁
-  const particleSpeed = 0.55 + Math.pow(activeRatio / 100, 1.3) * 1.45;
+  // 思考强度越低流星越慢（0.55x），最高强度更快（2.00x）；开启真实加速档位时再叠加速度反馈。
+  const baseSpeed = 0.55 + Math.pow(activeRatio / 100, 1.3) * 1.45;
+  const particleSpeed = fastToggle?.active ? baseSpeed * 1.45 : baseSpeed;
 
   const computeDragState = (clientX: number) => {
     const el = trackRef.current;
@@ -101,28 +107,25 @@ export function StepSliderPopover<T extends string = string>({
   return (
     <div className={styles.card}>
       <div className={styles.topBar}>
-        <button
-          type="button"
-          className={`${styles.iconBtn} ${styles.boltBtn} ${isMax ? styles.boltBtnOn : ""}`}
-          aria-pressed={isMax}
-          aria-label={maxOption ? maxOption.label : undefined}
-          title={maxOption ? maxOption.label : undefined}
-          onClick={() => {
-            if (!maxOption) return;
-            if (isMax) {
-              const restoreId =
-                prevNonMaxRef.current && options.some((o) => o.id === prevNonMaxRef.current && o.id !== maxOption.id)
-                  ? prevNonMaxRef.current
-                  : fallbackNonMaxOption?.id;
-              if (restoreId) onChange(restoreId);
-            } else {
-              if (current) prevNonMaxRef.current = current.id;
-              onChange(maxOption.id);
-            }
-          }}
-        >
-          <IconBolt size={15} stroke={isMax ? 2.1 : 1.8} />
-        </button>
+        {fastToggle ? (
+          <div className={styles.boltWrap}>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.boltBtn} ${fastToggle.active ? styles.boltBtnOn : ""}`}
+              aria-pressed={fastToggle.active}
+              aria-label={fastToggle.subtitle ? `${fastToggle.title} · ${fastToggle.subtitle}` : fastToggle.title}
+              onClick={fastToggle.onToggle}
+            >
+              <IconBolt size={15} stroke={fastToggle.active ? 2.1 : 1.8} />
+            </button>
+            <span className={styles.boltTooltip} role="tooltip">
+              <span className={styles.boltTooltipTitle}>{fastToggle.title}</span>
+              {fastToggle.subtitle && <span className={styles.boltTooltipSub}>{fastToggle.subtitle}</span>}
+            </span>
+          </div>
+        ) : (
+          <span className={styles.slotSpacer} aria-hidden="true" />
+        )}
 
         {onSubtitleClick ? (
           <button
@@ -215,7 +218,7 @@ export function StepSliderPopover<T extends string = string>({
         }}
       >
         <div className={styles.fill} style={{ width: fillWidth }} data-particle-speed={particleSpeed.toFixed(2)}>
-          {isMax && SLIDER_METEORS.slice(0, 14).map((m, idx) => (
+          {showMeteors && SLIDER_METEORS.slice(0, 14).map((m, idx) => (
             <span
               key={idx}
               className={styles.particle}

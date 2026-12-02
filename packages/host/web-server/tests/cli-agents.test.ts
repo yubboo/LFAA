@@ -1,14 +1,61 @@
 // 验证官方 CLI 代理配置存储、本地隔离账户环境变量注入与 Claude 流式 JSON 解析。
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CliAgentsStore } from "../src/cli-agents/store";
+import { parseAgyModelsOutput, parseCodexModelListResult } from "../src/cli-agents/models";
 import { extractClaudeJsonLine, splitExtraArgs } from "../src/cli-agents/runner";
+import { createCliAgentsHandler } from "../src/handlers/handlers-cli-agents";
 
 describe("CLI agents store & streaming parsers", () => {
+  it("inherits the global mode, preserves overrides and never opens terminal-only agents as chat", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "lfaa-cli-mode-"));
+    try {
+      const configPath = join(tempRoot, "cli-agents.json");
+      // 旧数据无法区分自动默认和显式选择，按保存值保留。
+      await writeFile(configPath, JSON.stringify({ version: 1, defaultOpenMode: "terminal", agents: {
+        codex: { enabled: true, openMode: "chat", extraArgs: "", activeAccountId: null, accounts: [] },
+      } }));
+      const store = new CliAgentsStore({ configPath });
+      let overview = await store.getOverview();
+      assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openModePreference, "chat");
+      assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openMode, "chat");
+      assert.equal(overview.agents.find((agent) => agent.id === "claude")?.openModePreference, "inherit");
+      assert.equal(overview.agents.find((agent) => agent.id === "claude")?.openMode, "terminal");
+
+      overview = await store.updateAgent("codex", { openMode: "inherit" });
+      assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openMode, "terminal");
+      overview = await store.updateGlobal({ defaultOpenMode: "chat" });
+      assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openMode, "chat");
+      assert.equal(overview.agents.find((agent) => agent.id === "opencode")?.openMode, "terminal");
+
+      overview = await store.updateAgent("codex", { openMode: "terminal" });
+      assert.equal(overview.agents.find((agent) => agent.id === "codex")?.openModePreference, "terminal");
+      assert.equal((await new CliAgentsStore({ configPath }).getOverview()).agents.find((agent) => agent.id === "codex")?.openMode, "terminal");
+
+      // 设置页通过 HTTP 清除单项覆盖后，必须重新继承全局值。
+      const request = {
+        method: "PATCH", url: "/api/cli-agents/codex",
+        async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ openMode: "inherit" })); },
+      } as unknown as IncomingMessage;
+      let responseBody = "";
+      const response = {
+        statusCode: 200, setHeader() {}, end(body: string) { responseBody = body; },
+      } as unknown as ServerResponse;
+      assert.equal(await createCliAgentsHandler(store)(request, response), true);
+      assert.equal(response.statusCode, 200);
+      const result = JSON.parse(responseBody) as { agents: { id: string; openMode: string; openModePreference: string }[] };
+      assert.equal(result.agents.find((agent) => agent.id === "codex")?.openModePreference, "inherit");
+      assert.equal(result.agents.find((agent) => agent.id === "codex")?.openMode, "chat");
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true });
+    }
+  });
+
   it("persists agent settings and isolates local account homes with env overlays", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "lfaa-cli-agents-"));
     try {
@@ -22,10 +69,19 @@ describe("CLI agents store & streaming parsers", () => {
       assert.ok(initial.agents.some((a) => a.id === "claude" && a.accountEnvVar === "CLAUDE_CONFIG_DIR"));
       assert.ok(initial.agents.some((a) => a.id === "agy"));
 
-      const enabled = await store.updateAgent("codex", { enabled: true, extraArgs: "--model o3" });
+      const enabled = await store.updateAgent("codex", {
+        enabled: true,
+        extraArgs: "--model o3",
+        selectedModel: "gpt-6.2-sol",
+        selectedReasoningEffort: "ultra",
+        selectedServiceTier: "priority",
+      });
       const codexAfterEnable = enabled.agents.find((a) => a.id === "codex");
       assert.equal(codexAfterEnable?.enabled, true);
       assert.equal(codexAfterEnable?.extraArgs, "--model o3");
+      assert.equal(codexAfterEnable?.selectedModel, "gpt-6.2-sol");
+      assert.equal(codexAfterEnable?.selectedReasoningEffort, "ultra");
+      assert.equal(codexAfterEnable?.selectedServiceTier, "priority");
 
       // 默认复用系统登录时，不注入 CODEX_HOME 覆盖。
       const sysExec = await store.resolveAgentExecution("codex");
@@ -62,5 +118,57 @@ describe("CLI agents store & streaming parsers", () => {
       extractClaudeJsonLine(JSON.stringify({ type: "result", is_error: true, result: "auth required" })),
       { error: "auth required" },
     );
+  });
+
+  it("parses Codex app-server model/list and agy models outputs", () => {
+    const codexModels = parseCodexModelListResult({
+      data: [
+        {
+          id: "gpt-6.2-sol",
+          displayName: "GPT-6.2-Sol",
+          description: "Fast coding model",
+          hidden: false,
+          isDefault: true,
+          defaultReasoningEffort: "low",
+          supportedReasoningEfforts: [{ reasoningEffort: "low" }, { reasoningEffort: "xhigh" }, { reasoningEffort: "ultra" }],
+          serviceTiers: [{ id: "priority", name: "Fast", description: "2x speed, increased usage" }],
+        },
+        {
+          id: "internal-hidden",
+          displayName: "Hidden",
+          hidden: true,
+        },
+      ],
+    });
+    assert.equal(codexModels.length, 1);
+    assert.equal(codexModels[0]?.id, "gpt-6.2-sol");
+    assert.equal(codexModels[0]?.isDefault, true);
+    assert.deepEqual(codexModels[0]?.reasoningEfforts, ["low", "xhigh", "ultra"]);
+    assert.deepEqual(codexModels[0]?.serviceTiers, [{ id: "priority", name: "Fast", description: "2x speed, increased usage" }]);
+
+    const agyModels = parseAgyModelsOutput(
+      [
+        "Fetching available models...",
+        "gemini-4-neon-high\tGemini 4 Neon (High)",
+        "gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)",
+        "gemini-4-neon-medium\tGemini 4 Neon (Medium)",
+        "gemini-4-neon-low\tGemini 4 Neon (Low)",
+        "gemini-pro-orchestrator\tOrchestrator (Carbon)",
+      ].join("\n"),
+    );
+    assert.deepEqual(agyModels, [
+      {
+        id: "gemini-4-neon",
+        displayName: "Gemini 4 Neon",
+        reasoningEfforts: ["low", "medium", "high", "xhigh"],
+        defaultReasoningEffort: "medium",
+      },
+      {
+        id: "gemini-pro-orchestrator",
+        displayName: "Orchestrator (Carbon)",
+        reasoningEfforts: ["low", "medium", "high", "xhigh"],
+        defaultReasoningEffort: "medium",
+      },
+    ]);
   });
 });

@@ -20,9 +20,9 @@ export function WorkspaceToolPane({
   contextSessionId?: string | undefined;
   isZh: boolean;
 }) {
-  const surfaceSessionId = contextSessionId || tab.workspaceKey || "default";
+  const surfaceSessionId = tab.agentTerminal?.terminalId || contextSessionId || tab.workspaceKey || "default";
   const label = tab.contentType === "terminal"
-    ? (isZh ? "工作区终端" : "Workspace terminal")
+    ? (tab.agentTerminal?.agentName ?? (isZh ? "工作区终端" : "Workspace terminal"))
     : tab.contentType === "diff"
       ? (isZh ? "工作区代码审查" : "Workspace diff review")
       : (isZh ? "工作区浏览器" : "Workspace browser");

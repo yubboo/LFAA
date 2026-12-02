@@ -20,7 +20,7 @@ import { ComposerRightActions } from "./ComposerRightActions";
 import { PermissionModePicker } from "./PermissionModePicker";
 import { SessionModeBar } from "./SessionModeBar";
 import { ModelReasoningPicker } from "../models/ModelReasoningPicker";
-import { SessionMembersPicker, type SessionTeamSelection, type TeamMemberOption } from "./SessionMembersPicker";
+import type { SessionTeamSelection, TeamMemberOption } from "./SessionMembersPicker";
 import composerStyles from "../conversation/ChatWorkspace.composer.module.css";
 import capStyles from "./ComposerCapabilityPanel.module.css";
 
@@ -237,19 +237,17 @@ export function ComposerBottomBar({
       <div className={composerStyles.rightCluster}>
         {selectedMediaKind === "image" && <MediaStylePicker isZh={locale.isZh} value={mediaStyle} onChange={onMediaStyleChange} />}
         {selectedMediaKind === "image" && <MediaRatioPicker isZh={locale.isZh} value={mediaRatio} onChange={onMediaRatioChange} />}
-        <SessionMembersPicker
-          isZh={locale.isZh}
-          options={agentOptions}
-          selectedIds={sessionTeam.agentIds}
-          memberRoles={sessionTeam.memberRoles}
-          disabled={isRunning}
-          onApply={(next) => void onSetSessionTeam(next).catch((error: unknown) => onNotice(error instanceof Error ? error.message : String(error)))}
-        />
         <ModelReasoningPicker
           isZh={locale.isZh}
           profiles={state.profiles}
           activeProfileId={state.activeProfileId}
-          cliOverride={sessionTeam.agentIds.length < 2 && state.activeProfileId.startsWith("cli:")}
+          agentOptions={agentOptions}
+          activeAgentId={sessionTeam.agentIds[0] || "xiaoyu"}
+          disabled={isRunning}
+          onSelectAgent={(agentId) => {
+            void onSetSessionTeam({ agentIds: [agentId], memberRoles: {} })
+              .catch((error: unknown) => onNotice(error instanceof Error ? error.message : String(error)));
+          }}
           reasoningLevel={state.reasoningLevel}
           compact={!isWorkMode}
           onSelectProfile={(profileId) => void store.setActiveProfile(profileId)}

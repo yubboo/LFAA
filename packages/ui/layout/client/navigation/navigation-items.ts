@@ -7,6 +7,7 @@ import type {
 } from "../../contract/index";
 import type { LocalProject, NavigationView, RecentItem, WorkspaceMode } from "./navigation";
 import type { SessionListControl } from "./session-list-paging";
+import { readWorkspaceDetails, type WorkspaceDetailsTarget } from "./workspace-details-store";
 import type { SidebarItemConfig } from "../panels/SidebarSectionList";
 import { formatSessionExecutorBadge, formatWorktreeStatusHint, orderSessionsWithLineage, rollupWorkspaceCardStatus } from "./workspace-card-helpers";
 
@@ -66,6 +67,7 @@ export interface ProjectItemDeps {
   worktreeUnavailableLabel?: string;
   worktreesLoadFailedLabel?: string;
   newChatLabel?: string;
+  onOpenWorkspaceDetails?: ((target: WorkspaceDetailsTarget) => void) | undefined;
   /** 项目行下子会话的显示条数；省略时不截断。 */
   sessionVisibleCount?: ((rowId: string, total: number) => number) | undefined;
   /** 项目行末尾的展开/收起控件；会话数不超过一批时返回 null。 */
@@ -322,9 +324,10 @@ export function createProjectWithChatItems(
                 ? { dirtyCount: treeState.mainDirtyCount }
                 : undefined,
             );
+        const customLabel = readWorkspaceDetails(workspaceKey).displayName || group.label;
         return {
             id: workspaceRowId,
-            label: unavailable ? `${group.label} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : group.label,
+            label: unavailable ? `${customLabel} · ${deps.worktreeUnavailableLabel ?? "工作树不可用"}` : customLabel,
             icon: cardStatus.working ? "working" : "codeReview",
             ...(worktreeHint ? { trailingHint: worktreeHint } : {}),
             ...(collapsedAttention ? {
@@ -335,10 +338,14 @@ export function createProjectWithChatItems(
             ...(!group.worktree && treeState.mainBranch?.trim() ? { mainWorktreeLabel: deps.mainWorktreeLabel ?? "主工作树" } : {}),
             workspaceCard: {
               countLabel: (deps.workspaceSessionCountLabel ?? "{count} 个会话").replace("{count}", String(group.sessions.length)),
+              sessionCount: group.sessions.length,
+              // 折叠摘要来自全部真实会话而非分页窗口；草稿尚未确定执行者。
+              sessionIcons: group.sessions.filter((session) => !session.draft).slice(0, 8)
+                .map((session) => ({ id: session.id, agentId: session.agentId || "xiaoyu" })),
               active: cardActive,
               onToggleExpand: () => deps.onToggleProjectExpanded(workspaceRowId),
               items: [
-                ...(open ? orderSessionsWithLineage(visible).map(({ session, isChild }) => {
+                ...(open || group.sessions.length === 1 ? orderSessionsWithLineage(visible).map(({ session, isChild }) => {
                   const item = createSessionSidebarItem(session, deps, {
                     idPrefix: `${workspaceRowId}:`,
                     groupId: groupKey,
@@ -364,6 +371,9 @@ export function createProjectWithChatItems(
             ...(group.worktree && deps.projectProvider?.renderWorktreeRowActions ? {
               actions: deps.projectProvider.renderWorktreeRowActions({ project, worktree: group.worktree }),
             } : {}),
+            onDoubleClick: () => deps.onOpenWorkspaceDetails?.({
+              workspaceKey, projectId: project.id, projectName: project.name, branchLabel: group.label, path: group.worktree?.path ?? project.rootPath ?? "",
+            }),
             onClick: () => {
               if (!unavailable && deps.chatProvider?.activateWorkspace) {
                 deps.onRowActivate(groupKey);

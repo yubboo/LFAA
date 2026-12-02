@@ -47,3 +47,4 @@ export function FileTypeIcon({
 
 export { resolveFileGlyph, resolveFolderGlyph } from "../contract/index";
 export { AgentBrandIcon, normalizeAgentIconId, type AgentBrandIconProps } from "./agent-brand-icons";
+export { ProviderBrandIcon, type ProviderBrandIconProps } from "./provider-brand-icons";

@@ -5,17 +5,9 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { type Context, Service } from "@deepseek-ai/cordis";
 import "@lfaa/workspace";
-import type {
-  CreateWorktreeInput,
-  RemoveWorktreeOptions,
-  WorktreeInspection,
-  WorktreeInspectionEntry,
-  WorktreeMergePreview,
-  WorktreeRecord,
-  WorktreeRepositoryInfo,
-  WorktreeStatus,
-} from "../contract";
+import type { CreateWorktreeInput, RemoveWorktreeOptions, WorktreeInspection, WorktreeInspectionEntry, WorktreeMergePreview, WorktreeRecord, WorktreeRepositoryInfo, WorktreeStatus } from "../contract";
 import { firstLine, hardenedGitArgs, listFilterConfigKeys, readGitReferences, runGit } from "./git-command";
+import { applySparseCheckout, normalizeSparsePaths, runWorktreeSetupCommand } from "./worktree-post-create";
 import { WorktreeStore } from "./store";
 
 const DEFAULT_STORE_PATH = join(homedir(), ".lfaa", "worktrees.json");
@@ -143,11 +135,13 @@ export class WorktreeService extends Service {
     await mkdir(dirname(targetPath), { recursive: true });
 
     const filterKeys = await listFilterConfigKeys(repositoryRoot);
+    const sparsePaths = normalizeSparsePaths(input.sparsePaths);
+    const addArgs = sparsePaths.length > 0
+      ? ["worktree", "add", "--no-checkout", "-b", branch, targetPath, baseCommit]
+      : ["worktree", "add", "-b", branch, targetPath, baseCommit];
     try {
-      await runGit(repositoryRoot, hardenedGitArgs(
-        ["worktree", "add", "-b", branch, targetPath, baseCommit],
-        filterKeys,
-      ), { timeoutMs: 60_000 });
+      await runGit(repositoryRoot, hardenedGitArgs(addArgs, filterKeys), { timeoutMs: 60_000 });
+      if (sparsePaths.length > 0) await applySparseCheckout(targetPath, sparsePaths, filterKeys);
     } catch (error) {
       await this.cleanupFailedCreate(repositoryRoot, targetPath, branch);
       throw new Error(`创建工作树失败：${firstLine(error)}`);
@@ -169,6 +163,9 @@ export class WorktreeService extends Service {
       // 索引写不进去时回收本次创建，避免留下看不见的孤儿工作树。
       await this.cleanupFailedCreate(repositoryRoot, targetPath, branch);
       throw new Error(`保存工作树记录失败：${firstLine(error)}`);
+    }
+    if (input.setupCommand?.trim()) {
+      await runWorktreeSetupCommand(targetPath, input.setupCommand, Boolean(input.waitForSetup));
     }
     return this.toStatus(record);
   }

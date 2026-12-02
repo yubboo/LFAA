@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { collectPackages, lockfilesMatch } from "./ensure-dependencies.mjs";
+import { formatBrokenLinksReport, supportsAnsiColor } from "./ensure-dependencies-format.mjs";
 
 // 在临时 workspace 中验证一级显式包与分组内二级包都会被识别。
 test("workspace scan includes package manifests at both allowed depths", async () => {
@@ -73,4 +74,22 @@ test("lockfile comparison detects a changed resolution", async () => {
 // 编辑器给锁文件写 BOM 时不应影响语义比较。
 test("lockfile comparison ignores a UTF-8 BOM", async () => {
   assert.equal(await lockfilesMatch("\uFEFFlockfileVersion: '9.0'\n", "lockfileVersion: '9.0'\n"), true);
+});
+
+// 缺失链接过多时默认折叠为紧凑摘要，verbose 模式才展开全部明细。
+test("broken links report collapses long lists by default and respects NO_COLOR", () => {
+  const broken = Array.from({ length: 7 }, (_, i) => ({
+    path: `packages/core/pkg-${i + 1}`,
+    names: ["dep-a", "dep-b", "dep-c", "dep-d"],
+  }));
+  const compact = formatBrokenLinksReport(broken, { color: false, maxPreview: 3 });
+  assert.match(compact, /7 个工作区包缺少依赖链接/);
+  assert.match(compact, /共 28 项/);
+  assert.match(compact, /另有 4 个包/);
+  assert.doesNotMatch(compact, /pkg-7/);
+
+  const full = formatBrokenLinksReport(broken, { color: false, verbose: true });
+  assert.match(full, /pkg-7/);
+  assert.equal(supportsAnsiColor({ NO_COLOR: "1" }, true), false);
+  assert.equal(supportsAnsiColor({ FORCE_COLOR: "1" }, false), true);
 });

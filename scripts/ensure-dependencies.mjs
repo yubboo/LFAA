@@ -9,6 +9,8 @@ import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 // 从当前脚本地址定位仓库根目录。
 import { fileURLToPath } from "node:url";
+// 终端彩色输出与缺失链接摘要折叠。
+import { formatBrokenLinksReport, formatStatusLine } from "./ensure-dependencies-format.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const rootManifestPath = resolve(repositoryRoot, "package.json");
@@ -297,7 +299,8 @@ async function inspectInstallState() {
 
   // 链接缺失优先于后面的状态比对处理：安装阶段会先清掉对应 node_modules 再让 pnpm 重建。
   if (brokenLinks.length > 0) {
-    const summary = brokenLinks.map((item) => `${item.path} 缺少依赖链接 ${item.names.join("、")}`).join("；");
+    const totalLinks = brokenLinks.reduce((sum, item) => sum + item.names.length, 0);
+    const summary = `${brokenLinks.length} 个工作区包缺少依赖链接（共 ${totalLinks} 项）`;
     return { ready: false, reason: summary, brokenLinks };
   }
 
@@ -398,20 +401,19 @@ async function runPnpmInstall(firstRun, brokenLinks = []) {
   const rootBroken = brokenLinks.some((item) => item.path === ".");
   const projectBroken = brokenLinks.filter((item) => item.path !== ".");
   if (rootBroken) {
-    console.info("根工程的依赖链接缺失，正在整体重建 node_modules（复用本地缓存，不会重新下载已缓存的包）……");
+    console.info(formatStatusLine("info", "根工程的依赖链接缺失，正在整体重建 node_modules（复用本地缓存）……"));
     rmSync(resolve(repositoryRoot, "node_modules"), { recursive: true, force: true });
   } else if (projectBroken.length > 0) {
-    const names = projectBroken.map((item) => item.path).join("、");
-    console.info(`检测到 ${names} 缺少依赖链接，正在清掉对应 node_modules 让 pnpm 重建（不会重新下载已缓存的包）……`);
+    console.info(formatStatusLine("info", `正在清理 ${projectBroken.length} 个工作区包的旧 node_modules 并从本地缓存重建链接……`));
   }
   for (const item of projectBroken) {
     rmSync(resolve(item.folder, "node_modules"), { recursive: true, force: true });
   }
 
   cleanStaleTempDirs();
-  console.info(firstRun
+  console.info(formatStatusLine("info", firstRun
     ? "首次运行：开始安装全部依赖（已下载过的包会直接复用本地缓存）……"
-    : "检测到依赖有变化：开始增量安装（只下载本地缓存里还没有的包）……");
+    : "开始增量安装依赖（只下载本地缓存里还没有的包）……"));
   const result = await invokePnpm(["install", "--prefer-offline"]);
 
   if (result.error) {
@@ -435,6 +437,7 @@ async function runPnpmInstall(firstRun, brokenLinks = []) {
 // 执行预检；需要补装时安装并复查，全部通过后才允许菜单启动 Web。
 async function main() {
   const checkOnly = process.argv.includes("--check-only");
+  const verbose = process.argv.includes("--verbose");
   let state;
   try {
     state = await inspectInstallState();
@@ -444,27 +447,35 @@ async function main() {
 
   if (state.ready) {
     if (!state.serializationOnly) {
-      console.info("依赖已安装且与工作区一致，跳过安装。");
+      console.info(formatStatusLine("ok", "依赖已安装且与工作区一致，跳过安装。"));
       return;
     }
     // 只差序列化顺序：check-only 只报告不落盘，正常启动回写成规范顺序，免得启动器放行而门禁一直红。
     if (checkOnly) {
-      console.info("依赖已安装且与工作区一致；pnpm-lock.yaml 与安装副本仅排列顺序不同（依赖内容一致）。");
+      console.info(formatStatusLine("ok", "依赖已安装且与工作区一致；pnpm-lock.yaml 与安装副本仅排列顺序不同（依赖内容一致）。"));
       return;
     }
-    console.info(await alignLockfileSerialization()
+    console.info(formatStatusLine("ok", await alignLockfileSerialization()
       ? "依赖已安装且与工作区一致；已把 pnpm-lock.yaml 回写成 pnpm 的规范顺序（依赖内容未变）。"
-      : "依赖已安装且与工作区一致；pnpm-lock.yaml 与安装副本仅排列顺序不同，可忽略。");
+      : "依赖已安装且与工作区一致；pnpm-lock.yaml 与安装副本仅排列顺序不同，可忽略。"));
     return;
   }
 
   if (checkOnly) {
-    console.error(`依赖尚未就绪：${state.reason}`);
+    if (state.brokenLinks?.length) {
+      console.error(formatBrokenLinksReport(state.brokenLinks, { verbose }));
+    } else {
+      console.error(formatStatusLine("error", `依赖尚未就绪：${state.reason}`));
+    }
     process.exitCode = 2;
     return;
   }
 
-  console.info(`依赖检查发现需要处理的项目：${state.reason}`);
+  if (state.brokenLinks?.length) {
+    console.info(formatBrokenLinksReport(state.brokenLinks, { verbose }));
+  } else {
+    console.info(formatStatusLine("warn", `依赖检查发现需要处理的项目：${state.reason}`));
+  }
   let exitCode = await runPnpmInstall(state.firstRun === true, state.brokenLinks);
   if (exitCode !== 0) {
     process.exitCode = exitCode;
@@ -474,7 +485,7 @@ async function main() {
   let installedState = await inspectInstallState();
   // 首轮安装可能被新增依赖/锁文件变动先行处理，链接仍缺时按工程重建后再装一次。
   if (!installedState.ready && installedState.brokenLinks?.length) {
-    console.info(`安装后仍有 ${installedState.brokenLinks.length} 个工程缺少依赖链接，正在重建后重试……`);
+    console.info(formatStatusLine("warn", `安装后仍有 ${installedState.brokenLinks.length} 个工程缺少依赖链接，正在重建后重试……`));
     exitCode = await runPnpmInstall(false, installedState.brokenLinks);
     if (exitCode !== 0) {
       process.exitCode = exitCode;
@@ -483,11 +494,11 @@ async function main() {
     installedState = await inspectInstallState();
   }
   if (!installedState.ready) {
-    console.error(`安装后依赖状态仍不完整：${installedState.reason}`);
+    console.error(formatStatusLine("error", `安装后依赖状态仍不完整：${installedState.reason}`));
     process.exitCode = 1;
     return;
   }
-  console.info("缺失或新增的依赖已安装完成。");
+  console.info(formatStatusLine("ok", "缺失或新增的依赖已安装完成。"));
 }
 
 // 捕获预检入口未处理的异常并转换为失败退出码。

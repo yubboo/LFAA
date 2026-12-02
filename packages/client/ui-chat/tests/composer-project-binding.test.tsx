@@ -121,18 +121,18 @@ function renderComposerHtml(options: {
   }));
 }
 
-test("单聊显式选择 CLI 时区分会话成员与本轮 CLI 来源", () => {
+test("选中内置成员时，底栏合并为单一 Agent 品牌图标入口，不被历史残留 cli:* 劫持", () => {
   const html = renderComposerHtml({ mode: "codex", activeProjectId: null, activeProfileId: "cli:codex" });
-  assert.match(html, /会话成员：小鱼/u);
-  assert.match(html, /本轮 CLI：codex/u);
-  assert.doesNotMatch(html, /模型配置：codex/u);
+  assert.match(html, /aria-label="切换 Agent 与模型：小鱼"/u);
+  assert.match(html, /aria-description="未配置模型"/u);
+  assert.doesNotMatch(html, /会话成员：/u);
 });
 
-test("群聊不会把独立执行配置误称为本轮 CLI", () => {
-  const html = renderComposerHtml({ mode: "codex", activeProjectId: null, activeProfileId: "cli:codex", memberIds: ["xiaoyu", "cli:codex"] });
-  assert.match(html, /会话成员：/u);
-  assert.match(html, /执行配置 CLI：codex/u);
-  assert.doesNotMatch(html, /本轮 CLI：/u);
+test("选中外部 CLI 成员时，底栏单一图标切到该 CLI 专属模型视图", () => {
+  const html = renderComposerHtml({ mode: "codex", activeProjectId: null, activeProfileId: "p-deepseek", memberIds: ["cli:codex"] });
+  assert.match(html, /aria-label="切换 Agent 与模型：Codex"/u);
+  assert.match(html, /aria-description="Codex 默认"/u);
+  assert.doesNotMatch(html, /会话成员：/u);
 });
 
 test("工作模式绑定项目空会话：项目与模式在头行，+ 留在工具行且不再单列素材库按钮", () => {

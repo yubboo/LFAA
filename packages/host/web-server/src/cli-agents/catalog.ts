@@ -1,7 +1,10 @@
 // 官方外部 CLI 代理目录与公共类型定义：供本机探测、账户隔离、终端启动与聊天后端路由共用。
 // 关联：packages/host/web-server/src/cli-agents/；运行环境：Node Host。
+import type { AntigravityAuthConfig, AntigravityAuthSnapshot } from "./antigravity-auth";
 
 export type CliAgentMode = "chat" | "terminal";
+/** 单个智能体可覆盖全局默认，或选择跟随默认值。 */
+export type CliAgentOpenModePreference = CliAgentMode | "inherit";
 
 export interface CliAgentAccount {
   id: string;
@@ -13,11 +16,45 @@ export interface CliAgentAccount {
 
 export interface CliAgentUserConfig {
   enabled: boolean;
-  openMode: CliAgentMode;
+  openMode: CliAgentOpenModePreference;
   extraArgs: string;
+  /** 空字符串或 null 表示跟随该 CLI 自身默认模型；非空为显式选中的模型 ID。 */
+  selectedModel?: string | null;
+  /** 空字符串或 null 表示跟随该 CLI/模型默认推理强度；非空为显式选中的强度档位（如 low/medium/high/xhigh/max/ultra）。 */
+  selectedReasoningEffort?: string | null;
+  /** 空字符串或 null 表示标准速度档；非空为加速服务档（如 Codex 的 priority）。 */
+  selectedServiceTier?: string | null;
   /** 空字符串或 null 表示复用系统默认登录；非空为受管账户 id。 */
   activeAccountId: string | null;
   accounts: CliAgentAccount[];
+  /** Antigravity 专属的 4 种登录方式与 GCP/API Key 配置（服务端持久化）。 */
+  antigravityAuth?: AntigravityAuthConfig;
+}
+
+export interface CliAgentServiceTier {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+export interface CliAgentModelOption {
+  id: string;
+  displayName: string;
+  description?: string;
+  isDefault?: boolean;
+  reasoningEfforts?: string[];
+  defaultReasoningEffort?: string | null;
+  serviceTiers?: CliAgentServiceTier[];
+}
+
+export interface CliAgentModelsResult {
+  agentId: string;
+  source: "live" | "builtin";
+  models: CliAgentModelOption[];
+  selectedModel: string | null;
+  selectedReasoningEffort: string | null;
+  selectedServiceTier: string | null;
+  fetchedAt: number;
 }
 
 export interface CliAgentDefinition {
@@ -48,6 +85,8 @@ export interface CliAgentDetection {
   version: string | null;
   /** 是否检测到系统默认登录凭证文件（只读判定，不读取密钥内容）。 */
   systemLoginDetected: boolean;
+  /** 可选：只读提取的非敏感账号展示标签（如邮箱），不暴露任何密钥。 */
+  systemAccountLabel?: string | null;
   checkedAt: number;
 }
 
@@ -69,11 +108,20 @@ export interface CliAgentSnapshot {
   binaryPath: string | null;
   version: string | null;
   systemLoginDetected: boolean;
+  systemAccountLabel: string | null;
   enabled: boolean;
+  /** 解析全局默认和单项覆盖后的实际打开方式。 */
   openMode: CliAgentMode;
+  /** 单项的原始偏好，供设置页区分继承与覆盖。 */
+  openModePreference: CliAgentOpenModePreference;
   extraArgs: string;
+  selectedModel: string | null;
+  selectedReasoningEffort: string | null;
+  selectedServiceTier: string | null;
   activeAccountId: string | null;
   accounts: CliAgentAccount[];
+  /** Antigravity 专属的 4 种登录方式脱敏快照。 */
+  antigravityAuth?: AntigravityAuthSnapshot;
 }
 
 export interface CliAgentsOverview {
@@ -116,11 +164,10 @@ export const CLI_AGENT_CATALOG: readonly CliAgentDefinition[] = [
     name: "Antigravity",
     vendor: "Google",
     binary: "agy",
-    descriptionZh: "Google Antigravity 官方 CLI，复用本机 Google AI 套餐登录上下文。",
-    descriptionEn: "Google Antigravity CLI reusing your local Google AI subscription context.",
+    descriptionZh: "Google Antigravity 官方 CLI，通过系统凭据管理器共用本机 Google 账户。",
+    descriptionEn: "Google Antigravity CLI sharing your local Google account via OS credential manager.",
     supportsChat: true,
-    accountEnvVar: "AGY_HOME",
-    loginCommand: "agy auth login",
+    loginCommand: "agy acp --login",
     terminalCommand: "agy",
     installHint: "安装 Antigravity CLI 并确保 agy 在 PATH 中",
     docsUrl: "https://antigravity.google",

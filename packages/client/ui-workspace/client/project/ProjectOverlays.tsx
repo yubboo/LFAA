@@ -175,8 +175,9 @@ export function ProjectOverlays({
           key={worktreeProject.id}
           locale={locale}
           project={worktreeProject}
+          projects={projects}
           store={projectStore}
-          onCreated={(worktree) => onStartWorktreeChat(worktreeProject, worktree)}
+          onCreated={(targetProject, worktree) => onStartWorktreeChat(targetProject, worktree)}
           onClose={menuStore.closeWorktree}
         />
       )}

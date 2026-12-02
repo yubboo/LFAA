@@ -21,6 +21,12 @@ export interface CreateWorktreeInput {
   from?: string;
   /** 如用户已看到起点提交，变更时拒绝创建，避免悄悄使用新基线。 */
   expectedBaseCommit?: string;
+  /** 可选 Git sparse-checkout cone 目录列表；为空则完整检出。 */
+  sparsePaths?: string[];
+  /** 可选创建后在工作树目录中执行的设置脚本（如 pnpm install）。 */
+  setupCommand?: string;
+  /** 为 true 时等待设置命令执行完成后再返回；否则后台运行。 */
+  waitForSetup?: boolean;
 }
 
 /** 创建前展示仓库当前提交和本地分支；目录在创建时才分配唯一名称。 */

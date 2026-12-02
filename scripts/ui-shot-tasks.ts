@@ -74,6 +74,9 @@ export const TASKS: ShotTask[] = [
   { name: "unified-workspace-light", group: "app", description: "项目、工作树与会话联动（浅色）", theme: "light", fixture: "workspace" },
   { name: "unified-workspace-narrow", group: "app", description: "项目、工作树与会话联动（窄屏）", theme: "dark", fixture: "workspace", width: 1024, height: 768 },
   { name: "unified-workspace-mobile", group: "app", description: "统一工作空间（手机）", theme: "light", fixture: "workspace", width: 390, height: 844 },
+  { name: "workspace-collapsed-dark", group: "app", description: "工作区会话收起摘要（深色）", theme: "dark", fixture: "workspace", steps: [{ click: '[data-workspace-card] button[aria-label="2 个会话"]' }] },
+  { name: "workspace-collapsed-light", group: "app", description: "工作区会话收起摘要（浅色）", theme: "light", fixture: "workspace", steps: [{ click: '[data-workspace-card] button[aria-label="2 个会话"]' }] },
+  { name: "workspace-collapsed-narrow", group: "app", description: "工作区会话收起摘要（窄屏）", theme: "dark", fixture: "workspace", width: 1024, height: 768, steps: [{ click: '[data-workspace-card] button[aria-label="2 个会话"]' }] },
   { name: "unified-worktree-dialog-dark", group: "app", description: "新建工作树弹窗（深色）", theme: "dark", fixture: "workspace", steps: [
     { hover: "text=示例项目" }, { click: '[data-project-more="shot-workspace-project"]' },
     { click: '[role="menuitem"]:has-text("新建工作树会话")' }, { wait: 500 },
@@ -548,6 +551,15 @@ export const TASKS: ShotTask[] = [
   // 设置中心弹窗：外观、常规、模型、Git、代码审查、手机布局。
   settingsTask("settings-appearance-light", "设置中心 · 外观（浅色）", [{ clickText: "外观" }, { wait: 800 }], { theme: "light" }),
   settingsTask("settings-appearance-dark", "设置中心 · 外观（深色）", [{ clickText: "外观" }, { wait: 800 }], { theme: "dark" }),
+  settingsTask("settings-cli-modes-dark", "设置中心 · 智能体打开方式（深色）", [
+    { clickText: "模型与规则" }, { clickText: "CLI 代理" }, { wait: 700 },
+  ], { fixture: "workspace", theme: "dark" }),
+  settingsTask("settings-cli-modes-light", "设置中心 · 智能体打开方式（浅色）", [
+    { clickText: "模型与规则" }, { clickText: "CLI 代理" }, { wait: 700 },
+  ], { fixture: "workspace", theme: "light" }),
+  settingsTask("settings-cli-modes-narrow", "设置中心 · 智能体打开方式（窄屏）", [
+    { clickText: "模型与规则" }, { clickText: "CLI 代理" }, { wait: 700 },
+  ], { fixture: "workspace", theme: "dark", width: 760, height: 900 }),
   // 外观页下拉菜单必须画在设置弹窗之上：配色细项在「高级设置」分区，先切过去，触发器看得见、选项点得到。
   // 长期记忆页：新增表单、统计、搜索与类型筛选、编辑与删除分组；覆盖浅色、深色与窄屏。
   settingsTask("settings-memory-light", "设置中心 · 长期记忆（浅色）", [

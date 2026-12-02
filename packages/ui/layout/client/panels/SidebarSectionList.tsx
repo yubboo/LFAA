@@ -15,7 +15,7 @@ import { SidebarWorkspaceCard } from "./SidebarWorkspaceCard";
 export interface SidebarItemConfig {
   id: string;
   /** 工作区卡片内的会话及其真实数量；折叠动作与主行激活可分离。 */
-  workspaceCard?: { countLabel: string; items: SidebarItemConfig[]; active?: boolean; onToggleExpand?: () => void };
+  workspaceCard?: { countLabel: string; sessionCount?: number; sessionIcons: { id: string; agentId: string }[]; items: SidebarItemConfig[]; active?: boolean; onToggleExpand?: () => void };
   /** 确认是 Git 主检出时，在名称旁标记主工作树。 */
   mainWorktreeLabel?: string;
   label: string;
@@ -208,7 +208,7 @@ function SidebarRow({ item }: { item: SidebarItemConfig }) {
             </button>
           )}
         </div>
-        {item.onTogglePin ? (
+        {item.onTogglePin && !item.actions ? (
           <button
             type="button"
             className={`${styles.pinButton} ${item.pinned ? styles.pinButtonActive : ""}`}
@@ -222,7 +222,7 @@ function SidebarRow({ item }: { item: SidebarItemConfig }) {
           >
             <NavigationIcon name="pin" />
           </button>
-        ) : item.pinned ? (
+        ) : item.pinned && !item.actions ? (
           <NavigationIcon name="pin" className={styles.pinMarker} />
         ) : null}
       </div>

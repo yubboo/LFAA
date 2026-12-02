@@ -4,6 +4,7 @@ import type { ChatStorePort } from "./chat-store-port";
 import { writeStoredDraftActive, writeStoredDraftProjectId, writeStoredDraftSectionId, writeStoredSessionId } from "./chat-preferences";
 import { beginDraftExit, cancelDraftExitTimer } from "./draft-session-exit";
 import { filterTabsForWorkspace, resolveActiveWorkspaceKey, resolveTabWorkspaceKey, sessionWorkspaceKey, workspaceKeyFor } from "./workspace-scope";
+import { createAgentTerminalTab } from "./agent-terminal";
 
 const CHAT_TABS_KEY = "lfaa:chat-workspace-tabs";
 let draftSequence = 0;
@@ -99,9 +100,13 @@ function isWorkspaceTab(value: unknown): value is ChatWorkspaceTab {
   if (typeof tab.id !== "string") return false;
   if (tab.kind === "session") return typeof tab.sessionId === "string" && tab.id === `session:${tab.sessionId}` && typeof tab.hasDraft === "boolean";
   if (tab.kind === "tool") {
+    const agent = tab.agentTerminal as Record<string, unknown> | undefined;
     return (tab.contentType === "terminal" || tab.contentType === "diff" || tab.contentType === "browser")
       && typeof tab.workspaceKey === "string"
       && (tab.projectId === null || typeof tab.projectId === "string")
+      && (agent === undefined || (tab.contentType === "terminal" && typeof agent === "object" && agent !== null
+        && typeof agent.terminalId === "string" && tab.id === `agent-terminal:${agent.terminalId}`
+        && typeof agent.agentId === "string" && typeof agent.agentName === "string"))
       && tab.hasDraft === false;
   }
   return tab.kind === "draft"
@@ -274,6 +279,20 @@ export class ChatWorkspaceTabActions {
     this.port.cancelPendingSessionOpen?.();
     this.port.patchState({
       chatTabs: nextTabs,
+      activeChatTabId: tab.id,
+      activeWorkspaceKey: tab.workspaceKey,
+      activeWorkspaceWorktree: tab.worktree,
+      activeTabIdByWorkspace: { ...(state.activeTabIdByWorkspace ?? {}), [tab.workspaceKey]: tab.id },
+    });
+  }
+
+  /** 每次创建独立 CLI 标签，允许同一工作区并行打开多个 Agent。 */
+  openAgentTerminalTab(input: Parameters<typeof createAgentTerminalTab>[0]): void {
+    const state = this.port.getState();
+    const tab = createAgentTerminalTab(input);
+    this.port.cancelPendingSessionOpen?.();
+    this.port.patchState({
+      chatTabs: [...state.chatTabs.filter((item) => item.id !== tab.id), tab],
       activeChatTabId: tab.id,
       activeWorkspaceKey: tab.workspaceKey,
       activeWorkspaceWorktree: tab.worktree,

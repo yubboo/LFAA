@@ -1,85 +1,127 @@
-// 模型选择器的触发胶囊：分为「未配置模型」与「已选模型」两种展示，弹层由父级控制。
-import { IconChevronDown, IconChevronRight, IconCpu } from "@tabler/icons-react";
+// 统一的 Agent 与模型纯图标触发器：底栏只保留一个当前 Agent 品牌图标按钮，点击打开 Agent 单选切换 + 真实模型配置浮窗。
+// 关联：packages/client/ui-chat/client/models/ModelReasoningPicker.tsx；运行环境：浏览器。
+import { IconCheck, IconChevronDown, IconRefresh, IconX } from "@tabler/icons-react";
+import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import type { ModelCapabilityItem } from "../store/chat-types";
 import { HoverTip } from "@lfaa/ui-primitives/client";
 import { shortcutHint } from "@lfaa/ui-layout/client";
 import styles from "./ModelReasoningPicker.module.css";
 
-/** 渲染未配置模型时的引导胶囊，点击跳转设置中心完成首次配置。 */
-export function ConfigureModelTrigger({
-  isZh,
-  compact = false,
-  onOpenSettings,
-}: {
-  isZh: boolean;
-  /** 聊天模式只留图标：标签与箭头收进 aria-label / 悬浮提示，点击行为不变。 */
-  compact?: boolean;
-  onOpenSettings: () => void;
-}) {
-  const configureLabel = isZh ? "执行配置：未配置模型" : "Execution: configure model";
-  const reasoningHint = shortcutHint("composer.reasoning");
-  return (
-    <HoverTip label={configureLabel} shortcut={reasoningHint}>
-      <button
-        type="button"
-        className={styles.triggerPill}
-        data-compact={compact || undefined}
-        aria-label={configureLabel}
-        onClick={onOpenSettings}
-      >
-        <IconCpu size={14} className={styles.modelIcon} aria-hidden="true" />
-        {!compact && <span className={styles.modelLabel}>{configureLabel}</span>}
-        {!compact && <IconChevronRight size={13} stroke={1.9} className={styles.chevronIcon} aria-hidden="true" />}
-      </button>
-    </HoverTip>
-  );
-}
-
-/** 渲染已选模型胶囊：展示模型 ID、推理强度提示，并切换选模弹层开关。 */
+/** 渲染统一的 Agent + 模型纯品牌图标按钮：名称、当前模型与思考强度收进悬浮提示与无障碍属性。 */
 export function ModelReasoningTrigger({
   isZh,
   isOpen,
+  agentId = "xiaoyu",
+  agentName,
   activeModelId,
   activeLevelLabel,
   reasoningMode,
-  cliOverride = false,
-  cliSelected = false,
-  compact = false,
+  disabled = false,
   onToggle,
 }: {
   isZh: boolean;
   isOpen: boolean;
+  agentId?: string;
+  agentName?: string;
   activeModelId: string;
   activeLevelLabel: string;
   reasoningMode: ModelCapabilityItem["reasoningMode"];
-  cliOverride?: boolean;
-  cliSelected?: boolean;
-  /** 聊天模式只留芯片图标：模型 ID 与强度收进 aria-description 与悬浮提示。 */
   compact?: boolean;
+  disabled?: boolean;
   onToggle: () => void;
 }) {
+  const displayAgent = agentName || (agentId === "xiaoyu" ? (isZh ? "小鱼" : "Xiaoyu") : agentId);
+  const effortHint = reasoningMode === "effort" && activeLevelLabel
+    ? activeLevelLabel
+    : reasoningMode === "fixed"
+      ? (isZh ? "深度思考" : "Thinking")
+      : "";
+  const summary = [displayAgent, activeModelId, effortHint].filter(Boolean).join(" · ");
+
   return (
-    <HoverTip label={isZh ? "选择执行配置" : "Execution settings"} shortcut={shortcutHint("composer.reasoning")} disabled={isOpen}>
+    <HoverTip label={summary} shortcut={shortcutHint("composer.reasoning")} disabled={isOpen}>
       <button
         type="button"
-        className={styles.triggerPill}
-        data-compact={compact || undefined}
-        aria-label={cliOverride ? (isZh ? `本轮 CLI：${activeModelId}` : `This turn CLI: ${activeModelId}`) : (isZh ? "执行配置" : "Execution settings")}
-        aria-description={[activeModelId, activeLevelLabel].filter(Boolean).join(" · ")}
+        className={`${styles.triggerPill} ${styles.agentIconTrigger}`}
+        data-agent-trigger="true"
+        disabled={disabled}
+        aria-label={isZh ? `切换 Agent 与模型：${displayAgent}` : `Agent & model: ${displayAgent}`}
+        aria-description={[activeModelId, effortHint].filter(Boolean).join(" · ")}
         aria-expanded={isOpen}
         onClick={onToggle}
       >
-        <IconCpu size={14} className={styles.modelIcon} aria-hidden="true" />
-        {!compact && <span className={styles.modelLabel}>{cliOverride ? (isZh ? "本轮 CLI：" : "This turn CLI: ") : cliSelected ? (isZh ? "执行配置 CLI：" : "Execution CLI: ") : (isZh ? "模型配置：" : "Model setting: ")}{activeModelId}</span>}
-        {!compact && reasoningMode === "effort" && activeLevelLabel && (
-          <span className={styles.reasoningLabel}>{activeLevelLabel}</span>
-        )}
-        {!compact && reasoningMode === "fixed" && (
-          <span className={styles.reasoningLabel}>{isZh ? "深度思考" : "Thinking"}</span>
-        )}
-        {!compact && <IconChevronDown size={13} stroke={1.9} className={styles.chevronIcon} />}
+        <AgentBrandIcon agentId={agentId} size={18} variant="badge" />
       </button>
     </HoverTip>
   );
 }
 
+/** 渲染模型浮窗顶部栏：左侧为可点击切换 Agent 的品牌按钮，右侧可选同步/刷新按钮。 */
+export function ModelPopoverTopRow({
+  isZh,
+  agentId,
+  agentName,
+  onOpenAgents,
+  syncAction,
+}: {
+  isZh: boolean;
+  agentId: string;
+  agentName: string;
+  onOpenAgents: () => void;
+  syncAction?: {
+    busy: boolean;
+    feedback: { tone: "success" | "error"; message?: string } | null;
+    idleLabel: string;
+    busyLabel: string;
+    count: number;
+    onSync: () => void;
+  };
+}) {
+  return (
+    <div className={styles.modelHeaderRow}>
+      <button
+        type="button"
+        className={styles.agentHeaderSwitch}
+        aria-label={isZh ? `切换 Agent（当前：${agentName}）` : `Switch Agent (current: ${agentName})`}
+        onClick={onOpenAgents}
+      >
+        <AgentBrandIcon agentId={agentId} size={16} variant="badge" />
+        <span>{agentName}</span>
+        <IconChevronDown size={13} stroke={1.9} />
+      </button>
+      {syncAction && (
+        <button
+          type="button"
+          className={`${styles.iconActionBtn} ${
+            syncAction.feedback?.tone === "success"
+              ? styles.syncBtnSuccess
+              : syncAction.feedback?.tone === "error"
+                ? styles.syncBtnError
+                : ""
+          }`}
+          disabled={syncAction.busy}
+          title={syncAction.feedback?.message || undefined}
+          aria-live="polite"
+          onClick={syncAction.onSync}
+        >
+          {syncAction.feedback?.tone === "success" && !syncAction.busy ? (
+            <IconCheck size={12} stroke={2.2} />
+          ) : syncAction.feedback?.tone === "error" && !syncAction.busy ? (
+            <IconX size={12} stroke={2.2} />
+          ) : (
+            <IconRefresh size={12} stroke={1.9} className={syncAction.busy ? styles.spinIcon : undefined} />
+          )}
+          <span>
+            {syncAction.busy
+              ? syncAction.busyLabel
+              : syncAction.feedback?.tone === "success"
+                ? (isZh ? `已同步 · ${syncAction.count} 个` : `Synced · ${syncAction.count}`)
+                : syncAction.feedback?.tone === "error"
+                  ? (isZh ? "同步失败" : "Failed")
+                  : syncAction.idleLabel}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}

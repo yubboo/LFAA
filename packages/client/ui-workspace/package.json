@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
+    "@lfaa/ui-icons": "workspace:*",
     "@lfaa/ui-layout": "workspace:*",
     "@lfaa/ui-primitives": "workspace:*",
     "@lfaa/workspace": "workspace:*",

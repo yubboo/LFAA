@@ -7,7 +7,12 @@ import { AgentBrandIcon } from "@lfaa/ui-icons/client";
 import type { AgentDispatchOption } from "./composer-context";
 import { useSessionMembersPopover } from "./useSessionMembersPopover";
 import { fetchJson } from "../store/chat-http";
-import { fetchCliAgentsOverview, subscribeCliAgentsChanged, type CliAgentSnapshot } from "../settings/cli-agents-client";
+import {
+  fetchCliAgentsOverview,
+  prefetchCliAgentModels,
+  subscribeCliAgentsChanged,
+  type CliAgentSnapshot,
+} from "../settings/cli-agents-client";
 import styles from "./SessionMembersPicker.module.css";
 
 export type TeamMemberOption = AgentDispatchOption;
@@ -70,9 +75,9 @@ export function useTeamMemberOptions(): TeamMemberOption[] {
         const roles: TeamMemberOption[] = (agentsRes.agents ?? [])
           .filter((a) => a.enabled)
           .map((a) => ({ id: a.id, name: a.name, isCli: false }));
-        const clis: TeamMemberOption[] = (cliRes.agents ?? [])
-          .filter((c) => c.installed && c.supportsChat)
-          .map((c) => ({ id: `cli:${c.id}`, name: `${c.name}`, isCli: true }));
+        const enabledClis = (cliRes.agents ?? []).filter((c) => c.installed && c.enabled && c.supportsChat);
+        const clis: TeamMemberOption[] = enabledClis.map((c) => ({ id: `cli:${c.id}`, name: `${c.name}`, isCli: true }));
+        prefetchCliAgentModels(enabledClis.map((c) => c.id));
         const combined = roles.length > 0 ? [...roles, ...clis] : [{ id: "xiaoyu", name: "小鱼", isCli: false }, ...clis];
         setOptions(combined);
       } catch {

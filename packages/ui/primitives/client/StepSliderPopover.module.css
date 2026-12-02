@@ -51,6 +51,56 @@
   color: var(--color-violet);
 }
 
+.slotSpacer {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+}
+
+.boltWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.boltTooltip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5rem);
+  display: grid;
+  gap: 0.1rem;
+  min-width: max-content;
+  padding: 0.45rem 0.68rem;
+  border-radius: 0.72rem;
+  background: var(--color-popover);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-popover, 0 8px 24px rgb(0 0 0 / 0.24));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 130ms ease, transform 130ms ease;
+  z-index: var(--z-tooltip, 60);
+}
+
+.boltWrap:hover .boltTooltip,
+.boltWrap:focus-within .boltTooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.boltTooltipTitle {
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.boltTooltipSub {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+
 .centerMeta {
   display: grid;
   justify-items: center;

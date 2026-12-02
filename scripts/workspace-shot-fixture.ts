@@ -23,6 +23,21 @@ export async function installWorkspaceShotFixture(page: Page, baseUrl: string): 
   };
   const mainSession = { ...session, id: mainSessionId, title: "检查项目结构", worktree: undefined, updatedAt: now - 1000 };
   const reviewSession = { ...mainSession, id: "shot-main-review", title: "审核最近改动", updatedAt: now - 2000 };
+  // 只读假数据覆盖全局默认与单独覆盖，避免访问或修改本机智能体配置。
+  const cliAgent = {
+    vendor: "", binary: "", descriptionZh: "", descriptionEn: "", supportsChat: true,
+    supportsAccounts: false, accountEnvVar: null, loginCommand: "", terminalCommand: "", installHint: "",
+    docsUrl: "https://example.com", installed: true, binaryPath: null, version: null,
+    systemLoginDetected: false, enabled: true, extraArgs: "", selectedModel: null,
+    selectedReasoningEffort: null, selectedServiceTier: null, activeAccountId: null, accounts: [],
+  };
+  const cliAgents = {
+    defaultOpenMode: "chat",
+    agents: [
+      { ...cliAgent, id: "codex", name: "Codex", binary: "codex", terminalCommand: "codex", openMode: "chat", openModePreference: "inherit" },
+      { ...cliAgent, id: "claude", name: "Claude Code", binary: "claude", terminalCommand: "claude", openMode: "terminal", openModePreference: "terminal" },
+    ],
+  };
   // 每条记录都有自己的消息，切换侧栏会话时可以验证详情归属。
   const details = [
     { session, question: "检查项目导航和工作树。", answer: "已整理项目结构，并在独立工作树中继续处理。" },
@@ -52,6 +67,7 @@ export async function installWorkspaceShotFixture(page: Page, baseUrl: string): 
     if (detail) return route.fulfill({ json: { session: detail } });
     if (path.endsWith("/inspect")) return route.fulfill({ json: { projectId, rootPath: worktree.path, path: worktree.path, exists: true, directoryCount: 1, fileCount: 1, entries: [{ name: "src", kind: "directory" }, { name: "README.md", kind: "file" }] } });
     if (path === "/api/llm/profiles") return route.fulfill({ json: { activeProfileId: "", profiles: [] } });
+    if (path === "/api/cli-agents") return route.fulfill({ json: cliAgents });
     if (path === "/api/chat/general-settings") return route.fulfill({ json: { settings: DEFAULT_GENERAL_SETTINGS } });
     if (path === "/api/memory") return route.fulfill({ json: { memories: [] } });
     if (path === "/api/rules") return route.fulfill({ json: { documents: [] } });

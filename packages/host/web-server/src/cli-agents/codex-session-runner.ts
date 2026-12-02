@@ -4,6 +4,7 @@ import type { AgentStepTrace } from "@lfaa/memory";
 import type { ExternalBackendRunInput, ExternalBackendRunResult } from "@lfaa/agent";
 import type { CliAgentAccount } from "./catalog";
 import { CodexAppServerClient, type CodexAppServerSpawn } from "./codex-app-server-client";
+import { codexClientPool } from "./codex-client-pool";
 import { CodexThreadStore } from "./codex-thread-store";
 import {
   asObject,
@@ -23,6 +24,9 @@ export interface CodexSessionRunnerOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
   extraArgs: string[];
+  selectedModel?: string | null;
+  selectedReasoningEffort?: string | null;
+  selectedServiceTier?: string | null;
   account: CliAgentAccount | null;
   threadStore: CodexThreadStore;
   spawnProcess?: CodexAppServerSpawn;
@@ -36,16 +40,23 @@ export async function runCodexAppServerTurn(
   if (input.signal.aborted) return { content: "已停止生成。", steps: [], model: "Codex CLI" };
   const parsedArgs = parseCodexArgs(options.extraArgs);
   const launchArgs = ["app-server", "--listen", "stdio://", ...parsedArgs.appServerArgs];
-  const client = CodexAppServerClient.spawn(
-    options.binaryPath,
-    launchArgs,
-    {
-      cwd: options.cwd,
-      env: options.env,
-      shell: process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(options.binaryPath),
-    },
-    options.spawnProcess,
-  );
+  const spawnOptions = {
+    cwd: options.cwd,
+    env: options.env,
+    shell: process.platform === "win32" && /\.(?:cmd|bat)$/iu.test(options.binaryPath),
+  };
+  const poolKey = `${options.binaryPath}\0${options.cwd}\0${options.account?.id ?? "system"}\0${parsedArgs.appServerArgs.join(" ")}`;
+  let client: CodexAppServerClient;
+  let pooled = false;
+  let preInitialized = false;
+  if (options.spawnProcess) {
+    client = CodexAppServerClient.spawn(options.binaryPath, launchArgs, spawnOptions, options.spawnProcess);
+  } else {
+    const acquired = await codexClientPool.acquire(poolKey, options.binaryPath, launchArgs, spawnOptions);
+    client = acquired.client;
+    pooled = acquired.pooled;
+    preInitialized = true;
+  }
 
   const contentParts: string[] = [];
   const streamedMessageIds = new Set<string>();
@@ -79,7 +90,7 @@ export async function runCodexAppServerTurn(
   };
 
   client.setServerRequestHandler((method, params) => respondToApproval(method, params, input));
-  client.onNotification((method, params) => {
+  const unsubscribeNotification = client.onNotification((method, params) => {
     if (method === "item/agentMessage/delta") {
       const eventTurnId = asString(params.turnId);
       if (activeTurnId && eventTurnId !== activeTurnId) return;
@@ -125,18 +136,23 @@ export async function runCodexAppServerTurn(
   };
   input.signal.addEventListener("abort", interrupt, { once: true });
 
+  let healthy = false;
   try {
-    await client.initialize();
+    if (!preInitialized) await client.initialize();
     if (input.signal.aborted) return { content: "已停止生成。", steps: [], model: "Codex CLI" };
 
     const savedThreadId = await options.threadStore.get(input.sessionId, options.account?.id ?? null, options.cwd);
+    const requestedModel = parsedArgs.model ?? (options.selectedModel?.trim() || undefined);
+    const requestedEffort = options.selectedReasoningEffort?.trim() || input.reasoningEffort || undefined;
+    const requestedServiceTier = options.selectedServiceTier?.trim() || undefined;
     const permission = input.permissionMode === "full" ? "danger-full-access" : input.permissionMode === "smart" ? "workspace-write" : "read-only";
     const threadParams: JsonObject = {
       cwd: options.cwd,
       approvalPolicy: "on-request",
       allowProviderModelFallback: false,
       sandbox: permission,
-      ...(parsedArgs.model ? { model: parsedArgs.model } : {}),
+      ...(requestedModel ? { model: requestedModel } : {}),
+      ...(requestedServiceTier ? { serviceTier: requestedServiceTier } : {}),
     };
     let threadId = savedThreadId;
     if (threadId) {
@@ -155,8 +171,8 @@ export async function runCodexAppServerTurn(
       threadId = startedThreadId;
     }
     if (!actualModelId) throw new Error("Codex app-server 未返回当前线程实际模型。");
-    if (parsedArgs.model && actualModelId !== parsedArgs.model) {
-      throw new Error(`Codex app-server 选用模型 ${actualModelId}，与请求模型 ${parsedArgs.model} 不一致。`);
+    if (requestedModel && actualModelId !== requestedModel) {
+      throw new Error(`Codex app-server 选用模型 ${actualModelId}，与请求模型 ${requestedModel} 不一致。`);
     }
     if (!threadId) throw new Error("Codex app-server 未提供可续接的 threadId。");
     if (!savedThreadId) await options.threadStore.set(input.sessionId, options.account?.id ?? null, options.cwd, threadId);
@@ -167,8 +183,9 @@ export async function runCodexAppServerTurn(
       threadId,
       cwd: options.cwd,
       input: [{ type: "text", text: input.userMessage, text_elements: [] }],
-      ...(parsedArgs.model ? { model: parsedArgs.model } : {}),
-      ...(input.reasoningEffort ? { effort: input.reasoningEffort } : {}),
+      ...(requestedModel ? { model: requestedModel } : {}),
+      ...(requestedEffort ? { effort: requestedEffort } : {}),
+      ...(requestedServiceTier ? { serviceTier: requestedServiceTier } : {}),
     };
     const started = asObject(await client.request("turn/start", turnParams));
     const startedTurnId = getNestedString(started, "turn", "id");
@@ -192,6 +209,7 @@ export async function runCodexAppServerTurn(
       };
     }
     const accountLabel = options.account ? ` (${options.account.label})` : "";
+    healthy = true;
     return {
       content: contentParts.join("").trim() || "（Codex 已执行完成，未返回正文输出）",
       steps: [...stepById.values()],
@@ -199,6 +217,11 @@ export async function runCodexAppServerTurn(
     };
   } finally {
     input.signal.removeEventListener("abort", interrupt);
-    await client.shutdown();
+    unsubscribeNotification();
+    if (pooled) {
+      codexClientPool.release(poolKey, client, healthy && !input.signal.aborted);
+    } else {
+      await client.shutdown();
+    }
   }
 }

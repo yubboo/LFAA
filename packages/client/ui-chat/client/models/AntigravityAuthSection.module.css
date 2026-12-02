@@ -1,0 +1,107 @@
+/* Antigravity 四种登录方式下拉选择器与多账户快照切换区样式（仅消费 @lfaa/ui-theme 语义变量）。 */
+/* 关联：packages/client/ui-chat/client/models/AntigravityAuthSection.tsx；运行环境：浏览器。 */
+
+.methodRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.methodDropdownWrap {
+  position: relative;
+}
+
+.methodTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 13.5rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.methodTrigger:hover {
+  background: var(--color-active);
+}
+
+.methodMenu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  width: 17.5rem;
+  padding: 0.35rem;
+  border-radius: 0.78rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-popover);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  z-index: var(--z-popover, 60);
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.methodOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.48rem 0.62rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.methodOption:hover {
+  background: var(--color-active);
+}
+
+.methodOptionActive {
+  background: var(--color-active);
+}
+
+.methodOptionText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.methodOptionTitle {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.methodOptionDesc {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.fieldCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.fieldLabel {
+  font-size: 0.74rem;
+  color: var(--color-muted);
+}
